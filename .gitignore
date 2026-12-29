@@ -1,0 +1,7 @@
+.serena
+.superpowers/
+.playwright-mcp/
+node_modules/
+.turbo/
+dist/
+.env

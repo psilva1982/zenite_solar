@@ -1,0 +1,27 @@
+{
+  "code": null,
+  "deviceListItems": [
+    {
+      "collectionTime": 1798553847,
+      "connectStatus": 1,
+      "deviceId": 1,
+      "deviceName": null,
+      "deviceSn": "REDACTED",
+      "deviceType": "COLLECTOR",
+      "stationId": null
+    },
+    {
+      "collectionTime": 1798553847,
+      "connectStatus": 1,
+      "deviceId": 1,
+      "deviceName": null,
+      "deviceSn": "REDACTED",
+      "deviceType": "INVERTER",
+      "stationId": null
+    }
+  ],
+  "msg": null,
+  "requestId": "REDACTED",
+  "success": true,
+  "total": 2
+}

@@ -1,0 +1,33 @@
+{
+  "code": null,
+  "msg": null,
+  "requestId": "REDACTED",
+  "stationAlertItems": [
+    {
+      "addr": "REDACTED",
+      "alertTime": 1797615958,
+      "code": "2",
+      "deviceId": 1,
+      "deviceSn": "REDACTED",
+      "deviceType": "INVERTER",
+      "influence": 1,
+      "level": 1,
+      "ruleId": 1,
+      "showName": "AC_NoUtillity_Fault  F35"
+    },
+    {
+      "addr": "REDACTED",
+      "alertTime": 1795195828,
+      "code": "2",
+      "deviceId": 1,
+      "deviceSn": "REDACTED",
+      "deviceType": "INVERTER",
+      "influence": 1,
+      "level": 1,
+      "ruleId": 1,
+      "showName": "AC_NoUtillity_Fault  F35"
+    }
+  ],
+  "success": true,
+  "total": 2
+}

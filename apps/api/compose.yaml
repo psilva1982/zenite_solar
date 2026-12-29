@@ -1,0 +1,45 @@
+name: zenite
+
+x-api: &api
+  build: .
+  image: zenite-api
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://zenite:${POSTGRES_PASSWORD:?set it in .env}@db:5432/zenite?sslmode=disable
+    HTTP_ADDR: ":8080"
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: zenite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: zenite
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U zenite -d zenite]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  migrate:
+    <<: *api
+    command: [migrate]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    ports:
+      # Only this computer by default, because the login must not cross the network without HTTPS.
+      - "${API_BIND_ADDRESS:-127.0.0.1}:8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  db-data:

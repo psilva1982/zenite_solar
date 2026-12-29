@@ -1,0 +1,13 @@
+{
+  "code": null, "msg": null, "success": true, "requestId": "1d6f6eca9bee4b6483d4af064b659eec",
+  "deviceSn": "dev1800078101", "deviceId": 200203179, "deviceType": "INVERTER", "deviceState": 1,
+  "dataList": [
+    {"key": "DV1", "value": "312.4", "unit": "V", "name": "DC Voltage PV1"},
+    {"key": "DC1", "value": "4.1", "unit": "A", "name": "DC Current PV1"},
+    {"key": "DP1", "value": "1280", "unit": "W", "name": "DC Power PV1"},
+    {"key": "APo_t1", "value": "2.5", "unit": "kW", "name": "Total AC Output Power"},
+    {"key": "PG_F1", "value": "60.01", "unit": "Hz", "name": "Grid Frequency"},
+    {"key": "PG_Pt1", "value": "55", "unit": "W", "name": "Grid Total Power"}
+  ],
+  "collectionTime": 1580621692
+}
