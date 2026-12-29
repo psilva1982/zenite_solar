@@ -21,6 +21,14 @@ func (m metric) powerKW() *float64 {
 	return wattsToKW(value)
 }
 
+// energyKWh ignores other units, because no recorded response shows how they are written.
+func (m metric) energyKWh() *float64 {
+	if !strings.EqualFold(m.Unit, "kWh") {
+		return nil
+	}
+	return m.Value.float()
+}
+
 // missingSensor is the temperature that the inverter reports for a sensor that it does not have.
 const missingSensor = -100
 
@@ -54,6 +62,8 @@ func applyMetrics(r *domain.InverterReading, metrics []metric) {
 			if value := m.Value.float(); value != nil && *value != missingSensor {
 				r.TemperatureC = value
 			}
+		case "Et_ge0":
+			r.ProducedKWh = m.energyKWh()
 		}
 	}
 	for _, input := range []domain.StringReading{first, second} {

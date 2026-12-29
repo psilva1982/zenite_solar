@@ -11,7 +11,7 @@ import (
 )
 
 func (w *world) overview() *GetOverview {
-	return NewGetOverview(w.connector, w.plantReader, w.curveReader, w.energyReader, w.settings, w.clock.Now)
+	return NewGetOverview(w.connector, w.plantReader, w.curveReader, w.energyReader, w.inverterReader, w.settings, w.clock.Now)
 }
 
 func (w *world) setEnergy(g domain.Granularity, start domain.Date, kwh float64) {
@@ -91,6 +91,55 @@ func TestOverviewSavings(t *testing.T) {
 	assert.InDelta(t, 512.0, *got.Month.EnergyKWh, 1e-9)
 	assert.InDelta(t, 486.40, *got.MonthSavings, 1e-9)
 	assert.InDelta(t, 5312.0, *got.Total.Value, 1e-9)
+}
+
+func TestOverviewTotalIsTheCounterOfTheInverter(t *testing.T) {
+	cases := map[string]struct {
+		counter *float64
+		want    float64
+		counted bool
+	}{
+		"energy that the history does not have": {ptr(4961.2), 4961.2, true},
+		"no counter":                            {nil, 4800, false},
+		"replaced inverter":                     {ptr(35.0), 4800, false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, at(29, 11, 0))
+			w.setEnergy(domain.GranularityYear, date(2025, time.January, 1), 4800)
+			w.gateway.inverter.ProducedKWh = tc.counter
+
+			got, err := w.overview().Execute(t.Context())
+
+			require.NoError(t, err)
+			assert.InDelta(t, tc.want, *got.Total.Value, 1e-9)
+			assert.False(t, got.Total.Freshness.Stale)
+			assert.Equal(t, tc.counted, got.Total.Freshness.MeasuredAt != nil, "only the counter tells when it was measured")
+		})
+	}
+}
+
+func TestOverviewTotalDuringAnOutage(t *testing.T) {
+	w := newWorld(t, at(29, 11, 0))
+	w.setEnergy(domain.GranularityYear, date(2025, time.January, 1), 4800)
+	w.gateway.inverter.ProducedKWh = ptr(4961.2)
+	w.gateway.failing = map[string]error{"inverter": domain.ErrSolarmanUnavailable}
+
+	got, err := w.overview().Execute(t.Context())
+	require.NoError(t, err, "the home screen works without the inverter")
+	assert.InDelta(t, 4800.0, *got.Total.Value, 1e-9)
+	assert.False(t, got.Total.Freshness.Stale)
+
+	w.gateway.failing = nil
+	w.clock.advance(2 * time.Minute) // the wait after the failure is over
+	_, err = w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	w.gateway.err = domain.ErrSolarmanUnavailable
+	w.clock.advance(6 * time.Minute)
+	got, err = w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	assert.InDelta(t, 4961.2, *got.Total.Value, 1e-9, "the last counter is still closer than the history")
+	assert.True(t, got.Total.Freshness.Stale)
 }
 
 func TestOverviewWithoutHistory(t *testing.T) {

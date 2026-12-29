@@ -23,6 +23,7 @@ func TestMetrics(t *testing.T) {
 		{Key: "APo_t1", Value: "2480", Unit: "W"},
 		{Key: "PG_F1", Value: "60.01", Unit: "Hz"},
 		{Key: "AC_RDT_T1", Value: "41.3", Unit: "℃"},
+		{Key: "Et_ge0", Value: "12310.60", Unit: "kWh"},
 		{Key: "SOMETHING_NEW", Value: "1", Unit: "W"},
 	})
 
@@ -33,6 +34,7 @@ func TestMetrics(t *testing.T) {
 		},
 		AC:           domain.ACReading{Voltage: ptr(221.7), Current: ptr(11.2), PowerKW: ptr(2.48), FrequencyHz: ptr(60.01)},
 		TemperatureC: ptr(41.3),
+		ProducedKWh:  ptr(12310.6),
 	}, reading)
 }
 
@@ -48,6 +50,15 @@ func TestMetricsOfOtherModels(t *testing.T) {
 	assert.Equal(t, domain.InverterReading{
 		AC: domain.ACReading{FrequencyHz: ptr(60.01)}, TemperatureC: ptr(65.3),
 	}, reading)
+}
+
+// A total in the wrong scale is worse than the sum of the history.
+func TestCounterInAnUnknownUnit(t *testing.T) {
+	var reading domain.InverterReading
+
+	applyMetrics(&reading, []metric{{Key: "Et_ge0", Value: "12.31", Unit: "MWh"}})
+
+	assert.Nil(t, reading.ProducedKWh)
 }
 
 func TestMissingTemperatureSensor(t *testing.T) {

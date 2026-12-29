@@ -11,7 +11,7 @@ import (
 )
 
 func (w *world) generation() *GetGeneration {
-	return NewGetGeneration(w.connector, w.curveReader, w.energyReader, w.settings, w.clock.Now)
+	return NewGetGeneration(w.connector, w.curveReader, w.energyReader, w.inverterReader, w.settings, w.clock.Now)
 }
 
 func TestGenerationMonth(t *testing.T) {
@@ -89,6 +89,35 @@ func TestGenerationTotal(t *testing.T) {
 	assert.Len(t, got.Energy.Value, 3)
 	assert.InDelta(t, 7800.0, *got.TotalKWh, 1e-9)
 	assert.Nil(t, got.PreviousTotalKWh)
+}
+
+func TestGenerationTotalIsTheCounterOfTheInverter(t *testing.T) {
+	w := newWorld(t, at(29, 11, 0))
+	w.setEnergy(domain.GranularityYear, date(2024, time.January, 1), 3000)
+	w.setEnergy(domain.GranularityYear, date(2025, time.January, 1), 4800)
+	w.gateway.inverter.ProducedKWh = ptr(8000.0)
+
+	got, err := w.generation().Execute(t.Context(), domain.PeriodTotal, "")
+
+	require.NoError(t, err)
+	assert.InDelta(t, 8000.0, *got.TotalKWh, 1e-9)
+	assert.InDelta(t, 7600.0, *got.Savings, 1e-9)
+	assert.InDelta(t, 3900.0, *got.AverageKWh, 1e-9, "the average is the one of the bars")
+	assert.InDelta(t, 7800.0, *domain.SumEnergy(got.Energy.Value), 1e-9)
+	require.NotNil(t, got.TotalFreshness.MeasuredAt)
+	assert.Equal(t, at(29, 10, 58), got.TotalFreshness.MeasuredAt.In(saoPaulo))
+}
+
+func TestGenerationOnlyReadsTheCounterForTheTotal(t *testing.T) {
+	w := newWorld(t, at(29, 11, 0))
+	w.gateway.inverter.ProducedKWh = ptr(8000.0)
+
+	for _, period := range []domain.Period{domain.PeriodDay, domain.PeriodMonth, domain.PeriodYear} {
+		got, err := w.generation().Execute(t.Context(), period, "")
+		require.NoError(t, err)
+		assert.Nil(t, got.TotalKWh, period)
+	}
+	assert.NotContains(t, w.gateway.takeCalls(), "inverter INV")
 }
 
 func TestGenerationOutsideThePlantLifeSpendsNothing(t *testing.T) {

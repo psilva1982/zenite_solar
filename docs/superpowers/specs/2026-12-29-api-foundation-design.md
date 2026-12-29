@@ -153,7 +153,8 @@ O dia solar vai do nascer ao pôr do sol, calculados pelas coordenadas da usina.
 - Economia = kWh × tarifa atual.
 - A variação sobre "ontem neste horário" integra as duas curvas, a de hoje e a de ontem, até o horário da última amostra de hoje, pelo método dos trapézios. O kWh exibido continua sendo o da Solarman, então pode haver pequena diferença entre os dois. **[proposta]**
 - O pior dia considera só dias fechados; hoje, ainda pela metade, não conta.
-- O mês aberto é a soma dos dias; o ano aberto, dos meses; o total, dos anos. Nenhum deles gera consulta própria.
+- O mês aberto é a soma dos dias; o ano aberto, dos meses. Nenhum deles gera consulta própria.
+- O total desde a instalação é o contador do inversor (`Et_ge0`), o mesmo valor que o app da Solarman mostra. Ele inclui energia que não está no histórico, então pode passar da soma dos anos: em 29/12/2026, 12.310,6 contra 12.148,4 kWh. Sem contador, ou se ele for menor que a soma dos anos (inversor trocado), vale a soma. A leitura é a mesma da tela do inversor e já está no máximo diário de chamadas. A média por ano continua sendo a das barras. **[usuário]**
 
 ## Cota e cache
 
@@ -215,7 +216,7 @@ Armadilhas da documentação:
 - Instantes são segundos Unix com casas decimais, embora documentados como texto.
 - `generationPower` está em W. Confirmado: a área da curva de um dia bate com a energia informada para ele.
 - A resposta do token traz `access_token` e `expires_in` em segundos, como texto. Confirmado.
-- As chaves de `dataList` dependem do inversor. Nesta usina, confirmadas: `DV1`/`DC1`/`DP1`, `DV2`/`DC2`/`DP2`, `AV1`/`AC1`/`APo_t1`, `A_Fo1` (frequência) e `T_AC_RDT1` (temperatura). O valor -100 °C indica sensor ausente.
+- As chaves de `dataList` dependem do inversor. Nesta usina, confirmadas: `DV1`/`DC1`/`DP1`, `DV2`/`DC2`/`DP2`, `AV1`/`AC1`/`APo_t1`, `A_Fo1` (frequência), `T_AC_RDT1` (temperatura) e `Et_ge0` (energia desde a instalação). O valor -100 °C indica sensor ausente.
 - Os níveis de alerta e o período máximo da V2 só podem ser confirmados depois que a Solarman a liberar. **[verificar]**
 
 Os itens a verificar pedem as credenciais, que o usuário já tem. Por isso o `probe` é a primeira parte do gateway a ser construída. Esse subcomando faz login, chama cada endpoint uma vez e grava as respostas sem token, e-mail, número de série, endereço nem coordenadas. O usuário roda o `probe` na própria máquina; as respostas viram dados de teste e definem o mapeamento. Chave desconhecida vira `null`, sem erro.

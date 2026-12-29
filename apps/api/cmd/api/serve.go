@@ -83,15 +83,16 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 	connector := usecase.NewConnector(accounts, plants, clock)
 	plant := usecase.NewPlantReader(connector, gateway, settings, snapshots, refresher, clock)
 	curves := usecase.NewCurveReader(connector, gateway, postgres.NewCurveStore(pool), plant, refresher, clock)
+	inverter := usecase.NewInverterReader(connector, gateway, plant, settings, snapshots, refresher, clock)
 	energies := usecase.NewEnergyReader(connector, gateway, postgres.NewEnergyStore(pool), plant, refresher, clock)
 
 	return httpapi.NewRouter(httpapi.Deps{
 		Login:          usecase.NewLogin(gateway, accounts, sessions, plants, clock, cfg.AllowedEmail, cfg.SolarmanStationID),
 		Sessions:       usecase.NewSessions(sessions, accounts, clock),
 		Settings:       usecase.NewSettings(settings),
-		Overview:       usecase.NewGetOverview(connector, plant, curves, energies, settings, clock),
-		Generation:     usecase.NewGetGeneration(connector, curves, energies, settings, clock),
-		Inverter:       usecase.NewGetInverter(connector, gateway, plant, settings, snapshots, refresher, clock),
+		Overview:       usecase.NewGetOverview(connector, plant, curves, energies, inverter, settings, clock),
+		Generation:     usecase.NewGetGeneration(connector, curves, energies, inverter, settings, clock),
+		Inverter:       usecase.NewGetInverter(connector, plant, inverter, clock),
 		Alerts:         usecase.NewGetAlerts(connector, gateway, plant, snapshots, refresher, clock),
 		Ping:           pool.Ping,
 		AllowedOrigins: cfg.CORSAllowedOrigins,

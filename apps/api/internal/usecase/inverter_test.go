@@ -11,7 +11,7 @@ import (
 )
 
 func (w *world) inverter() *GetInverter {
-	return NewGetInverter(w.connector, w.gateway, w.plantReader, w.settings, w.snapshots, w.refresher, w.clock.Now)
+	return NewGetInverter(w.connector, w.plantReader, w.inverterReader, w.clock.Now)
 }
 
 func TestInverterFollowsTheRefreshInterval(t *testing.T) {

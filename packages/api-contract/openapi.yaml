@@ -399,7 +399,9 @@ components:
           type: number
           format: double
           nullable: true
-          description: Energy since the installation. Incomplete while its freshness is stale.
+          description: >-
+            Energy since the installation. It may be above the sum of the years, because the inverter also
+            counts what never reached the history. Incomplete while its freshness is stale.
         freshness:
           $ref: "#/components/schemas/Freshness"
     Overview:
@@ -446,6 +448,9 @@ components:
           type: number
           format: double
           nullable: true
+          description: >-
+            Sum of the energy of the period. In the total period it is the energy since the installation, the
+            same as in the overview, which may be above the sum of the years.
         totalFreshness:
           description: Freshness of the total and of the savings. In the day period, the curve has its own.
           allOf:

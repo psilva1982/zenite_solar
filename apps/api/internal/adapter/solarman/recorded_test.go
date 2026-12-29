@@ -66,6 +66,7 @@ func TestRecordedResponses(t *testing.T) {
 			},
 			AC:           domain.ACReading{Voltage: ptr(233.8), Current: ptr(8.2), PowerKW: ptr(1.952), FrequencyHz: ptr(60.01)},
 			TemperatureC: ptr(65.3),
+			ProducedKWh:  ptr(12310.6),
 		}, reading)
 	})
 

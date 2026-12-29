@@ -17,15 +17,18 @@ Dependencies point inward: `adapter` → `usecase` → `domain`. The `depguard` 
 
 - `Login`, `Sessions` and `Settings` serve their own routes.
 - `GetOverview`, `GetGeneration`, `GetInverter` and `GetAlerts` serve one screen each.
-- `PlantReader`, `CurveReader` and `EnergyReader` load data that several screens share.
+- `PlantReader`, `CurveReader`, `EnergyReader` and `InverterReader` load data that several screens share.
 - `Refresher` decides whether to use the stored data or fetch it. See [quota and cache](quota-and-cache.md).
 
 ## Calculations
 
 - Savings are the energy times the current tariff.
 - "Compared with yesterday at this time" integrates both power curves up to the last sample of today.
-- An open month is the sum of its days, an open year the sum of its months, and the total the sum of
-  the years. None of them has a query of its own.
+- An open month is the sum of its days, and an open year the sum of its months. Neither has a query of its
+  own.
+- The total since the installation is the counter of the inverter, which includes what never reached the
+  history. So it may be above the sum of the years. The sum replaces it when there is no counter, or when the
+  counter is lower because the inverter was replaced.
 - The worst day ignores today, which is not over.
 - `domain.DeriveStatus` tells whether the plant is generating, resting or without data. It uses the
   sunrise and the sunset at the plant, with a margin of 60 minutes.

@@ -7,6 +7,7 @@ type InverterReading struct {
 	Strings      []StringReading
 	AC           ACReading
 	TemperatureC *float64
+	ProducedKWh  *float64 // counter of everything the inverter ever produced
 }
 
 // StringReading is a direct current input of the inverter.

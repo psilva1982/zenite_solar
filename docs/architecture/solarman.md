@@ -27,8 +27,9 @@ Each attempt has a limit of 10 seconds. There is one new attempt, only for netwo
 - The keys of the inverter measurements depend on the model, and unknown keys become `null`. This plant
   sends the frequency in `A_Fo1` and the temperature in `T_AC_RDT1`; the documentation has `PG_F1`.
 - The inverter reports -100 °C for a temperature sensor that it does not have.
-- Totals do not match exactly. On 2026-12-29 the years added up to 12148.4 kWh and the counter of the
-  inverter showed 12310.6 kWh. The API adds up the years.
+- The years do not add up to the counter of the inverter (`Et_ge0`). On 2026-12-29 they were 12148.4 kWh
+  and 12310.6 kWh. The Solarman app shows the counter, and so does the API. See
+  [calculations](api-layers.md#calculations).
 
 ## Confirmed with real responses
 

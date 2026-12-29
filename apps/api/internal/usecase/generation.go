@@ -27,14 +27,18 @@ type GetGeneration struct {
 	connector *Connector
 	curves    *CurveReader
 	energies  *EnergyReader
+	inverter  *InverterReader
 	settings  SettingsStore
 	clock     Clock
 }
 
 func NewGetGeneration(
-	connector *Connector, curves *CurveReader, energies *EnergyReader, settings SettingsStore, clock Clock,
+	connector *Connector, curves *CurveReader, energies *EnergyReader, inverter *InverterReader,
+	settings SettingsStore, clock Clock,
 ) *GetGeneration {
-	return &GetGeneration{connector: connector, curves: curves, energies: energies, settings: settings, clock: clock}
+	return &GetGeneration{
+		connector: connector, curves: curves, energies: energies, inverter: inverter, settings: settings, clock: clock,
+	}
 }
 
 func (u *GetGeneration) Execute(ctx context.Context, p domain.Period, rawDate string) (GenerationReport, error) {
@@ -94,7 +98,10 @@ func (u *GetGeneration) addSeries(ctx context.Context, report *GenerationReport)
 
 	if report.Period == domain.PeriodTotal {
 		report.Date = energy.Value[0].Start // there is always at least the current year
-		return nil
+		inverter, err := orStale(u.inverter.Current(ctx))
+		total := lifetimeEnergy(inverter, energy)
+		report.TotalKWh, report.TotalFreshness = total.Value, total.Freshness
+		return err
 	}
 	before := domain.Date{Year: report.Date.Year - 1, Month: time.January, Day: 1}
 	if report.Period == domain.PeriodMonth {

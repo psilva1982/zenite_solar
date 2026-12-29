@@ -249,11 +249,12 @@ type world struct {
 	curves    *memoryCurves
 	snapshots *memorySnapshots
 
-	refresher    *Refresher
-	connector    *Connector
-	plantReader  *PlantReader
-	curveReader  *CurveReader
-	energyReader *EnergyReader
+	refresher      *Refresher
+	connector      *Connector
+	plantReader    *PlantReader
+	curveReader    *CurveReader
+	energyReader   *EnergyReader
+	inverterReader *InverterReader
 }
 
 func newWorld(t *testing.T, now time.Time) *world {
@@ -281,6 +282,7 @@ func newWorld(t *testing.T, now time.Time) *world {
 	w.plantReader = NewPlantReader(w.connector, w.gateway, w.settings, w.snapshots, w.refresher, w.clock.Now)
 	w.curveReader = NewCurveReader(w.connector, w.gateway, w.curves, w.plantReader, w.refresher, w.clock.Now)
 	w.energyReader = NewEnergyReader(w.connector, w.gateway, w.energies, w.plantReader, w.refresher, w.clock.Now)
+	w.inverterReader = NewInverterReader(w.connector, w.gateway, w.plantReader, w.settings, w.snapshots, w.refresher, w.clock.Now)
 	return w
 }
 

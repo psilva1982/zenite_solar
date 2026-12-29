@@ -34,16 +34,18 @@ type GetOverview struct {
 	plant     *PlantReader
 	curves    *CurveReader
 	energies  *EnergyReader
+	inverter  *InverterReader
 	settings  SettingsStore
 	clock     Clock
 }
 
 func NewGetOverview(
 	connector *Connector, plant *PlantReader, curves *CurveReader, energies *EnergyReader,
-	settings SettingsStore, clock Clock,
+	inverter *InverterReader, settings SettingsStore, clock Clock,
 ) *GetOverview {
 	return &GetOverview{
-		connector: connector, plant: plant, curves: curves, energies: energies, settings: settings, clock: clock,
+		connector: connector, plant: plant, curves: curves, energies: energies, inverter: inverter,
+		settings: settings, clock: clock,
 	}
 }
 
@@ -63,6 +65,7 @@ func (u *GetOverview) Execute(ctx context.Context) (Overview, error) {
 	var state domain.Reading[domain.PlantState]
 	var curve, yesterday domain.Reading[domain.DayCurve]
 	var days, previousDays, years energyReading
+	var inverter domain.Reading[domain.InverterReading]
 	group, groupCtx := errgroup.WithContext(ctx)
 	group.Go(func() (err error) { state, err = u.plant.State(groupCtx); return err })
 	// Without the rest, the screen is still useful. A new day starts with nothing stored.
@@ -77,6 +80,7 @@ func (u *GetOverview) Execute(ctx context.Context) (Overview, error) {
 		return err
 	})
 	group.Go(func() (err error) { years, err = orStale(u.energies.Years(groupCtx)); return err })
+	group.Go(func() (err error) { inverter, err = orStale(u.inverter.Current(groupCtx)); return err })
 	if err := group.Wait(); err != nil {
 		return Overview{}, err
 	}
@@ -97,7 +101,7 @@ func (u *GetOverview) Execute(ctx context.Context) (Overview, error) {
 		},
 		Month:        month,
 		MonthSavings: settings.Savings(month.EnergyKWh),
-		Total:        domain.Reading[*float64]{Value: domain.SumEnergy(years.Value), Freshness: years.Freshness},
+		Total:        lifetimeEnergy(inverter, years),
 		TariffPerKWh: settings.TariffPerKWh,
 	}, nil
 }
