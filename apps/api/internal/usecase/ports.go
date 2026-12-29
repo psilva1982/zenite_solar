@@ -57,3 +57,20 @@ type SnapshotStore interface {
 	Get(ctx context.Context, kind, period string, into any) (*domain.Freshness, error)
 	Save(ctx context.Context, kind, period string, value any, f domain.Freshness) error
 }
+
+// SolarmanGateway reads the plant data. The errors are the ones of the domain package.
+type SolarmanGateway interface {
+	Login(ctx context.Context, email, password string) (domain.SolarmanToken, error)
+	ListPlants(ctx context.Context, token string) ([]domain.PlantState, error)
+	ListDevices(ctx context.Context, token string, plantID int64) ([]domain.Device, error)
+	// PowerSamples returns the curve of the day in time order.
+	PowerSamples(ctx context.Context, token string, plant domain.Plant, day domain.Date) ([]domain.PowerSample, error)
+	// Energy returns only the periods that Solarman knows, between from and to, both included.
+	Energy(
+		ctx context.Context, token string, plant domain.Plant, g domain.Granularity, from, to domain.Date,
+	) ([]domain.EnergyPoint, error)
+	// Inverter also returns when the values were measured, or nil when Solarman does not tell.
+	Inverter(ctx context.Context, token, serialNumber string) (domain.InverterReading, *time.Time, error)
+	// Alerts returns domain.ErrCapabilityLocked while the App ID has no access to the alert list.
+	Alerts(ctx context.Context, token string, plant domain.Plant, from, to domain.Date) ([]domain.Alert, error)
+}
