@@ -31,6 +31,11 @@ export function plantToday(now: Date, reference: string): string {
   return new Date(now.getTime() + offsetMinutes * MINUTE_MS).toISOString().slice(0, 10);
 }
 
+/** Day of `now` in the time zone of the device. */
+export function formatDeviceDay(now: Date): string {
+  return new Date(now.getTime() - now.getTimezoneOffset() * MINUTE_MS).toISOString().slice(0, 10);
+}
+
 /** "13:41", or "28 dez, 13:41" on another day. */
 export function formatMoment(iso: string, now: Date): string {
   const { date, time } = readPlantTime(iso);

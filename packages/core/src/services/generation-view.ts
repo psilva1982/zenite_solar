@@ -10,8 +10,6 @@ import {
   type Quantity,
 } from "../formats/numbers";
 import {
-  formatFullDate,
-  formatMonth,
   formatShortDay,
   monthName,
   plantToday,
@@ -61,10 +59,9 @@ export interface TableView {
   rows: { label: string; cells: string[]; target: PeriodSelection | null }[];
 }
 
+/** The name of the period is in PeriodLabel, because it does not need the data. */
 export interface GenerationView {
-  title: string;
   subtitle: string;
-  range: string | null;
   total: Quantity;
   totalCaption: string;
   panelTotalCaption: string;
@@ -94,20 +91,17 @@ export function buildGenerationView(input: GenerationInput): GenerationView {
     total: formatEnergy(generation.totalKwh),
     staleNote: (freshness && staleNote(freshness, now)) ?? staleNote(generation.totalFreshness, now),
   };
-  return { ...common, ...(generation.period === "day" ? buildDay(input, today) : buildBars(input, generation.period, today)) };
+  return { ...common, ...(generation.period === "day" ? buildDay(input) : buildBars(input, generation.period, today)) };
 }
 
 type PeriodPart = Omit<GenerationView, "total" | "staleNote">;
 
-function buildDay({ generation, selection, now }: GenerationInput, today: string): PeriodPart {
+function buildDay({ generation, now }: GenerationInput): PeriodPart {
   const { curve, previousTotalKwh, savings } = generation;
-  const date = selection.date ?? generation.date;
   const peak = curve?.peak;
 
   return {
-    title: formatFullDate(date),
     subtitle: "Potência ao longo do dia",
-    range: date === today ? "Hoje" : null,
     totalCaption: "no dia",
     panelTotalCaption: "no dia",
     chart: curve?.samples.length ? { kind: "curve", curve: buildCurveView(curve, { now, interrupted: false }) } : { kind: "empty" },
@@ -190,7 +184,7 @@ function buildBars({ generation, selection, tariffPerKwh }: GenerationInput, per
   const isCurrentPeriod = items.some(({ isCurrent }) => isCurrent);
 
   return {
-    ...describePeriod(period, date, items, isCurrentPeriod),
+    subtitle: describeChart(period, date),
     totalCaption: wording.caption,
     panelTotalCaption:
       period === "month" && isCurrentPeriod ? `${wording.caption}, até o dia ${readDate(today).day}` : wording.caption,
@@ -240,32 +234,13 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-function describePeriod(
-  period: BarPeriod,
-  date: string,
-  items: Item[],
-  isCurrentPeriod: boolean,
-): Pick<GenerationView, "title" | "subtitle" | "range"> {
-  const first = items[0]?.start ?? date;
-  const last = (isCurrentPeriod ? items.find(({ isCurrent }) => isCurrent) : items.at(-1))?.start ?? date;
+function describeChart(period: BarPeriod, date: string): string {
   const { year } = readDate(date);
-
-  switch (period) {
-    case "month":
-      return {
-        title: formatMonth(date),
-        subtitle: `Geração por dia em ${monthName(date)} de ${year}`,
-        range: first === last ? formatShortDay(first) : `${readDate(first).day} a ${formatShortDay(last)}`,
-      };
-    case "year":
-      return { title: String(year), subtitle: `Energia gerada por mês em ${year}`, range: join(shortMonthName(first), shortMonthName(last)) };
-    case "total":
-      return { title: "Desde a instalação", subtitle: "Energia gerada por ano", range: join(first.slice(0, 4), last.slice(0, 4)) };
-  }
-}
-
-function join(first: string, last: string): string {
-  return first === last ? first : `${first} a ${last}`;
+  return {
+    month: `Geração por dia em ${monthName(date)} de ${year}`,
+    year: `Energia gerada por mês em ${year}`,
+    total: "Energia gerada por ano",
+  }[period];
 }
 
 function buildBarChart({ best }: Generation, period: BarPeriod, date: string, items: Item[]): BarChartView {

@@ -27,9 +27,7 @@ describe("month", () => {
 
   test("titles and total", () => {
     expect(month).toMatchObject({
-      title: "Dezembro de 2026",
       subtitle: "Geração por dia em dezembro de 2026",
-      range: "1 a 29 dez",
       totalCaption: "no mês",
       panelTotalCaption: "no mês, até o dia 29",
       counterNote: null,
@@ -83,7 +81,7 @@ describe("month", () => {
       { period: "month", date: "2026-11" },
     );
 
-    expect(past).toMatchObject({ title: "Novembro de 2026", range: "1 a 30 nov", panelTotalCaption: "no mês" });
+    expect(past).toMatchObject({ panelTotalCaption: "no mês" });
     expect(bars(past).legend).toEqual([{ tone: "best", label: "Melhor dia" }]);
     expect(past.table?.title).toBe("Dias");
   });
@@ -122,9 +120,7 @@ describe("year", () => {
 
   test("titles, bars and summary", () => {
     expect(year).toMatchObject({
-      title: "2026",
       subtitle: "Energia gerada por mês em 2026",
-      range: "jan a dez",
       totalCaption: "no ano",
     });
     expect(bars(year).bars).toHaveLength(12);
@@ -150,9 +146,7 @@ describe("total", () => {
 
   test("titles, bars and summary", () => {
     expect(total).toMatchObject({
-      title: "Desde a instalação",
       subtitle: "Energia gerada por ano",
-      range: "2024 a 2026",
       totalCaption: "no total",
       counterNote: null,
     });
@@ -184,7 +178,7 @@ describe("day", () => {
   test("has a curve, its own summary and no table", () => {
     const day = view(buildGeneration("day"));
 
-    expect(day).toMatchObject({ title: "29 de dezembro de 2026", subtitle: "Potência ao longo do dia", range: "Hoje", totalCaption: "no dia", table: null });
+    expect(day).toMatchObject({ subtitle: "Potência ao longo do dia", totalCaption: "no dia", table: null });
     expect(day.chart.kind).toBe("curve");
     expect(rows(day)).toEqual([
       ["Pico", "4,10 kW · 12:05"],
