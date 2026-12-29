@@ -1,5 +1,7 @@
 import { Text, View } from "react-native";
 
+import { Extent } from "../motion/extent";
+
 import { QuantityText } from "./quantity-text";
 import type { CardSize, CardTone, Quantity } from "./types";
 
@@ -42,7 +44,7 @@ export function MeasurementCard(props: MeasurementCardProps) {
       {note && <Text className={`${textSize} ${muted}`}>{note}</Text>}
       {share !== null && (
         <View aria-hidden className="h-1.5 overflow-hidden rounded-full bg-canvas">
-          <View testID="share" className="h-1.5 rounded-full bg-accent" style={{ width: `${Math.round(share * 100)}%` }} />
+          <Extent testID="share" axis="width" ratio={Math.round(share * 100) / 100} className="h-1.5 rounded-full bg-accent" />
         </View>
       )}
     </View>

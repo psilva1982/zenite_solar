@@ -13,6 +13,8 @@ export interface TouchProps extends Omit<PressableProps, "children" | "style"> {
   faceClassName?: string;
   /** Something as wide as the screen shrinks less. */
   isWide?: boolean;
+  /** The point that stays in place while the face shrinks. */
+  origin?: "center" | "bottom";
   children?: ReactNode;
 }
 
@@ -21,7 +23,7 @@ export interface TouchProps extends Omit<PressableProps, "children" | "style"> {
  * before the button of the mouse goes up, and the browser would not count the click.
  */
 export const Touch = forwardRef<ComponentRef<typeof Pressable>, TouchProps>(function Touch(
-  { className, faceClassName, isWide = false, onPressIn, onPressOut, children, ...props },
+  { className, faceClassName, isWide = false, origin = "center", onPressIn, onPressOut, children, ...props },
   ref,
 ) {
   const isStill = useIsStill();
@@ -46,7 +48,7 @@ export const Touch = forwardRef<ComponentRef<typeof Pressable>, TouchProps>(func
       }}
       className={className}
     >
-      <AnimatedView testID="touch-face" className={faceClassName} style={faceStyle}>
+      <AnimatedView testID="touch-face" className={faceClassName} style={[{ transformOrigin: origin }, faceStyle]}>
         {children}
       </AnimatedView>
     </Pressable>

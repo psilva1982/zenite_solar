@@ -35,6 +35,9 @@ export const fades = { pulse: 0.5, breathe: 0.5 } as const;
 /** The mark of the chosen option goes past its place by no more than this part of its own size. */
 export const MARKER_SWING = 0.2;
 
+/** A bar goes past its size by no more than this part of the chart, for it not to reach the text over it. */
+export const EXTENT_SWING = 0.08;
+
 /** Time between one item of a sequence and the next, in milliseconds. */
 export const staggers = { page: 35, opening: 90, fewBars: 40, manyBars: 12, longest: 450 } as const;
 

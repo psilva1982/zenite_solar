@@ -1,5 +1,8 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { Extent } from "../motion/extent";
+import { HOVER_FADE } from "../motion/hover-fade";
+import { Touch } from "../motion/touch";
 import { FOCUS_RING } from "../theme/focus-ring";
 
 export type BarTone = "best" | "current" | "normal";
@@ -14,26 +17,35 @@ interface BarColumnProps {
   tag: string;
   /** Read by a screen reader. */
   description: string;
-  onPress: () => void;
+  /** When it starts to grow, in milliseconds, if it was not there before. */
+  growsAfter: number;
+  /** Null when it does not answer. */
+  onPress: (() => void) | null;
 }
 
 /** A thin line shows a zero, which is not the same as no data. */
 const MIN_HEIGHT = 2;
 
 /** The whole column answers to the press, however short the bar is. */
-export function BarColumn({ ratio, radius, tone, tag, description, onPress }: BarColumnProps) {
+export function BarColumn({ ratio, radius, tone, tag, description, growsAfter, onPress }: BarColumnProps) {
   return (
-    <Pressable
+    <Touch
       role="button"
       aria-label={description}
-      onPress={onPress}
-      className={`h-full flex-1 items-center active:opacity-70 web:hover:opacity-80 ${FOCUS_RING}`}
+      origin="bottom"
+      disabled={onPress === null}
+      onPress={onPress ?? undefined}
+      className={`h-full flex-1 ${FOCUS_RING}`}
+      faceClassName={`flex-1 items-center ${HOVER_FADE} ${onPress ? "web:hover:opacity-80" : ""}`}
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
-        <View
+        <Extent
           testID="bar"
+          axis="height"
+          ratio={ratio}
+          growsAfter={growsAfter}
           className={barBackgrounds[tone]}
-          style={{ height: `${ratio * 100}%`, minHeight: MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
+          style={{ minHeight: MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
         >
           {tag !== "" && (
             <View className="absolute -top-5 w-20 items-center self-center">
@@ -42,8 +54,8 @@ export function BarColumn({ ratio, radius, tone, tag, description, onPress }: Ba
               </Text>
             </View>
           )}
-        </View>
+        </Extent>
       </View>
-    </Pressable>
+    </Touch>
   );
 }
