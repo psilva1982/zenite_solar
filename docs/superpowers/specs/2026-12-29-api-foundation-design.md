@@ -116,9 +116,11 @@ Erros seguem a RFC 9457 (`application/problem+json`) com um `code` estável. Os 
 |---|---|---|
 | `invalid_credentials` | 401 | Senha errada ou e-mail não autorizado (mesma resposta) |
 | `session_expired` | 401 | Sessão vencida ou token recusado pela Solarman |
-| `invalid_request` | 400 | Fora do contrato |
+| `invalid_request` | 400 | Fora do contrato, ou período inválido ou futuro |
+| `origin_not_allowed` | 403 | Alteração vinda de origem desconhecida |
 | `too_many_attempts` | 429 | Mais de 5 logins por minuto por IP |
 | `solarman_unavailable` | 502 | Solarman fora do ar e nada salvo |
+| `internal_error` | 500 | Falha inesperada; os detalhes ficam só no log |
 | `quota_exhausted` | 503 | Limite diário atingido ou código 2101010, e nada salvo |
 
 ## Regras
@@ -149,6 +151,7 @@ O dia solar vai do nascer ao pôr do sol, calculados pelas coordenadas da usina.
 **Cálculos**
 - Economia = kWh × tarifa atual.
 - A variação sobre "ontem neste horário" integra as duas curvas, a de hoje e a de ontem, até o horário da última amostra de hoje, pelo método dos trapézios. O kWh exibido continua sendo o da Solarman, então pode haver pequena diferença entre os dois. **[proposta]**
+- O pior dia considera só dias fechados; hoje, ainda pela metade, não conta.
 - O mês aberto é a soma dos dias; o ano aberto, dos meses; o total, dos anos. Nenhum deles gera consulta própria.
 
 ## Cota e cache
@@ -164,7 +167,7 @@ A API busca sob demanda; não há tarefa em segundo plano. **[proposta]** Se nin
 | Alertas | `/station/v1.0/alertV2` | 30 min | 28 |
 
 - Das 19:00 às 05:00, a API consulta a primeira linha a cada 60 minutos: 10 chamadas.
-- As outras linhas só são buscadas se a validade passou **e** existe medição mais nova que a última busca. Assim, abrir o app às 20:00 traz o dia completo, e novas aberturas não gastam nada. Isso soma até 8 chamadas à noite.
+- As outras linhas só são buscadas se a validade passou **e** existe medição mais nova que a última busca. De dia, os alertas dispensam a segunda condição, porque o aviso de coletor offline surge justamente sem medição nova. Assim, abrir o app às 20:00 traz o dia completo, e novas aberturas não gastam nada. Isso soma até 8 chamadas à noite.
 - O estado do coletor vem do `networkStatus` da primeira linha, sem chamada extra. **[verificar]** os valores possíveis.
 - Um dia fica fechado depois de uma busca feita quando a última medição da usina já é posterior ao fim dele. Dia, mês e ano fechados não são buscados de novo.
 - O botão "Atualizar" consulta a API, que segue as mesmas regras.
@@ -190,7 +193,8 @@ PostgreSQL com `pgx/v5`. O sqlc lê o esquema direto das migrations. O sql-migra
 | `plant` | Linha única: id na Solarman, nome, capacidade, fuso, coordenadas, início de operação |
 | `devices` | Id, número de série, tipo |
 | `generation` | Granularidade, início do período, kWh, fechado, busca |
-| `power_samples` | Instante e potência |
+| `power_curves` | Dia, última medição, fechado, busca |
+| `power_samples` | Dia, instante e potência |
 | `snapshots` | Última resposta por tipo e período em `jsonb`, já no formato do domínio. Alertas são guardados por mês |
 | `solarman_calls` | Dia e número de chamadas |
 
@@ -202,7 +206,7 @@ Endereço padrão: `https://globalapi.solarmanpv.com`. Tempo limite de 10 segund
 
 Armadilhas da documentação:
 
-- A lista de alertas V2 (`alertV2`, código S13) vem desativada; a Solarman precisa liberar para o App ID. A V1 vem ativa, mas documenta só o último disparo, sem início, fim nem situação. A API usa a V2 e devolve `available: false` enquanto ela estiver bloqueada (código 2101009). **[usuário]**
+- A lista de alertas V2 (`alertV2`, código S13) vem desativada; a Solarman precisa liberar para o App ID. A V1 vem ativa, mas documenta só o último disparo, sem início, fim nem situação. A API usa a V2 e devolve `available: false` enquanto ela estiver bloqueada (código 2101009), tentando de novo a cada 6 horas. **[usuário]**
 - Erros chegam com HTTP 200 e `success: false`. O gateway decide pelo campo `code`.
 - A consulta diária aceita no máximo 30 dias. Meses de 31 dias exigem duas chamadas.
 - O estado do equipamento muda conforme o endpoint. Em `/station/v1.0/device`: 0 offline, 1 online, 2 alarme. Em `/device/v1.0/currentData`: 1 online, 2 alarme, 3 offline.
