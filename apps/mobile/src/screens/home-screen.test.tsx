@@ -89,6 +89,9 @@ describe("situations", () => {
     api.set("getOverview", { body: buildOverview() });
     await press("Tentar de novo");
     await expectScreen({ status: "Online · atualizado há 3 min", notice: null, card: "Potência agora" });
+
+    await pass(300);
+    expect(screen.queryByText(notice, { includeHiddenElements: true })).toBeNull();
   });
 
   test("server down and nothing in memory: only the error", async () => {

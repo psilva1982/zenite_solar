@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode } from "react";
 
 import { useIsSlow, useRefreshAll, type PlantSituation } from "@zenite/core";
-import { Notice, Screen, SlowHint } from "@zenite/ui";
+import { Collapsible, Notice, Screen, SCREEN_GAP, SlowHint } from "@zenite/ui";
 
 import { MAIN_NAV_SPACE } from "@/navigation/main-nav";
 
@@ -21,7 +21,9 @@ export function PlantScreen({ plant, header, isLoading, children }: PlantScreenP
   return (
     <Screen bottomSpace={MAIN_NAV_SPACE} refreshing={isRefreshing} onRefresh={refresh}>
       {header}
-      {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
+      <Collapsible isOpen={Boolean(notice)} gap={SCREEN_GAP}>
+        {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
+      </Collapsible>
       {children}
       <SlowHint visible={isSlow} />
     </Screen>

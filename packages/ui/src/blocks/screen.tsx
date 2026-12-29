@@ -15,6 +15,8 @@ type ScreenProps = PropsWithChildren<{
   isFullBleed?: boolean;
 }>;
 
+/** Space between the items of a screen. */
+export const SCREEN_GAP = 14;
 const TOP_MARGIN = 12;
 const BOTTOM_MARGIN = 16;
 
@@ -31,7 +33,7 @@ export function Screen({ bottomSpace = 0, refreshing = false, onRefresh, isFullB
         style={{ marginTop: isFullBleed ? 0 : top }}
         contentContainerStyle={{
           flexGrow: 1,
-          gap: 14,
+          gap: SCREEN_GAP,
           paddingHorizontal: 16,
           paddingTop: (isFullBleed ? top : 0) + TOP_MARGIN,
           paddingBottom: bottom + bottomSpace + BOTTOM_MARGIN,

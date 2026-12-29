@@ -2,7 +2,7 @@ import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useIsSlow, useRefreshAll, type PlantSituation } from "@zenite/core";
-import { BOTTOM_NAV_HEIGHT, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
+import { BOTTOM_NAV_HEIGHT, Collapsible, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
 
 import { useIsWide } from "@/navigation/use-is-wide";
 
@@ -44,7 +44,9 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
         </View>
         {actions}
       </View>
-      {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
+      <Collapsible isOpen={Boolean(notice)} gap={MARGIN}>
+        {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
+      </Collapsible>
       {children}
       <SlowHint visible={isSlow} />
     </ScrollView>
