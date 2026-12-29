@@ -14,26 +14,34 @@ export interface PeriodNavigation {
   shift(step: -1 | 1): void;
 }
 
-export function usePeriodNavigation(initial: PeriodSelection): PeriodNavigation {
-  const [selection, setSelection] = useState(initial);
-  const [settled, setSettled] = useState(initial);
+interface PeriodNavigationOptions {
+  /** The app keeps it: the mobile one in memory, and the web one in the address of the page. */
+  selection: PeriodSelection;
+  onOpen(selection: PeriodSelection): void;
+  /** For the arrows, when they are not the same as opening a period. */
+  onMove?(selection: PeriodSelection): void;
+}
+
+export function usePeriodNavigation({ selection, onOpen, onMove = onOpen }: PeriodNavigationOptions): PeriodNavigation {
+  /** Where the arrows started from. Null when they are not moving. */
+  const [origin, setOrigin] = useState<PeriodSelection | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return {
     selection,
-    settled,
+    settled: origin ?? selection,
     select(next) {
       clearTimeout(timer.current);
-      setSelection(next);
-      setSettled(next);
+      setOrigin(null);
+      onOpen(next);
     },
     shift(step) {
-      const next = shiftSelection(selection, step);
       clearTimeout(timer.current);
-      setSelection(next);
-      timer.current = setTimeout(() => setSettled(next), SETTLE_MS);
+      setOrigin(origin ?? selection);
+      timer.current = setTimeout(() => setOrigin(null), SETTLE_MS);
+      onMove(shiftSelection(selection, step));
     },
   };
 }

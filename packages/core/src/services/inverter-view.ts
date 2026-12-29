@@ -37,10 +37,19 @@ export interface FactView {
   value: string;
 }
 
+export interface MeasurementTable {
+  columns: string[];
+  rows: { label: string; cells: string[] }[];
+  /** What does not fit in the columns. */
+  note: string;
+}
+
 export interface InverterView {
   subtitle: string;
   strings: StringView[];
   output: MeasurementView;
+  /** The same measurements in a single block, for the web app. */
+  table: MeasurementTable;
   temperature: MeasurementView;
   equipment: FactView[];
   plant: FactView[];
@@ -99,6 +108,7 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
       aside: ac.frequencyHz === null ? null : joinQuantity(formatFrequency(ac.frequencyHz)),
       note,
     },
+    table: buildTable(inverter, note),
     temperature: {
       title: "Temperatura",
       quantity: formatTemperature(temperatureC),
@@ -124,6 +134,26 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
       collector,
       { label: "Capacidade instalada", value: capacity },
     ],
+  };
+}
+
+function buildTable({ strings, ac, temperatureC }: Inverter, note: string | null): MeasurementTable {
+  const cellsOf = ({ voltage, current, powerKw }: Pick<InverterOutput, "voltage" | "current" | "powerKw">) =>
+    [formatVoltage(voltage), formatCurrent(current), formatPower(powerKw)].map(joinQuantity);
+
+  return {
+    columns: ["Medição", "Tensão", "Corrente", "Potência"],
+    rows: [
+      ...strings.map((item) => ({ label: `String ${item.name}`, cells: cellsOf(item) })),
+      { label: "Saída CA", cells: cellsOf(ac) },
+    ],
+    note: [
+      temperatureC === null ? null : `Temperatura do inversor ${joinQuantity(formatTemperature(temperatureC))}`,
+      ac.frequencyHz === null ? null : `Rede ${joinQuantity(formatFrequency(ac.frequencyHz))}`,
+      note,
+    ]
+      .filter(Boolean)
+      .join(" · "),
   };
 }
 

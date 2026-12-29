@@ -1,6 +1,6 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, render as renderComponent, renderHook } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
+import { useState, type PropsWithChildren } from "react";
 
 import { AppError } from "../errors/app-error";
 import type { PeriodSelection } from "../services/period-selection";
@@ -222,7 +222,11 @@ describe("generation", () => {
 });
 
 describe("usePeriodNavigation", () => {
-  const start = () => renderHook(() => usePeriodNavigation({ period: "day", date: "2026-12-29" }));
+  const start = () =>
+    renderHook(() => {
+      const [selection, setSelection] = useState<PeriodSelection>({ period: "day", date: "2026-12-29" });
+      return usePeriodNavigation({ selection, onOpen: setSelection });
+    });
 
   test("the arrows move at once, and settle after half a second without a press", async () => {
     const { result } = start();
@@ -250,6 +254,20 @@ describe("usePeriodNavigation", () => {
     await pass(SECOND);
     expect(result.current.settled).toEqual({ period: "year", date: "2026" });
     expect(result.current.selection).toEqual({ period: "year", date: "2026" });
+  });
+
+  test("the app may tell the arrows from a choice", () => {
+    const onOpen = jest.fn();
+    const onMove = jest.fn();
+    const { result } = renderHook(() =>
+      usePeriodNavigation({ selection: { period: "month", date: "2026-12" }, onOpen, onMove }),
+    );
+
+    act(() => result.current.shift(-1));
+    act(() => result.current.select({ period: "year", date: "2026" }));
+
+    expect(onMove.mock.calls).toEqual([[{ period: "month", date: "2026-11" }]]);
+    expect(onOpen.mock.calls).toEqual([[{ period: "year", date: "2026" }]]);
   });
 });
 

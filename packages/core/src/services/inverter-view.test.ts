@@ -118,3 +118,22 @@ test("a notice about the server keeps the subtitle short", () => {
     "Bedin Solar on-grid · servidor fora do ar",
   );
 });
+
+test("the measurements as a table", () => {
+  const { table } = view();
+
+  expect(table.columns).toEqual(["Medição", "Tensão", "Corrente", "Potência"]);
+  expect(table.rows.map(({ label, cells }) => [label, ...cells])).toEqual([
+    ["String DC1", "312 V", "5,7 A", "1,78 kW"],
+    ["String DC2", "310 V", "5,6 A", "1,74 kW"],
+    ["Saída CA", "221 V", "15,5 A", "3,42 kW"],
+  ]);
+  expect(table.note).toBe("Temperatura do inversor 46 °C · Rede 60,0 Hz");
+});
+
+test("the table says when it was read, and leaves out what is unknown", () => {
+  const freshness = buildFreshness({ measuredAt: "2026-12-29T12:00:00-03:00" });
+  const inverter = buildInverter({ temperatureC: null, freshness });
+
+  expect(view(inverter, buildOverview({ status: "no_data" })).table.note).toBe("Rede 60,0 Hz · Última leitura 12:00");
+});

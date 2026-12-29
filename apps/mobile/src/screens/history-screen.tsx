@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Text } from "react-native";
 
 import { currentSelection, useHistory, usePeriodNavigation, usePlantSituation, usePlantToday } from "@zenite/core";
@@ -10,13 +11,14 @@ import { RetryPanel } from "@/components/retry-panel";
 export function HistoryScreen() {
   const plant = usePlantSituation();
   const today = usePlantToday();
-  const navigation = usePeriodNavigation(currentSelection("month", today));
+  const [selection, setSelection] = useState(() => currentSelection("month", today));
+  const navigation = usePeriodNavigation({ selection, onOpen: setSelection });
   const { heading, canGoBack, canGoForward, view, error, isLoading } = useHistory(navigation);
 
   return (
     <PlantScreen plant={plant} header={<Heading size="screen">Histórico</Heading>} isLoading={isLoading}>
       <PeriodPicker
-        value={navigation.selection.period}
+        value={selection.period}
         onChange={(period) => navigation.select(currentSelection(period, today))}
       />
       <Card label="Geração">
