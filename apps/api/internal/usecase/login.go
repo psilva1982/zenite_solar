@@ -44,6 +44,9 @@ func (u *Login) Execute(ctx context.Context, email, password string) (IssuedSess
 	if err != nil {
 		return IssuedSession{}, err
 	}
+	if err := u.endSessionsOfOldPassword(ctx); err != nil {
+		return IssuedSession{}, err
+	}
 	if err := u.ensurePlant(ctx, token.AccessToken); err != nil {
 		return IssuedSession{}, err
 	}
@@ -60,6 +63,21 @@ func (u *Login) Execute(ctx context.Context, email, password string) (IssuedSess
 		return IssuedSession{}, err
 	}
 	return issued, nil
+}
+
+// endSessionsOfOldPassword ends the other sessions unless Solarman still accepts the
+// previous token. A password change invalidates that token, but this login is about to
+// replace it, and then nothing else would reveal that the older sessions must end. When the
+// check itself fails, they end too: the other devices only have to log in again.
+func (u *Login) endSessionsOfOldPassword(ctx context.Context) error {
+	_, previous, found, err := u.accounts.Get(ctx)
+	if err != nil || !found {
+		return err
+	}
+	if _, err := u.gateway.ListPlants(ctx, previous.AccessToken); err == nil {
+		return nil
+	}
+	return u.sessions.DeleteAll(ctx)
 }
 
 // ensurePlant stores the plant and its devices in the first login.

@@ -116,7 +116,8 @@ func TestSecondLoginKeepsFirstSession(t *testing.T) {
 	browser, err := f.login().Execute(t.Context(), "me@example.com", "secret")
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"login me@example.com"}, f.gateway.takeCalls(), "the plant is already known")
+	assert.Equal(t, []string{"login me@example.com", "state"}, f.gateway.takeCalls(),
+		"the plant is already known, so the only extra call checks the previous token")
 	for _, session := range []IssuedSession{phone, browser} {
 		got, err := f.auth().Authenticate(t.Context(), session.Token)
 		require.NoError(t, err)
@@ -128,6 +129,31 @@ func TestSecondLoginKeepsFirstSession(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrSessionExpired)
 	_, err = f.auth().Authenticate(t.Context(), browser.Token)
 	require.NoError(t, err)
+}
+
+// After a password change, a lost device must not stay logged in just because the new login
+// arrived before any request showed that the previous token was refused.
+func TestLoginAfterPasswordChangeEndsTheOtherSessions(t *testing.T) {
+	for name, failure := range map[string]error{
+		"previous token refused":     domain.ErrSessionExpired,
+		"previous token not checked": domain.ErrQuotaExhausted,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newLoginFixture(t)
+			lost, err := f.login().Execute(t.Context(), "me@example.com", "old password")
+			require.NoError(t, err)
+			f.gateway.token.AccessToken = "new-token"
+			f.gateway.refusedToken, f.gateway.refusal = "solarman-token", failure
+
+			current, err := f.login().Execute(t.Context(), "me@example.com", "new password")
+
+			require.NoError(t, err)
+			_, err = f.auth().Authenticate(t.Context(), lost.Token)
+			require.ErrorIs(t, err, domain.ErrSessionExpired)
+			_, err = f.auth().Authenticate(t.Context(), current.Token)
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestLoginRemovesExpiredSessions(t *testing.T) {

@@ -167,6 +167,9 @@ type fakeGateway struct {
 	inverter domain.InverterReading
 	alerts   []domain.Alert
 	alertErr error
+
+	refusedToken string // ListPlants answers refusal to this token
+	refusal      error
 }
 
 func (g *fakeGateway) record(format string, args ...any) error {
@@ -188,8 +191,14 @@ func (g *fakeGateway) Login(_ context.Context, email, _ string) (domain.Solarman
 	return g.token, g.record("login %s", email)
 }
 
-func (g *fakeGateway) ListPlants(context.Context, string) ([]domain.PlantState, error) {
-	return g.states, g.record("state")
+func (g *fakeGateway) ListPlants(_ context.Context, token string) ([]domain.PlantState, error) {
+	if err := g.record("state"); err != nil {
+		return nil, err
+	}
+	if g.refusedToken != "" && token == g.refusedToken {
+		return nil, g.refusal
+	}
+	return g.states, nil
 }
 
 func (g *fakeGateway) ListDevices(_ context.Context, _ string, plantID int64) ([]domain.Device, error) {
