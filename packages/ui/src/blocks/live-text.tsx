@@ -1,5 +1,8 @@
 import { Text, View } from "react-native";
 
+import { Appear } from "../motion/appear";
+import { distances } from "../motion/motion-values";
+
 const colors = { ok: "text-ok", danger: "text-danger", muted: "text-ink-muted" };
 
 interface LiveTextProps {
@@ -13,7 +16,11 @@ interface LiveTextProps {
 export function LiveText({ text, tone, align = "left" }: LiveTextProps) {
   return (
     <View aria-live="polite">
-      {text ? <Text className={`font-medium text-[13px] ${colors[tone]} ${align === "center" ? "text-center" : ""}`}>{text}</Text> : null}
+      {text ? (
+        <Appear key={text} from={{ y: distances.message }}>
+          <Text className={`font-medium text-[13px] ${colors[tone]} ${align === "center" ? "text-center" : ""}`}>{text}</Text>
+        </Appear>
+      ) : null}
     </View>
   );
 }

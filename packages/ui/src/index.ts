@@ -38,6 +38,7 @@ export { MarkedSwap } from "./motion/marked-swap";
 export { MarkedText } from "./motion/marked-text";
 export { Marker } from "./motion/marker";
 export { springs } from "./motion/motion-values";
+export type { Turn } from "./motion/swap";
 export { Touch } from "./motion/touch";
 export { useIsStill } from "./motion/use-is-still";
 export { useMarker } from "./motion/use-marker";
