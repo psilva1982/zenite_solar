@@ -1,0 +1,23 @@
+import { act, render, screen } from "@testing-library/react-native";
+import { Text } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { Screen } from "./screen";
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 40, right: 0, bottom: 24, left: 0 } };
+
+test("keeps away from the edges of the device, and refreshes when pulled", async () => {
+  const onRefresh = jest.fn();
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Screen bottomSpace={84} refreshing={false} onRefresh={onRefresh}>
+        <Text>conteúdo</Text>
+      </Screen>
+    </SafeAreaProvider>,
+  );
+
+  const scroll = screen.getByTestId("screen");
+  expect(scroll.props.contentContainerStyle).toMatchObject({ paddingTop: 52, paddingBottom: 124 });
+  await act(async () => scroll.props.refreshControl.props.onRefresh());
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
