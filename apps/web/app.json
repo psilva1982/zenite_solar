@@ -2,6 +2,7 @@
   "expo": {
     "name": "Zênite",
     "slug": "zenite-web",
+    "userInterfaceStyle": "light",
     "scheme": "zenite-web",
     "version": "1.0.0",
     "platforms": [

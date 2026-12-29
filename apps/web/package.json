@@ -7,10 +7,13 @@
     "build": "expo export -p web --output-dir dist",
     "dev": "expo start --web --port 8081",
     "lint": "eslint . --max-warnings 0",
+    "test": "jest",
     "typecheck": "tsc"
   },
   "dependencies": {
     "@expo/metro-runtime": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@zenite/core": "workspace:*",
     "@zenite/ui": "workspace:*",
     "expo": "catalog:",
     "expo-constants": "catalog:",
@@ -32,6 +35,9 @@
   },
   "devDependencies": {
     "@babel/plugin-transform-react-jsx": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
     "@zenite/config": "workspace:*",
