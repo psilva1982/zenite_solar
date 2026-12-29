@@ -1,3 +1,6 @@
+/** @jsxImportSource react */
+// The apps compile this file too, and their JSX comes from NativeWind, which this package does not have.
+
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, useSyncExternalStore, type PropsWithChildren } from "react";
 
