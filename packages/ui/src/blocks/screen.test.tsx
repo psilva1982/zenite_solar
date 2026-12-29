@@ -17,7 +17,24 @@ test("keeps away from the edges of the device, and refreshes when pulled", async
   );
 
   const scroll = screen.getByTestId("screen");
-  expect(scroll.props.contentContainerStyle).toMatchObject({ paddingTop: 52, paddingBottom: 124 });
+  expect(scroll.props.contentContainerStyle).toMatchObject({ paddingTop: 12, paddingBottom: 124 });
   await act(async () => scroll.props.refreshControl.props.onRefresh());
   expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test("what scrolls does not go under the clock, except for a picture that wants to", async () => {
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Screen />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByTestId("screen")).toHaveStyle({ marginTop: 40 });
+
+  await screen.rerender(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Screen isFullBleed />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByTestId("screen")).toHaveStyle({ marginTop: 0 });
+  expect(screen.getByTestId("screen").props.contentContainerStyle).toMatchObject({ paddingTop: 52 });
 });

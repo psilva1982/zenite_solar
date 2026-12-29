@@ -1,15 +1,9 @@
-import { Text, View } from "react-native";
+import { LiveText } from "./live-text";
 
 interface SlowHintProps {
   visible: boolean;
 }
 
 export function SlowHint({ visible }: SlowHintProps) {
-  return (
-    <View aria-live="polite">
-      {visible && (
-        <Text className="text-center font-normal text-[13px] text-ink-muted">Está demorando mais que o normal.</Text>
-      )}
-    </View>
-  );
+  return <LiveText text={visible ? "Está demorando mais que o normal." : null} tone="muted" align="center" />;
 }

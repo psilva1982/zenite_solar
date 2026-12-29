@@ -3,6 +3,8 @@ import { Text, View } from "react-native";
 
 import { Input, InputField } from "../gluestack/input";
 
+import { LiveText } from "./live-text";
+
 interface TariffFieldProps {
   /** Saved tariff, as "0,95". */
   value: string;
@@ -23,7 +25,7 @@ export function TariffField({ value, onSave, status, errorText }: TariffFieldPro
     setDraft(value);
   }
 
-  const message = { idle: "", saving: "Salvando…", saved: "Salvo", error: errorText ?? "" }[status];
+  const message = { idle: null, saving: "Salvando…", saved: "Salvo", error: errorText }[status];
 
   return (
     <View className="gap-2">
@@ -42,9 +44,7 @@ export function TariffField({ value, onSave, status, errorText }: TariffFieldPro
         />
       </Input>
       <Text className="font-normal text-[12px] text-ink-muted">Usada só para estimar a economia.</Text>
-      <Text aria-live="polite" className={`font-medium text-[13px] ${status === "error" ? "text-danger" : "text-ok"}`}>
-        {message}
-      </Text>
+      <LiveText text={message} tone={status === "error" ? "danger" : "ok"} />
     </View>
   );
 }

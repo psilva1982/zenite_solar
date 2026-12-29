@@ -24,7 +24,7 @@ const inputStyle = tva({
 });
 
 const inputFieldStyle = tva({
-  base: "h-full flex-1 px-4 font-normal text-[15px] text-ink web:outline-none",
+  base: "h-full flex-1 px-4 py-0 font-normal text-[15px] text-ink web:outline-none",
 });
 
 const inputSlotStyle = tva({
@@ -39,8 +39,15 @@ const Input = forwardRef<ComponentRef<typeof UIInput>, InputProps>(function Inpu
 
 type InputFieldProps = ComponentPropsWithoutRef<typeof UIInput.Input> & { className?: string };
 
-const InputField = forwardRef<ComponentRef<typeof UIInput.Input>, InputFieldProps>(function InputField({ className, ...props }, ref) {
-  return <UIInput.Input ref={ref} {...props} className={inputFieldStyle({ class: className })} />;
+const InputField = forwardRef<ComponentRef<typeof TextInput>, InputFieldProps>(function InputField({ className, ...props }, ref) {
+  return (
+    <UIInput.Input
+      // @ts-expect-error gluestack types this ref with the props of the field, but it is the field itself.
+      ref={ref}
+      {...props}
+      className={inputFieldStyle({ class: className })}
+    />
+  );
 });
 
 type InputSlotProps = ComponentPropsWithoutRef<typeof UIInput.Slot> & { className?: string };

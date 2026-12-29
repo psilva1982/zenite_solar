@@ -32,9 +32,9 @@ export function SegmentedControl<T extends string | number>(props: SegmentedCont
             onPress={() => {
               if (!isCurrent) onChange(option.value);
             }}
-            className={`h-11 flex-1 items-center justify-center rounded-[22px] px-3.5 active:opacity-80 ${isCurrent ? "bg-ink" : ""} ${FOCUS_RING}`}
+            className={`min-h-[44px] flex-1 items-center justify-center rounded-[22px] px-1 active:opacity-80 ${isCurrent ? "bg-ink" : ""} ${FOCUS_RING}`}
           >
-            <Text className={`text-[14px] ${isCurrent ? "font-medium text-surface" : "font-normal text-ink-muted"}`}>{option.label}</Text>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.5} className={`text-[14px] ${isCurrent ? "font-medium text-surface" : "font-normal text-ink-muted"}`}>{option.label}</Text>
           </Pressable>
         );
       })}

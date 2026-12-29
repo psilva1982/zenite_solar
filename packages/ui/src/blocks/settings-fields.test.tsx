@@ -30,10 +30,10 @@ describe("TariffField", () => {
 
   test("announces the result", async () => {
     await render(<TariffField value="0,95" onSave={jest.fn()} status="saved" errorText={null} />);
-    expect(screen.getByText("Salvo")).toHaveProp("aria-live", "polite");
+    expect(screen.getByText("Salvo").parent).toHaveProp("aria-live", "polite");
 
     await screen.rerender(<TariffField value="0,95" onSave={jest.fn()} status="error" errorText="Use um número como 0,95." />);
-    expect(screen.getByText("Use um número como 0,95.")).toHaveProp("aria-live", "polite");
+    expect(screen.getByText("Use um número como 0,95.").parent).toHaveProp("aria-live", "polite");
     expect(screen.queryByText("Salvo")).toBeNull();
   });
 });
@@ -56,4 +56,9 @@ test("choosing the current option again does nothing", async () => {
   await userEvent.press(screen.getByRole("button", { name: "5 min" }));
 
   expect(onChange).not.toHaveBeenCalled();
+});
+
+test("without something to say, a message takes no room", async () => {
+  await render(<TariffField value="0,95" onSave={jest.fn()} status="idle" errorText={null} />);
+  expect(screen.queryByText("")).toBeNull();
 });

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useRef, useState, type ComponentRef } from "react";
+import { Text, View, type TextInput } from "react-native";
 
 import { Button, ButtonSpinner, ButtonText } from "../gluestack/button";
 import { Input, InputField, InputSlot } from "../gluestack/input";
@@ -21,6 +21,7 @@ export function SignInForm({ onSubmit, error, footnote, variant = "phone" }: Sig
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const passwordField = useRef<ComponentRef<typeof TextInput>>(null);
 
   const isPhone = variant === "phone";
   const isReady = email.trim() !== "" && password !== "" && !isSubmitting;
@@ -44,7 +45,9 @@ export function SignInForm({ onSubmit, error, footnote, variant = "phone" }: Sig
             aria-label="E-mail"
             value={email}
             onChangeText={setEmail}
-            onSubmitEditing={submit}
+            onSubmitEditing={() => (isReady ? submit() : passwordField.current?.focus())}
+            submitBehavior="submit"
+            returnKeyType="next"
             inputMode="email"
             autoComplete="email"
             autoCapitalize="none"
@@ -56,6 +59,7 @@ export function SignInForm({ onSubmit, error, footnote, variant = "phone" }: Sig
         <Text className="font-medium text-[13px] text-ink">Senha</Text>
         <Input size={isPhone ? "lg" : "md"}>
           <InputField
+            ref={passwordField}
             aria-label="Senha"
             value={password}
             onChangeText={setPassword}

@@ -42,3 +42,16 @@ test("the keyboard reaches the button that shows the password", async () => {
 
   expect(screen.getByLabelText("Senha")).toHaveProperty("type", "text");
 });
+
+test("Enter in the e-mail goes to the password, and sends when both are filled", async () => {
+  const onSubmit = jest.fn(async () => {});
+  render(<SignInForm onSubmit={onSubmit} error={null} footnote="" variant="panel" />);
+  const user = userEvent.setup();
+
+  await user.type(screen.getByLabelText("E-mail"), "me@example.com{Enter}");
+  expect(document.activeElement).toBe(screen.getByLabelText("Senha"));
+  await user.type(screen.getByLabelText("Senha"), "secret");
+  await user.type(screen.getByLabelText("E-mail"), "{Enter}");
+
+  expect(onSubmit).toHaveBeenCalledWith("me@example.com", "secret");
+});

@@ -16,7 +16,7 @@ export function AxisLabel({ label, position }: AxisLabelProps) {
 
   return (
     <View className="absolute" style={{ width: WIDTH, ...place }}>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className={`font-normal text-[12px] text-ink-muted ${align}`}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} className={`font-normal text-[12px] text-ink-muted ${align}`}>
         {label}
       </Text>
     </View>

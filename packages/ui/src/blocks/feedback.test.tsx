@@ -63,6 +63,15 @@ test("a measurement with its share, its frequency and its note", async () => {
   expect(screen.getByTestId("share", { includeHiddenElements: true })).toHaveStyle({ width: "51%" });
 });
 
+test("the dark card has the details on the side, apart from each other", async () => {
+  const quantity = { value: "3,42", unit: "kW" };
+  await render(
+    <MeasurementCard title="Saída" quantity={quantity} detail="221 V · 15,5 A" aside="60,0 Hz" note={null} tone="dark" />,
+  );
+
+  for (const text of ["3,42 kW", "221 V · 15,5 A", "60,0 Hz"]) expect(screen.getByText(text)).toBeOnTheScreen();
+});
+
 test("alerts", async () => {
   await render(
     <>

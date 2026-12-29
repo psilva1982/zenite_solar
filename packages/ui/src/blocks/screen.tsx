@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors } from "../theme/tokens";
@@ -11,26 +11,29 @@ type ScreenProps = PropsWithChildren<{
   bottomSpace?: number;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** The content goes up to the top edge, under the clock of the device. For a screen that begins with a picture. */
+  isFullBleed?: boolean;
 }>;
 
 const TOP_MARGIN = 12;
 const BOTTOM_MARGIN = 16;
 
 /** Background, margins and scroll of a screen of the phone. */
-export function Screen({ bottomSpace = 0, refreshing = false, onRefresh, children }: ScreenProps) {
+export function Screen({ bottomSpace = 0, refreshing = false, onRefresh, isFullBleed = false, children }: ScreenProps) {
   const { top, bottom } = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 bg-canvas">
+    <KeyboardAvoidingView behavior="padding" className="flex-1 bg-canvas">
       <GlowBackground />
       <ScrollView
         testID="screen"
         keyboardShouldPersistTaps="handled"
+        style={{ marginTop: isFullBleed ? 0 : top }}
         contentContainerStyle={{
           flexGrow: 1,
           gap: 14,
           paddingHorizontal: 16,
-          paddingTop: top + TOP_MARGIN,
+          paddingTop: (isFullBleed ? top : 0) + TOP_MARGIN,
           paddingBottom: bottom + bottomSpace + BOTTOM_MARGIN,
         }}
         refreshControl={
@@ -40,13 +43,12 @@ export function Screen({ bottomSpace = 0, refreshing = false, onRefresh, childre
               onRefresh={onRefresh}
               colors={[colors.accent]}
               tintColor={colors.accent}
-              progressViewOffset={top}
             />
           )
         }
       >
         {children}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

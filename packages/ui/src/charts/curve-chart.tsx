@@ -29,6 +29,8 @@ export interface CurveChartProps {
 const INITIAL_WIDTH = 400;
 /** Room for the line and for the last reading, which are thicker than a point. */
 const MARGIN = 10;
+/** Room on the sides for the last reading, outside the area of the chart, so that the line still goes from edge to edge. */
+const BLEED = 8;
 const GRID_LINES = [0, 1 / 3, 2 / 3];
 
 export function CurveChart({ curve, height = 140 }: CurveChartProps) {
@@ -56,7 +58,12 @@ export function CurveChart({ curve, height = 140 }: CurveChartProps) {
         style={{ height }}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       >
-        <Svg width={width} height={height}>
+        <Svg
+          width={width + 2 * BLEED}
+          height={height}
+          viewBox={`${-BLEED} 0 ${width + 2 * BLEED} ${height}`}
+          style={{ marginLeft: -BLEED }}
+        >
           <Path d={GRID_LINES.map((y) => `M0 ${toY(y)}H${width}`).join("")} stroke={colors.line} strokeWidth={1} />
           {parts.map(({ area }) => (
             <Path key={area} testID="curve-area" d={area} fill={colors["curve-fill"]} />
