@@ -16,7 +16,7 @@
 - Mensagens de commit sem `Co-Authored-By`.
 - Código, nomes e comentários em inglês. Arquivos Go em `snake_case`; os demais em `kebab-case`.
 - Módulo Go: `github.com/psilva1982/zenite_solar/apps/api`, com `go 1.27`.
-- Versões: turbo 2.11.18, pnpm 11.21.0 (`packageManager`), chi v5.5.0, cors v1.2.2, httprate v0.16.1, oapi-codegen v2.9.0, nethttp-middleware v1.3.1, pgx v5.14.1, sql-migrate v1.8.1, sqlc v1.32.0, testcontainers-go v0.45.0, go-sunrise v1.1.0, x/sync v0.25.0, golangci-lint v2.16.0, testify v1.12.1.
+- Versões: turbo 2.11.17, pnpm 11.21.0 (`packageManager`), chi v5.5.0, cors v1.2.2, httprate v0.16.1, oapi-codegen v2.9.0, nethttp-middleware v1.3.1, pgx v5.14.1, sql-migrate v1.8.1, sqlc v1.32.0, testcontainers-go v0.45.0, go-sunrise v1.1.0, x/sync v0.25.0, golangci-lint v2.16.0, testify v1.12.1.
 - App ID, App Secret, senha e token da Solarman nunca aparecem em log, erro, resposta ou Git.
 - Potência em kW, energia em kWh, instantes em RFC 3339 no fuso da usina. Dado ausente é `null`, nunca zero.
 - Testes nunca chamam a Solarman real e usam relógio falso (`func() time.Time`), sem `time.Sleep`. Só o pacote `postgres` usa contêiner.
