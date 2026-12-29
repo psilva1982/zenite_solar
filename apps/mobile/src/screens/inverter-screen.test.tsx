@@ -2,7 +2,7 @@ import { screen } from "expo-router/testing-library";
 
 import { buildAlerts, buildFreshness, buildInverter, buildOverview } from "@zenite/core/testing";
 
-import { openApp, press } from "@/testing/open-app";
+import { openApp, press, pullDown } from "@/testing/open-app";
 
 const open = (replies = {}) => openApp({ url: "/inverter", replies });
 
@@ -71,4 +71,14 @@ test("a failure of its own has its own text", async () => {
 test("without alerts in the month, or without the list, says so", async () => {
   await open({ getAlerts: { body: buildAlerts({ items: [] }) } });
   expect(screen.getByText("Nenhum alerta em dezembro.")).toBeOnTheScreen();
+});
+
+test("measurements that stopped updating say when they were read, and so do the alerts", async () => {
+  const api = await openApp({ url: "/inverter" });
+  api.set("getInverter", { status: 500, problem: "internal_error" });
+  api.set("getAlerts", { status: 500, problem: "internal_error" });
+  await pullDown();
+
+  expect(screen.getAllByText("Última leitura 13:50")).toHaveLength(3);
+  expect(screen.getByText("Dados de 13:52")).toBeOnTheScreen();
 });

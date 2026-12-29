@@ -4,11 +4,14 @@ import { errorText, type AppError } from "../errors/app-error";
 import { formatDuration } from "../formats/numbers";
 import { formatMoment, readPlantTime } from "../formats/plant-time";
 
+import { isTooOld } from "./answer-age";
+
 export type SituationKind =
   | "server_unreachable"
   | "server_error"
   | "solarman_unavailable"
   | "quota_exhausted"
+  | "updating"
   | "no_data"
   | "resting"
   | "generating";
@@ -25,7 +28,7 @@ export interface Situation {
   kind: SituationKind;
   status: StatusView;
   notice: string | null;
-  /** True when the numbers are not of now. Always comes with a notice. */
+  /** True when the numbers are not of now. Comes with a notice, except while the new ones are on their way. */
   outdated: boolean;
 }
 
@@ -47,11 +50,13 @@ interface SituationInput {
   overview: Overview;
   /** Error of the latest attempt to update the overview. */
   error: AppError | null;
+  /** When the overview arrived, in milliseconds. */
+  answeredAt: number;
   now: Date;
 }
 
 /** Says what is going on with the plant. The first case that applies wins, so that nobody is blamed for another's failure. */
-export function describeSituation({ overview, error, now }: SituationInput): Situation {
+export function describeSituation({ overview, error, answeredAt, now }: SituationInput): Situation {
   const { measuredAt, stale, staleReason } = overview.power.freshness;
 
   if (error) {
@@ -61,6 +66,11 @@ export function describeSituation({ overview, error, now }: SituationInput): Sit
       notice: error.code === "outdated_app" ? errorText(error) : failures[kind].notice,
       detail: readingDetail(measuredAt, now),
     });
+  }
+  if (isTooOld(answeredAt, now)) {
+    const title = "Atualizando";
+    const status = { title, panelTitle: title, detail: readingDetail(measuredAt, now), tone: "idle" } as const;
+    return { kind: "updating", status, notice: null, outdated: true };
   }
   if (stale) {
     const kind = staleReason ?? "solarman_unavailable";

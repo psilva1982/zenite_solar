@@ -1,5 +1,6 @@
 import type { AppError } from "../errors/app-error";
 import { buildAlertsView, type AlertsView } from "../services/alerts-view";
+import { isKept } from "../services/answer-age";
 
 import { useAlerts } from "./use-alerts";
 import { useInverter } from "./use-inverter";
@@ -20,7 +21,7 @@ export function useAlertsView({ situation, now, isLoading }: Pick<PlantSituation
 
   if (isWaiting || !situation) return { view: null, error: null, isLoading: isWaiting };
   return {
-    view: buildAlertsView({ alerts: alerts.data ?? null, inverter: inverter.data ?? null, situation, now }),
+    view: buildAlertsView({ alerts: alerts.data ?? null, inverter: inverter.data ?? null, situation, isKept: isKept(alerts, now), now }),
     error: alerts.data ? null : alerts.error,
     isLoading: false,
   };

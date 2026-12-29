@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Text } from "react-native";
 
-import { buildGenerationView, currentSelection, useGeneration, useNow, usePlantToday } from "@zenite/core";
+import { buildGenerationView, currentSelection, isKept, useGeneration, useNow, usePlantToday } from "@zenite/core";
 import { CardSkeleton, PeriodChart, QuantityText, type PeriodOption } from "@zenite/ui";
 
 import { openHistory } from "@/navigation/history-address";
@@ -17,8 +17,10 @@ export function GenerationCard() {
   const now = useNow();
   const isWide = useIsWide();
   const selection = currentSelection(period, usePlantToday());
-  const { data: generation, error } = useGeneration(selection);
-  const view = generation && buildGenerationView({ generation, selection, tariffPerKwh: null, now });
+  const { data: generation, error, dataUpdatedAt } = useGeneration(selection);
+  const view =
+    generation &&
+    buildGenerationView({ generation, selection, tariffPerKwh: null, isKept: isKept({ dataUpdatedAt, error }, now), now });
 
   return (
     <PanelSection

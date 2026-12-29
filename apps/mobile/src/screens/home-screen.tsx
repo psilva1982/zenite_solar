@@ -50,7 +50,7 @@ export function HomeScreen() {
             <StatCard {...view.savings} tone="dark" />
             <StatCard {...view.total} />
           </CardGrid>
-          <AlertsRow summary={alerts.view?.activeSummary ?? "Verificando"} onPress={openAlerts} />
+          <AlertsRow summary={alerts.view?.activeSummary ?? "Verificando"} detail={alerts.view?.staleNote ?? null} onPress={openAlerts} />
         </>
       )}
     </PlantScreen>

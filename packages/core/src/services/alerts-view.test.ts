@@ -5,8 +5,16 @@ import { buildAlerts, buildFreshness, buildInverter, buildOverview, NOW } from "
 import { buildAlertsView } from "./alerts-view";
 import { describeSituation } from "./situation";
 
-const view = (alerts: Alerts | null = buildAlerts(), inverter: Inverter | null = buildInverter(), status: PlantStatus = "generating") =>
-  buildAlertsView({ alerts, inverter, situation: describeSituation({ overview: buildOverview({ status }), error: null, now: NOW }), now: NOW });
+const view = (
+  alerts: Alerts | null = buildAlerts(),
+  inverter: Inverter | null = buildInverter(),
+  status: PlantStatus = "generating",
+  isKept = false,
+) => {
+  const overview = buildOverview({ status });
+  const situation = describeSituation({ overview, error: null, answeredAt: NOW.getTime(), now: NOW });
+  return buildAlertsView({ alerts, inverter, situation, isKept, now: NOW });
+};
 
 test.each([
   [{ inverterState: "alarm", collectorState: "online" }, "generating", "Inversor em alarme"],
@@ -101,4 +109,21 @@ test("a list that could not be updated says it", () => {
 
   expect(view(buildAlerts({ freshness })).staleNote).toBe("Dados de 13:41");
   expect(view().staleNote).toBeNull();
+});
+
+test("a list kept in memory says when it was read, and a blocked one has nothing to say", () => {
+  expect(view(buildAlerts(), buildInverter(), "generating", true).staleNote).toBe("Dados de 13:52");
+
+  const blocked = buildAlerts({ available: false, items: [], freshness: buildFreshness({ measuredAt: null, fetchedAt: null, stale: true }) });
+  expect(view(blocked, buildInverter(), "generating", true).staleNote).toBeNull();
+});
+
+test("the equipment is not called online by an old answer, but an alarm stays", () => {
+  const nextMorning = new Date("2026-12-30T08:00:00-03:00");
+  const situation = describeSituation({ overview: buildOverview(), error: null, answeredAt: NOW.getTime(), now: nextMorning });
+  const blocked = buildAlerts({ available: false, items: [] });
+  const stateOf = (inverter: Inverter) => buildAlertsView({ alerts: blocked, inverter, situation, isKept: true, now: nextMorning }).state;
+
+  expect(stateOf(buildInverter())).toEqual({ title: "Verificando o inversor e o coletor", detail: null, tone: "warning" });
+  expect(stateOf(buildInverter({ inverterState: "alarm" })).title).toBe("Inversor em alarme");
 });

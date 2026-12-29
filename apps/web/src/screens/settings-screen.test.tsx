@@ -48,3 +48,12 @@ test("without the server the person does not leave, because only it deletes the 
   await press("Sair");
   expect(address()).toBe("/sign-in");
 });
+
+test("the menu and the settings agree about the server", async () => {
+  const api = await open();
+  api.set("getOverview", "offline");
+  await pass(6 * 60_000);
+
+  expect(screen.getAllByText("Servidor fora do ar")).toHaveLength(2);
+  expect(screen.queryByText(/^Conectado como/)).toBeNull();
+});

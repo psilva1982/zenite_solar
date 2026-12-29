@@ -10,6 +10,7 @@ const KNOWN_CODES: readonly AppErrorCode[] = [
   "session_expired",
   "solarman_unavailable",
   "quota_exhausted",
+  "invalid_request",
   "invalid_credentials",
   "too_many_attempts",
 ];

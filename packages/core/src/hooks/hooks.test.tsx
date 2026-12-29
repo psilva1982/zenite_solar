@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { focusManager, onlineManager } from "@tanstack/react-query";
 import { act, render as renderComponent, renderHook } from "@testing-library/react";
 import { useState, type PropsWithChildren } from "react";
 
@@ -304,6 +304,35 @@ describe("usePlantSituation", () => {
     await pass(5 * MINUTE + 5 * SECOND);
 
     expect(result.current.situation).toMatchObject({ kind: "server_unreachable", outdated: true });
+  });
+});
+
+describe("coming back to the app", () => {
+  const leave = () => act(() => focusManager.setFocused(false));
+  const comeBack = () => act(() => focusManager.setFocused(true));
+  afterEach(() => focusManager.setFocused(undefined));
+
+  test("the time is the one of now at once, because the timers stop with the app", () => {
+    const { result } = renderHook(() => useNow());
+    leave();
+    const nextMorning = new Date("2026-12-30T08:00:00-03:00");
+    jest.setSystemTime(nextMorning);
+    comeBack();
+
+    expect(result.current).toEqual(nextMorning);
+  });
+
+  test("the numbers of yesterday are not of now while the new ones do not come", async () => {
+    const { result } = render(() => usePlantSituation());
+    await pass(0);
+    leave();
+    jest.setSystemTime(new Date("2026-12-30T08:00:00-03:00"));
+    api.set("getOverview", "pending");
+    comeBack();
+    await pass(0);
+
+    expect(result.current.situation).toMatchObject({ kind: "updating", outdated: true });
+    expect(api.count("getOverview")).toBe(2);
   });
 });
 

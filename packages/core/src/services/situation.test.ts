@@ -9,8 +9,8 @@ const withPower = (freshness: Parameters<typeof buildFreshness>[0], overrides: P
   const overview = buildOverview(overrides);
   return { ...overview, power: { ...overview.power, freshness: buildFreshness(freshness) } };
 };
-const describe_ = (overview: Overview, code: AppErrorCode | null = null, now = NOW) =>
-  describeSituation({ overview, error: code && new AppError(code), now });
+const describe_ = (overview: Overview, code: AppErrorCode | null = null, now = NOW, answeredAt = now.getTime()) =>
+  describeSituation({ overview, error: code && new AppError(code), answeredAt, now });
 
 const readAt = (time: string) => ({ measuredAt: `2026-12-29T${time}:00-03:00` });
 const stale = (staleReason: StaleReason) => ({ stale: true, staleReason, ...readAt("13:41") });
@@ -96,4 +96,31 @@ test("a reading of another day says the day", () => {
 
   expect(describe_(withPower(readAt("13:55")), "server_unreachable", nextMorning).status.detail).toBe("leitura de 29 dez, 13:55");
   expect(describe_(withPower(readAt("12:00"), { status: "no_data" }), null, nextMorning).notice).toContain("desde 29 dez, 12:00");
+});
+
+describe("an answer kept in memory while the new one does not come", () => {
+  const nextMorning = new Date("2026-12-30T08:00:00-03:00");
+  const yesterday = NOW.getTime();
+
+  test("is not of now, even without a failure", () => {
+    expect(describe_(withPower(readAt("13:50")), null, nextMorning, yesterday)).toEqual({
+      kind: "updating",
+      status: { title: "Atualizando", panelTitle: "Atualizando", detail: "leitura de 29 dez, 13:50", tone: "idle" },
+      notice: null,
+      outdated: true,
+    });
+  });
+
+  test("says nothing about what happens now, but a failure does", () => {
+    expect(describe_(withPower(stale("quota_exhausted")), null, nextMorning, yesterday).kind).toBe("updating");
+    expect(describe_(withPower(readAt("12:00"), { status: "no_data" }), null, nextMorning, yesterday).kind).toBe("updating");
+    expect(describe_(withPower(readAt("13:50")), "server_unreachable", nextMorning, yesterday).kind).toBe("server_unreachable");
+  });
+
+  test("is still good within the longest interval, with a slow server", () => {
+    const after = (minutes: number) => describe_(buildOverview(), null, new Date(yesterday + minutes * 60_000), yesterday).kind;
+
+    expect(after(18)).toBe("generating");
+    expect(after(21)).toBe("updating");
+  });
 });

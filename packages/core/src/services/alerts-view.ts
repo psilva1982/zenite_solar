@@ -35,6 +35,8 @@ interface AlertsInput {
   alerts: Alerts | null;
   inverter: Inverter | null;
   situation: Situation;
+  /** True when the list could not be updated. */
+  isKept: boolean;
   now: Date;
 }
 
@@ -47,7 +49,7 @@ const LEVELS: Record<AlertLevel, string> = { notice: "Informação", warning: "A
 
 const UNAVAILABLE = "Histórico de alertas indisponível. A Solarman ainda não liberou a lista para este aplicativo.";
 
-export function buildAlertsView({ alerts, inverter, situation, now }: AlertsInput): AlertsView {
+export function buildAlertsView({ alerts, inverter, situation, isKept, now }: AlertsInput): AlertsView {
   const condition = describeCondition(inverter, situation);
   const isListKnown = alerts !== null && alerts.available && alerts.freshness.fetchedAt !== null;
   const activeCount = isListKnown ? alerts.items.filter(({ endedAt }) => endedAt === null).length : null;
@@ -57,7 +59,7 @@ export function buildAlertsView({ alerts, inverter, situation, now }: AlertsInpu
     activeSummary: condition.tone === "danger" ? condition.text : summarizeActive(activeCount),
     month: alerts ? capitalize(monthName(alerts.month)) : "",
     listNote: describeList(alerts, isListKnown),
-    staleNote: alerts && staleNote(alerts.freshness, now),
+    staleNote: alerts?.available ? staleNote({ ...alerts.freshness, stale: alerts.freshness.stale || isKept }, now) : null,
     items: isListKnown ? alerts.items.map((alert, index) => describeAlert(alert, index, now)) : [],
   };
 }
@@ -71,6 +73,7 @@ function describeList(alerts: Alerts | null, isListKnown: boolean): string | nul
 function describeCondition(inverter: Inverter | null, { kind }: Situation): Condition {
   if (inverter?.inverterState === "alarm") return { text: "Inversor em alarme", tone: "danger" };
   if (inverter?.collectorState === "alarm") return { text: "Coletor em alarme", tone: "danger" };
+  if (kind === "updating") return { text: "Verificando o inversor e o coletor", tone: "warning" };
   if (kind === "no_data") return { text: "Coletor sem enviar dados", tone: "warning" };
   if (kind === "resting") return { text: "Inversor em repouso", tone: "ok" };
   if (inverter?.inverterState !== "online") return { text: "Estado do inversor desconhecido", tone: "warning" };

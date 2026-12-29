@@ -1,4 +1,4 @@
-import type { Freshness, Overview, PowerSample } from "@zenite/api-client";
+import type { Freshness, Overview, PowerCurve, PowerSample } from "@zenite/api-client";
 
 import {
   formatChange,
@@ -43,6 +43,9 @@ export interface OverviewView {
     quantity: Quantity;
     tag: { label: string; value: string; detail: string | null } | null;
     curve: CurveView;
+    /** For the web app, where the curve has its own card. */
+    curveTitle: string;
+    curveSubtitle: string;
     caption: string | null;
   };
   today: StatView;
@@ -98,9 +101,13 @@ function note(text: string, { strong = null, panelText = text }: { strong?: stri
 }
 
 /** Note of a block that is stale, or that the app kept in memory since another day. */
-function keptNote(freshness: Freshness, { situation, now, today }: Cards): NoteView | null {
-  const isKept = situation.outdated && dayOf(freshness.fetchedAt, today) !== today;
-  const text = staleNote({ ...freshness, stale: freshness.stale || isKept }, now);
+export function keptText(freshness: Freshness, { situation, now, today }: Omit<Cards, "overview">): string | null {
+  const isOfAnotherDay = situation.outdated && dayOf(freshness.fetchedAt, today) !== today;
+  return staleNote({ ...freshness, stale: freshness.stale || isOfAnotherDay }, now);
+}
+
+function keptNote(freshness: Freshness, cards: Cards): NoteView | null {
+  const text = keptText(freshness, cards);
   return text === null ? null : note(text);
 }
 
@@ -111,14 +118,33 @@ function dayOf(instant: string | null, otherwise: string): string {
 function buildPower({ overview, situation, now, today }: Cards): OverviewView["power"] {
   const { measuredAt } = overview.power.freshness;
   const lastReading = measuredAt && { label: "Última leitura", value: formatMoment(measuredAt, now), detail: null };
+  const { curve } = overview;
+  const isCurveStale = curve.freshness.stale;
+  const peak = isCurveStale ? null : peakTag(curve.peak, today);
 
   return {
     title: situation.outdated ? "Última potência lida" : "Potência agora",
     quantity: formatPower(overview.power.powerKw),
-    tag: (situation.outdated ? lastReading : peakTag(overview.curve.peak, today)) || null,
-    curve: buildCurveView(overview.curve, { now, interrupted: situation.outdated }),
-    caption: situation.kind === "resting" ? "O inversor desliga à noite e volta a gerar ao amanhecer." : null,
+    tag: (situation.outdated ? lastReading : peak) || null,
+    curve: buildCurveView(curve, { now, interrupted: situation.outdated || isCurveStale }),
+    ...describeCurve(curve, situation, today),
+    caption: situation.kind === "resting" ? "O inversor desliga à noite e volta a gerar ao amanhecer." : staleCurve(curve, now),
   };
+}
+
+function describeCurve({ samples, freshness }: PowerCurve, situation: Situation, today: string) {
+  const day = dayOf(samples.at(-1)?.at ?? null, today);
+  const isLive = situation.kind === "generating" && !freshness.stale && day === today;
+  return {
+    curveTitle: `Curva de ${day === today ? "hoje" : formatShortDay(day)}`,
+    curveSubtitle: isLive ? "Potência do amanhecer até agora, em kW" : "Potência ao longo do dia, em kW",
+  };
+}
+
+/** The power of now may come with an old curve, which Solarman delivers apart. */
+function staleCurve({ freshness: { stale, fetchedAt } }: PowerCurve, now: Date): string | null {
+  if (!stale) return null;
+  return fetchedAt ? `Última leitura da curva: ${formatMoment(fetchedAt, now)}` : "Não consegui ler a curva.";
 }
 
 function peakTag(peak: PowerSample | null, today: string): OverviewView["power"]["tag"] {
@@ -142,11 +168,11 @@ function buildToday(cards: Cards): StatView {
     title,
     panelTitle: title,
     quantity: formatEnergy(isUnread ? null : energyKwh),
-    note: todayNote(cards, isUnread),
+    note: todayNote(cards, day, isUnread),
   };
 }
 
-function todayNote(cards: Cards, isUnread: boolean): NoteView | null {
+function todayNote(cards: Cards, day: string, isUnread: boolean): NoteView | null {
   const { overview, situation, now, today } = cards;
   const { measuredAt } = overview.power.freshness;
 
@@ -156,6 +182,7 @@ function todayNote(cards: Cards, isUnread: boolean): NoteView | null {
   }
   const kept = keptNote(overview.today.freshness, cards);
   if (kept) return kept;
+  if (day !== today) return note("Dia encerrado");
   if (situation.kind === "resting" && measuredAt) {
     if (readPlantTime(measuredAt).date !== today) return note("Ainda sem geração hoje");
     if (clockOf(now, measuredAt) >= EVENING) return note("Dia encerrado");
@@ -181,7 +208,7 @@ function buildMonth(cards: Cards): Pick<OverviewView, "month" | "savings"> {
   const tariff = joinQuantity(formatMoney(tariffPerKwh, { cents: true }));
 
   return {
-    month: { title, panelTitle: title, quantity: formatEnergy(energyKwh), note: kept ?? monthChange(changeRatio, cards.today) },
+    month: { title, panelTitle: title, quantity: formatEnergy(energyKwh), note: kept ?? monthChange(changeRatio, fetchedDay) },
     savings: {
       title: `Economia ${period}`,
       panelTitle: `Economia estimada ${period}`,
@@ -191,10 +218,10 @@ function buildMonth(cards: Cards): Pick<OverviewView, "month" | "savings"> {
   };
 }
 
-function monthChange(ratio: number | null, today: string): NoteView | null {
+function monthChange(ratio: number | null, lastDay: string): NoteView | null {
   const strong = formatChange(ratio);
   if (strong === null) return null;
-  const { year, month, day } = readDate(today);
+  const { year, month, day } = readDate(lastDay);
   const previous = monthName(`${year}-${month === 1 ? 12 : month - 1}`);
   return note(`que ${previous}`, { strong, panelText: `que ${previous} até o dia ${day}` });
 }

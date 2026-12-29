@@ -1,4 +1,5 @@
 import type { AppError } from "../errors/app-error";
+import { isKept } from "../services/answer-age";
 import { buildGenerationView, type GenerationView } from "../services/generation-view";
 import { describeSelection, type PeriodLabel } from "../services/period-label";
 import { canShift, currentSelection, findFirstYear, type PeriodSelection } from "../services/period-selection";
@@ -25,14 +26,20 @@ export function useHistory({ selection, settled }: Pick<PeriodNavigation, "selec
   const today = usePlantToday();
   const { data: settings } = useSettings();
   const total = useGeneration(currentSelection("total", today));
-  const { data, error } = useGeneration(settled);
+  const { data, error, dataUpdatedAt } = useGeneration(settled);
 
   const isSettled = isSame(selection, settled);
   const firstYear = total.data ? findFirstYear(total.data) : null;
   const limits = { today, firstYear };
   const view =
     isSettled && data
-      ? buildGenerationView({ generation: data, selection, tariffPerKwh: settings?.tariffPerKwh ?? null, now })
+      ? buildGenerationView({
+          generation: data,
+          selection,
+          tariffPerKwh: settings?.tariffPerKwh ?? null,
+          isKept: isKept({ dataUpdatedAt, error }, now),
+          now,
+        })
       : null;
 
   return {

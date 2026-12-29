@@ -7,8 +7,8 @@ import { buildCurve, buildFreshness, buildOverview, buildSamples, NOW } from "..
 import { buildOverviewView, staleNote } from "./overview-view";
 import { describeSituation } from "./situation";
 
-const view = (overview: Overview = buildOverview(), now = NOW, code: AppErrorCode | null = null) =>
-  buildOverviewView(overview, describeSituation({ overview, error: code && new AppError(code), now }), now);
+const view = (overview: Overview = buildOverview(), now = NOW, code: AppErrorCode | null = null, answeredAt = now.getTime()) =>
+  buildOverviewView(overview, describeSituation({ overview, error: code && new AppError(code), answeredAt, now }), now);
 
 /** Every block read and fetched at the same moment. */
 const readAt = (instant: string, overrides: Partial<Overview> = {}): Overview => {
@@ -154,4 +154,64 @@ test("staleNote", () => {
   expect(staleNote(buildFreshness(), NOW)).toBeNull();
   expect(staleNote(buildFreshness({ stale: true, fetchedAt: "2026-12-28T13:41:00-03:00" }), NOW)).toBe("Dados de 28 dez, 13:41");
   expect(staleNote(buildFreshness({ stale: true, fetchedAt: null, measuredAt: null }), NOW)).toBe("Sem dados");
+});
+
+test("on coming back the next day, the numbers in memory are not of now", () => {
+  const nextMorning = new Date("2026-12-30T08:00:00-03:00");
+  const { power, today, month, panelSubtitle } = view(readAt("2026-12-29T13:50:00-03:00"), nextMorning, null, NOW.getTime());
+
+  expect(power).toMatchObject({ title: "Última potência lida", tag: { label: "Última leitura", value: "29 dez, 13:50" } });
+  expect(today).toMatchObject({ title: "29 dez", note: { strong: null, text: "Até as 13:50" } });
+  expect(month.note?.text).toBe("Dados de 29 dez, 13:50");
+  expect(panelSubtitle).toBe("Quarta, 30 de dezembro de 2026 · Atualizando");
+});
+
+test("right after midnight, the numbers are of the day and of the month that ended", () => {
+  const overview = readAt("2026-12-31T23:55:00-03:00", { status: "resting" });
+  const measured = buildFreshness({ measuredAt: "2026-12-31T18:42:00-03:00", fetchedAt: "2026-12-31T23:55:00-03:00" });
+  const { today, month } = view(
+    { ...overview, power: { ...overview.power, freshness: measured } },
+    new Date("2027-01-01T00:05:00-03:00"),
+  );
+
+  expect(today).toMatchObject({ title: "31 dez", note: { strong: null, text: "Dia encerrado" } });
+  expect(month).toMatchObject({ title: "Dezembro", note: { strong: "+5%", text: "que novembro", panelText: "que novembro até o dia 31" } });
+});
+
+describe("the curve on the web", () => {
+  test("is of today, until now", () => {
+    expect(view().power).toMatchObject({ curveTitle: "Curva de hoje", curveSubtitle: "Potência do amanhecer até agora, em kW" });
+  });
+
+  test("of another day says the day", () => {
+    const nextMorning = new Date("2026-12-30T08:00:00-03:00");
+    expect(view(readAt("2026-12-29T13:50:00-03:00"), nextMorning, "server_unreachable").power).toMatchObject({
+      curveTitle: "Curva de 29 dez",
+      curveSubtitle: "Potência ao longo do dia, em kW",
+    });
+  });
+
+  test("without samples is of the current day", () => {
+    const curve = buildCurve({ samples: [], peak: null });
+    expect(view(buildOverview({ curve })).power.curveTitle).toBe("Curva de hoje");
+  });
+});
+
+describe("a curve that could not be updated, with the power of now", () => {
+  const stale = { stale: true, staleReason: "solarman_unavailable" } as const;
+
+  test("says until when it goes, and does not call its peak the one of today", () => {
+    const freshness = buildFreshness({ ...stale, fetchedAt: "2026-12-29T10:30:00-03:00" });
+    const { power } = view(buildOverview({ curve: buildCurve({ freshness }) }));
+
+    expect(power).toMatchObject({ title: "Potência agora", tag: null, caption: "Última leitura da curva: 10:30" });
+    expect(power.curve.description).toContain("interrompida às");
+  });
+
+  test("never read is not a day without power", () => {
+    const freshness = buildFreshness({ ...stale, measuredAt: null, fetchedAt: null });
+    const { power } = view(buildOverview({ curve: buildCurve({ samples: [], peak: null, freshness }) }));
+
+    expect(power.caption).toBe("Não consegui ler a curva.");
+  });
 });

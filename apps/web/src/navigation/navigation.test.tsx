@@ -125,3 +125,12 @@ test("an unknown address opens the overview", async () => {
   await openPanel({ url: "/nothing-here" });
   expect(screen.getByRole("heading", { level: 1, name: "Visão geral" })).toBeTruthy();
 });
+
+test("a narrow window, without the side menu, still says how the plant is", async () => {
+  await openPanel({ width: 800 });
+  expect(screen.getByText("Coletor online · atualizado há 3 min")).toBeTruthy();
+
+  resizeTo(1440);
+  expect(screen.queryByText("Coletor online · atualizado há 3 min")).toBeNull();
+  expect(screen.getByText("Coletor online")).toBeTruthy();
+});

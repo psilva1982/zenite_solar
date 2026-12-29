@@ -14,7 +14,7 @@ import {
 import { formatMoment } from "../formats/plant-time";
 import { lowerFirst, NO_VALUE } from "../texts/texts";
 
-import { staleNote } from "./overview-view";
+import { keptText, plantDay, staleNote } from "./overview-view";
 import { formatAge, type Situation } from "./situation";
 
 export interface MeasurementView {
@@ -61,6 +61,8 @@ interface InverterInput {
   inverter: Inverter;
   overview: Overview;
   situation: Situation;
+  /** True when the measurements could not be updated, even with the plant up to date. */
+  isKept: boolean;
   now: Date;
 }
 
@@ -71,13 +73,13 @@ const STATES: Record<DeviceState, string> = {
   unknown: "Desconhecido",
 };
 
-export function buildInverterView({ inverter, overview, situation, now }: InverterInput): InverterView {
+export function buildInverterView({ inverter, overview, situation, isKept, now }: InverterInput): InverterView {
   const { strings, ac, temperatureC, serialNumber, inverterState, freshness } = inverter;
   const { measuredAt } = freshness;
   const name = overview.plant.inverterName ?? "Inversor";
   const activity = situation.kind === "generating" ? "gerando normalmente" : lowerFirst(situation.status.title);
   const age = measuredAt && formatAge(measuredAt, now);
-  const note = situation.outdated ? readingNote(measuredAt, now) : staleNote(freshness, now);
+  const note = situation.outdated || isKept ? readingNote(measuredAt, now) : staleNote(freshness, now);
 
   const stringsPower = strings.reduce((total, { powerKw }) => total + (powerKw ?? 0), 0);
 
@@ -86,9 +88,11 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
     label: "Coletor Wi-Fi",
     value: [describeCollector(inverter, situation), age].filter(Boolean).join(" · "),
   };
+  const totalNote = keptText(overview.total.freshness, { situation, now, today: plantDay(overview, now) });
+  const total = [joinQuantity(formatEnergy(overview.total.energyKwh)), totalNote && lowerFirst(totalNote)];
   const shared: FactView[] = [
     { label: "Capacidade", value: capacity },
-    { label: "Total gerado", value: joinQuantity(formatEnergy(overview.total.energyKwh)) },
+    { label: "Total gerado", value: total.filter(Boolean).join(" · ") },
   ];
 
   return {

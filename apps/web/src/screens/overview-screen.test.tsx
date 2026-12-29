@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
 
-import { buildAlerts, buildOverview } from "@zenite/core/testing";
+import { buildAlerts, buildFreshness, buildOverview } from "@zenite/core/testing";
 
-import { address, openPanel, press, rowsOf, section, whole } from "@/testing/open-panel";
+import { address, openPanel, pass, press, rowsOf, section, whole } from "@/testing/open-panel";
 
 test("shows the numbers of now, with the long texts", async () => {
   await openPanel();
@@ -95,4 +95,30 @@ test("Atualizar reads again", async () => {
   const before = api.count("getOverview");
   await press("Atualizar");
   expect(api.count("getOverview")).toBe(before + 1);
+});
+
+test("the curve of yesterday is not of today", async () => {
+  const api = await openPanel();
+  api.setAll("offline");
+  jest.setSystemTime(new Date("2026-12-30T08:00:00-03:00"));
+  await press("Atualizar");
+  await pass(31_000);
+
+  expect(screen.queryByText("Curva de hoje")).toBeNull();
+  expect(section("Curva de 29 dez").getByText("Potência ao longo do dia, em kW")).toBeTruthy();
+});
+
+test("an old list of alerts says its age", async () => {
+  const freshness = buildFreshness({ stale: true, staleReason: "solarman_unavailable", fetchedAt: "2026-12-26T09:00:00-03:00" });
+  await openPanel({ replies: { getAlerts: { body: buildAlerts({ freshness }) } } });
+
+  expect(section("Alertas").getByText("Dados de 26 dez, 09:00")).toBeTruthy();
+});
+
+test("the generation that stopped updating says when it was read", async () => {
+  const api = await openPanel();
+  api.set("getGeneration", { status: 500, problem: "internal_error" });
+  await press("Atualizar");
+
+  expect(section("Geração").getByText("Dados de 13:52")).toBeTruthy();
 });

@@ -7,8 +7,10 @@ import { buildFreshness, buildInverter, buildOverview, NOW } from "../testing/fi
 import { buildInverterView } from "./inverter-view";
 import { describeSituation } from "./situation";
 
-const view = (inverter: Inverter = buildInverter(), overview: Overview = buildOverview()) =>
-  buildInverterView({ inverter, overview, situation: describeSituation({ overview, error: null, now: NOW }), now: NOW });
+const situationOf = (overview: Overview, error: AppError | null = null) =>
+  describeSituation({ overview, error, answeredAt: NOW.getTime(), now: NOW });
+const view = (inverter: Inverter = buildInverter(), overview: Overview = buildOverview(), isKept = false) =>
+  buildInverterView({ inverter, overview, situation: situationOf(overview), isKept, now: NOW });
 
 const value = (rows: { label: string; value: string }[], label: string) => rows.find((row) => row.label === label)?.value;
 
@@ -112,9 +114,9 @@ test("measurements that could not be updated say it", () => {
 
 test("a notice about the server keeps the subtitle short", () => {
   const overview = buildOverview();
-  const situation = describeSituation({ overview, error: new AppError("server_unreachable"), now: NOW });
+  const situation = situationOf(overview, new AppError("server_unreachable"));
 
-  expect(buildInverterView({ inverter: buildInverter(), overview, situation, now: NOW }).subtitle).toBe(
+  expect(buildInverterView({ inverter: buildInverter(), overview, situation, isKept: false, now: NOW }).subtitle).toBe(
     "Bedin Solar on-grid · servidor fora do ar",
   );
 });
@@ -136,4 +138,18 @@ test("the table says when it was read, and leaves out what is unknown", () => {
   const inverter = buildInverter({ temperatureC: null, freshness });
 
   expect(view(inverter, buildOverview({ status: "no_data" })).table.note).toBe("Rede 60,0 Hz · Última leitura 12:00");
+});
+
+test("measurements kept in memory say when they were read, even with the plant up to date", () => {
+  const { strings, output, temperature, table } = view(buildInverter(), buildOverview(), true);
+
+  for (const { note } of [...strings, output, temperature]) expect(note).toBe("Última leitura 13:50");
+  expect(table.note).toContain("Última leitura 13:50");
+});
+
+test("a total that could not be updated says it", () => {
+  const freshness = buildFreshness({ stale: true, staleReason: "solarman_unavailable", fetchedAt: "2026-12-26T09:00:00-03:00" });
+  const { equipment, plant } = view(buildInverter(), buildOverview({ total: { energyKwh: 9000, freshness } }));
+
+  for (const rows of [equipment, plant]) expect(value(rows, "Total gerado")).toMatch(/ · dados de 26 dez, 09:00$/);
 });

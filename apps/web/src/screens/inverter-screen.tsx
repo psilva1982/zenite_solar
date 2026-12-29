@@ -1,4 +1,4 @@
-import { buildInverterView, useAlertsView, useInverter, usePlantSituation } from "@zenite/core";
+import { useAlertsView, useInverterView, usePlantSituation } from "@zenite/core";
 import { CardSkeleton, MeasurementCard } from "@zenite/ui";
 
 import { AlertsTable } from "@/components/alerts-table";
@@ -12,12 +12,9 @@ import { RetryPanel } from "@/components/retry-panel";
 export function InverterScreen() {
   const plant = usePlantSituation();
   const alerts = useAlertsView(plant);
-  const { data: inverter, error: inverterError, isPending } = useInverter();
-  const { overview, situation, now } = plant;
-
-  const view = inverter && overview && situation && buildInverterView({ inverter, overview, situation, now });
-  const error = plant.error ?? (inverter ? null : inverterError);
-  const isLoading = !error && (plant.isLoading || isPending);
+  const { view, error: inverterError, isLoading: isWaiting } = useInverterView(plant);
+  const error = plant.error ?? inverterError;
+  const isLoading = !error && isWaiting;
 
   return (
     <PanelPage title="Inversor" subtitle={view?.subtitle ?? null} plant={plant} isLoading={isLoading}>

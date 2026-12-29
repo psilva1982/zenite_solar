@@ -2,7 +2,7 @@ import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useIsSlow, useRefreshAll, type PlantSituation } from "@zenite/core";
-import { BOTTOM_NAV_HEIGHT, Heading, Notice, SlowHint } from "@zenite/ui";
+import { BOTTOM_NAV_HEIGHT, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
 
 import { useIsWide } from "@/navigation/use-is-wide";
 
@@ -24,7 +24,8 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
   const { refresh, isRefreshing } = useRefreshAll();
   const isSlow = useIsSlow(isLoading);
   const isWide = useIsWide();
-  const notice = plant?.situation?.notice;
+  const situation = plant?.situation;
+  const notice = situation?.notice;
 
   useEffect(() => {
     document.title = `${title} · Zênite`;
@@ -36,6 +37,10 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
         <View className="shrink gap-1">
           <Heading size="page">{title}</Heading>
           <Text className="min-h-[18px] font-normal text-[14px] text-ink-muted">{subtitle}</Text>
+          {/* In a wide window, the side menu says it. */}
+          {!isWide && situation && (
+            <StatusLine title={situation.status.panelTitle} detail={situation.status.detail} tone={situation.status.tone} />
+          )}
         </View>
         {actions}
       </View>

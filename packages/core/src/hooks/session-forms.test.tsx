@@ -46,6 +46,17 @@ describe("sign in", () => {
   });
 });
 
+test("an e-mail that the server refuses is not a failure of the server", async () => {
+  const result = await open(useSignInForm, {
+    getCurrentSession: expired,
+    createSession: { status: 400, problem: "invalid_request" },
+  });
+
+  await act(() => result.current.form.submit("me.example.com", "secret"));
+
+  expect(result.current.form.errorText).toBe("Confira o que você digitou.");
+});
+
 describe("sign out", () => {
   test.each([
     ["offline" as const, "Não consegui sair. O servidor não respondeu."],

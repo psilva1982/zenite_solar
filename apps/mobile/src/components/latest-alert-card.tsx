@@ -9,7 +9,7 @@ interface LatestAlertCardProps {
   onOpen: () => void;
 }
 
-export function LatestAlertCard({ alerts: { items, listNote }, error, onOpen }: LatestAlertCardProps) {
+export function LatestAlertCard({ alerts: { items, listNote, staleNote }, error, onOpen }: LatestAlertCardProps) {
   const [latest] = items;
   const note = error ? errorText(error) : listNote;
 
@@ -23,6 +23,7 @@ export function LatestAlertCard({ alerts: { items, listNote }, error, onOpen }: 
       </View>
       {latest && <AlertItem name={latest.name} summary={latest.summary} tone="inset" />}
       {note && <Text className="font-normal text-[13px] leading-[18px] text-ink-muted">{note}</Text>}
+      {staleNote && <Text className="font-normal text-[12px] text-ink-muted">{staleNote}</Text>}
     </Card>
   );
 }

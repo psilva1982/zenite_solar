@@ -4,6 +4,7 @@ export type AppErrorCode =
   | "session_expired"
   | "solarman_unavailable"
   | "quota_exhausted"
+  | "invalid_request"
   | "invalid_credentials"
   | "too_many_attempts"
   | "server_error";
@@ -25,6 +26,7 @@ const texts: Record<AppErrorCode, string> = {
   session_expired: "Sua sessão terminou. Entre de novo.",
   solarman_unavailable: "A Solarman não respondeu e ainda não há dados salvos.",
   quota_exhausted: "O limite diário de chamadas à Solarman acabou. Tente mais tarde.",
+  invalid_request: "Confira o que você digitou.",
   invalid_credentials: "E-mail ou senha incorretos.",
   too_many_attempts: "Muitas tentativas. Espere um minuto.",
   server_error: "Algo deu errado no servidor. Tente de novo.",

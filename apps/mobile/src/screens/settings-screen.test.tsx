@@ -35,7 +35,7 @@ test("the tariff is saved on leaving the field", async () => {
 
   await typeTariff("1,02");
 
-  expect(api.calls.at(-1)).toMatchObject({ operation: "updateSettings", body: { tariffPerKwh: 1.02, refreshIntervalMinutes: 5 } });
+  expect(api.calls.find(({ operation }) => operation === "updateSettings")?.body).toEqual({ tariffPerKwh: 1.02, refreshIntervalMinutes: 5 });
   expect(screen.getByText("Salvo")).toBeOnTheScreen();
 });
 

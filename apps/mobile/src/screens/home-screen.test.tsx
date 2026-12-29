@@ -1,4 +1,5 @@
-import { screen } from "expo-router/testing-library";
+import { focusManager } from "@tanstack/react-query";
+import { act, screen } from "expo-router/testing-library";
 
 import {
   buildAlerts,
@@ -10,6 +11,8 @@ import {
 } from "@zenite/core/testing";
 
 import { openApp, pass, press, pullDown } from "@/testing/open-app";
+
+afterEach(() => focusManager.setFocused(undefined));
 
 const NOON = "2026-12-29T12:00:00-03:00";
 const at = (measuredAt: string | null, overrides = {}) => ({
@@ -150,4 +153,24 @@ test("the first load has empty cards, and an explanation when it takes too long"
 
   await pass(10_000);
   expect(screen.getByText("Está demorando mais que o normal.")).toBeOnTheScreen();
+});
+
+test("on coming back the next day, the numbers of yesterday are not shown as of now", async () => {
+  const api = await openApp();
+  await act(async () => focusManager.setFocused(false));
+  jest.setSystemTime(new Date("2026-12-30T08:00:00-03:00"));
+  api.setAll("pending");
+  await act(async () => focusManager.setFocused(true));
+  await pass(0);
+
+  await expectScreen({ status: "Atualizando · leitura de 29 dez, 13:50", notice: null, card: "Última potência lida" });
+  expect(screen.getByText("29 dez")).toBeOnTheScreen();
+  expect(screen.queryByText("+8% que ontem")).toBeNull();
+});
+
+test("an old list of alerts says its age", async () => {
+  const freshness = buildFreshness({ stale: true, staleReason: "solarman_unavailable", fetchedAt: "2026-12-26T09:00:00-03:00" });
+  await openApp({ replies: { getAlerts: { body: buildAlerts({ freshness }) } } });
+
+  expect(screen.getByRole("button", { name: "Alertas: Nenhum ativo. Dados de 26 dez, 09:00" })).toBeOnTheScreen();
 });

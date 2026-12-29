@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { View } from "react-native";
 
-import { buildInverterView, buildOverviewView, useAlertsView, useInverter, usePlantSituation, useRefreshAll } from "@zenite/core";
+import { buildOverviewView, useAlertsView, useInverterView, usePlantSituation, useRefreshAll } from "@zenite/core";
 import { Button, ButtonText, CardSkeleton, Icon, IconButton, StatCard } from "@zenite/ui";
 
 import { AlertsCard } from "@/components/alerts-card";
@@ -17,12 +17,11 @@ import { TodayCurveCard } from "@/components/today-curve-card";
 export function OverviewScreen() {
   const plant = usePlantSituation();
   const alerts = useAlertsView(plant);
-  const { data: inverter, error: inverterError } = useInverter();
+  const inverter = useInverterView(plant);
   const { refresh, isRefreshing } = useRefreshAll();
   const { overview, situation, error, isLoading, now } = plant;
 
   const view = overview && situation && buildOverviewView(overview, situation, now);
-  const inverterView = inverter && overview && situation && buildInverterView({ inverter, overview, situation, now });
 
   const actions = (
     <View className="flex-row gap-2.5">
@@ -58,11 +57,11 @@ export function OverviewScreen() {
           </CardGrid>
           <PanelRow>
             <GenerationCard />
-            <PlantCard facts={inverterView?.plant ?? null} />
+            <PlantCard facts={inverter.view?.plant ?? null} />
           </PanelRow>
           <PanelRow>
             <TodayCurveCard power={view.power} />
-            <MeasurementsCard table={inverterView?.table ?? null} error={inverterError} />
+            <MeasurementsCard table={inverter.view?.table ?? null} error={inverter.error} />
             <AlertsCard alerts={alerts} />
           </PanelRow>
         </>

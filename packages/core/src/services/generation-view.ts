@@ -76,6 +76,8 @@ export interface GenerationInput {
   generation: Generation;
   selection: PeriodSelection;
   tariffPerKwh: number | null;
+  /** True when the data could not be updated. */
+  isKept: boolean;
   now: Date;
 }
 
@@ -86,12 +88,20 @@ const DAYS_BETWEEN_TICKS = 7;
 export function buildGenerationView(input: GenerationInput): GenerationView {
   const { generation, now } = input;
   const today = plantToday(now, generation.totalFreshness.fetchedAt ?? now.toISOString());
-  const freshness = (generation.energy ?? generation.curve)?.freshness;
-  const common = {
-    total: formatEnergy(generation.totalKwh),
-    staleNote: (freshness && staleNote(freshness, now)) ?? staleNote(generation.totalFreshness, now),
-  };
+  const common = { total: formatEnergy(generation.totalKwh), staleNote: describeAge(input) };
   return { ...common, ...(generation.period === "day" ? buildDay(input) : buildBars(input, generation.period, today)) };
+}
+
+function describeAge({ generation, selection, isKept, now }: GenerationInput): string | null {
+  const { energy, curve, totalFreshness } = generation;
+  const freshness = (energy ?? curve)?.freshness;
+  const stale = (freshness && staleNote(freshness, now)) ?? staleNote(totalFreshness, now);
+  if (stale || !isKept) return stale;
+
+  // What was read after the end of its period does not change anymore.
+  const { fetchedAt } = freshness ?? totalFreshness;
+  const isFinal = fetchedAt !== null && currentSelection(selection.period, readPlantTime(fetchedAt).date).date !== selection.date;
+  return isFinal ? null : staleNote({ ...(freshness ?? totalFreshness), stale: true }, now);
 }
 
 type PeriodPart = Omit<GenerationView, "total" | "staleNote">;

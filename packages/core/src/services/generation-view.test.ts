@@ -14,7 +14,7 @@ const selections = {
 } satisfies Record<string, PeriodSelection>;
 
 const view = (generation: Generation, selection: PeriodSelection = selections[generation.period], tariffPerKwh: number | null = 0.95) =>
-  buildGenerationView({ generation, selection, tariffPerKwh, now: NOW });
+  buildGenerationView({ generation, selection, tariffPerKwh, isKept: false, now: NOW });
 
 const bars = ({ chart }: GenerationView) => {
   if (chart.kind !== "bars") throw new Error(`expected bars, got ${chart.kind}`);
@@ -213,4 +213,21 @@ test("says when the data could not be updated", () => {
 
   expect(view(buildGeneration("month", { energy: { items, freshness } })).staleNote).toBe("Dados de 13:41");
   expect(view(buildGeneration("month", { totalFreshness: freshness })).staleNote).toBe("Dados de 13:41");
+});
+
+describe("data kept in memory", () => {
+  const kept = (fetchedAt: string, now: string) => {
+    const freshness = buildFreshness({ fetchedAt });
+    const generation = buildGeneration("month", { totalFreshness: freshness, energy: { items: [], freshness } });
+    return buildGenerationView({ generation, selection: selections.month, tariffPerKwh: 0.95, isKept: true, now: new Date(now) });
+  };
+
+  test("says when it was read, also when its period has just ended", () => {
+    expect(kept("2026-12-29T13:52:00-03:00", "2026-12-29T14:30:00-03:00").staleNote).toBe("Dados de 13:52");
+    expect(kept("2026-12-31T13:52:00-03:00", "2027-01-01T08:00:00-03:00").staleNote).toBe("Dados de 31 dez, 13:52");
+  });
+
+  test("of a period that was already over does not change", () => {
+    expect(kept("2027-01-02T13:52:00-03:00", "2027-01-03T08:00:00-03:00").staleNote).toBeNull();
+  });
 });

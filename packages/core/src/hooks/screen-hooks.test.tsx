@@ -3,11 +3,12 @@ import type { PropsWithChildren } from "react";
 
 import type { PeriodSelection } from "../services/period-selection";
 import { SessionProvider } from "../session/session-provider";
-import { buildAlerts, buildFreshness, buildInverter, installFakeApi, NOW, type FakeApi } from "../testing";
+import { buildAlerts, buildFreshness, buildInverter, buildOverview, installFakeApi, NOW, type FakeApi } from "../testing";
 
 import { useAccount } from "./use-account";
 import { useAlertsView } from "./use-alerts-view";
 import { useHistory } from "./use-history";
+import { useInverterView } from "./use-inverter-view";
 import { usePlantSituation } from "./use-plant-situation";
 import { usePlantToday } from "./use-plant-today";
 
@@ -94,7 +95,7 @@ describe("history", () => {
     api.set("getGeneration", { status: 502, problem: "solarman_unavailable" });
     await pass(6 * 60_000);
 
-    expect(result.current.view?.total.value).toBe("512");
+    expect(result.current.view).toMatchObject({ total: { value: "512" }, staleNote: "Dados de 13:52" });
     expect(result.current.error).toBeNull();
   });
 });
@@ -146,6 +147,46 @@ describe("alerts", () => {
   });
 });
 
+describe("inverter", () => {
+  const useView = () => useInverterView(usePlantSituation());
+  const failure = { status: 502, problem: "solarman_unavailable" };
+
+  test("waits for the inverter and for the plant", async () => {
+    const { result } = render(useView);
+    expect(result.current).toMatchObject({ view: null, error: null, isLoading: true });
+    await pass(0);
+
+    expect(result.current).toMatchObject({ view: { subtitle: "Bedin Solar on-grid · gerando normalmente" }, error: null, isLoading: false });
+  });
+
+  test("a failure without data is an error", async () => {
+    api.set("getInverter", failure);
+    const { result } = render(useView);
+    await pass(0);
+
+    expect(result.current).toMatchObject({ view: null, error: { code: "solarman_unavailable" }, isLoading: false });
+  });
+
+  test("a failure with data says when the data was read", async () => {
+    const { result } = render(useView);
+    await pass(0);
+    expect(result.current.view?.output.note).toBeNull();
+
+    api.set("getInverter", failure);
+    await pass(6 * 60_000);
+
+    expect(result.current).toMatchObject({ view: { output: { note: "Última leitura 13:50" } }, error: null });
+  });
+
+  test("without the plant there is nothing to wait for", async () => {
+    api.set("getOverview", failure);
+    const { result } = render(useView);
+    await pass(0);
+
+    expect(result.current).toMatchObject({ view: null, error: null, isLoading: false });
+  });
+});
+
 describe("account", () => {
   test("knows whether the server answers", async () => {
     const { result } = render(() => useAccount());
@@ -166,5 +207,19 @@ describe("account", () => {
     const { result } = render(() => useAccount());
     await pass(3000);
     expect(result.current.server).toBe("Fora do ar");
+  });
+
+  test("the server that goes away later is not connected anymore, and comes back", async () => {
+    const { result } = render(() => useAccount());
+    await pass(0);
+    expect(result.current.server).toBe("Conectado");
+
+    api.set("getOverview", "offline");
+    await pass(6 * 60_000);
+    expect(result.current).toMatchObject({ email: "me@example.com", server: "Fora do ar", summary: "Servidor fora do ar" });
+
+    api.set("getOverview", { body: buildOverview() });
+    await pass(6 * 60_000);
+    expect(result.current.server).toBe("Conectado");
   });
 });

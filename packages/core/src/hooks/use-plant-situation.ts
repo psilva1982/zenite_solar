@@ -18,12 +18,12 @@ export interface PlantSituation {
 
 /** The overview and what it says about the plant. Every screen shows the notice of the situation. */
 export function usePlantSituation(): PlantSituation {
-  const { data: overview, error, refetch } = useOverview();
+  const { data: overview, error, dataUpdatedAt, refetch } = useOverview();
   const now = useNow();
 
   return {
     overview,
-    situation: overview ? describeSituation({ overview, error, now }) : null,
+    situation: overview ? describeSituation({ overview, error, answeredAt: dataUpdatedAt, now }) : null,
     error: overview ? null : error,
     isLoading: !overview && !error,
     now,
