@@ -1,0 +1,41 @@
+{
+  "name": "@zenite/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts"
+  },
+  "scripts": {
+    "generate": "orval --config orval.config.mjs",
+    "lint": "eslint . --max-warnings 0 && ./scripts/check-generated.sh",
+    "test": "jest",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "axios": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "@zenite/api-contract": "workspace:*",
+    "@zenite/config": "workspace:*",
+    "babel-preset-expo": "catalog:",
+    "eslint": "catalog:",
+    "expo": "catalog:",
+    "jest": "catalog:",
+    "jest-expo": "catalog:",
+    "orval": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-web": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
+  }
+}
