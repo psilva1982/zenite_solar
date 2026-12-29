@@ -1,0 +1,41 @@
+import type { CardSize } from "../blocks/types";
+
+import { BarChart, type BarChartProps } from "./bar-chart";
+import { CurveChart, type CurveChartProps } from "./curve-chart";
+import { EmptyChart } from "./empty-chart";
+
+type Bars<T> = Pick<BarChartProps<T>, "bars" | "ticks" | "legend" | "description">;
+
+export interface PeriodChartProps<T> {
+  chart: ({ kind: "bars" } & Bars<T>) | { kind: "curve"; curve: CurveChartProps["curve"] } | { kind: "empty" };
+  height: number;
+  size?: CardSize;
+  onSelect: (target: T) => void;
+}
+
+/** Up to a year of months, the bars have room between them. */
+const MAX_WIDE_BARS = 12;
+const SHAPES: Record<CardSize, Record<"wide" | "narrow", Pick<BarChartProps<unknown>, "gap" | "radius">>> = {
+  phone: { wide: { gap: 6, radius: 4 }, narrow: { gap: 3, radius: 4 } },
+  panel: { wide: { gap: 10, radius: 12 }, narrow: { gap: 6, radius: 8 } },
+};
+
+/** Generation of a period: the bars of its parts, or the curve of a day. */
+export function PeriodChart<T>({ chart, height, size = "phone", onSelect }: PeriodChartProps<T>) {
+  switch (chart.kind) {
+    case "bars":
+      return (
+        <BarChart
+          {...chart}
+          height={height}
+          {...SHAPES[size][chart.bars.length > MAX_WIDE_BARS ? "narrow" : "wide"]}
+          showTags={chart.bars.some(({ tag }) => tag !== "")}
+          onSelect={onSelect}
+        />
+      );
+    case "curve":
+      return <CurveChart curve={chart.curve} height={height} />;
+    case "empty":
+      return <EmptyChart height={height} />;
+  }
+}

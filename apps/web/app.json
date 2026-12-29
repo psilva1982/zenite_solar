@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Zênite",
+    "slug": "zenite-web",
+    "userInterfaceStyle": "light",
+    "scheme": "zenite-web",
+    "version": "1.0.0",
+    "platforms": [
+      "web"
+    ],
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "lang": "pt-BR"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

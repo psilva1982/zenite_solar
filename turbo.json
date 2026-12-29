@@ -5,14 +5,25 @@
     "generate": {
       "cache": false
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "lint": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-contract/openapi.yaml"]
+    },
+    "typecheck": {
+      "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-contract/openapi.yaml"]
     },
     "test": {
+      "dependsOn": ["transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-contract/openapi.yaml"]
     },
     "build": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-contract/openapi.yaml"],
+      "dependsOn": ["transit"],
+      "env": ["EXPO_PUBLIC_API_URL", "APP_VARIANT"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/packages/api-contract/openapi.yaml"],
       "outputs": ["dist/**"]
     }
   }

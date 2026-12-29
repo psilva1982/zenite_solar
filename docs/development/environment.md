@@ -1,7 +1,8 @@
 # Environment
 
-Only the API has variables for now. They go in `apps/api/.env`, which Git ignores. Start from
-[`.env.example`](../../apps/api/.env.example).
+## API
+
+They go in `apps/api/.env`, which Git ignores. Start from [`.env.example`](../../apps/api/.env.example).
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
@@ -28,5 +29,19 @@ problems, without the values.
 | `POSTGRES_PASSWORD` | yes | | Letters and digits only, because it is part of a URL |
 | `API_BIND_ADDRESS` | no | `127.0.0.1` | Address of this computer where the API port is open |
 
-The App ID, the App Secret and the database address must never go to the apps. Every `EXPO_PUBLIC_` variable
-is public.
+To use the API from other devices of the house, see [Setup](setup.md#home-network).
+
+## Apps
+
+Each app has its own `.env.development.local`, which Git ignores. Start from its `.env.example`.
+
+| Variable | Required | Default | Meaning |
+|---|---|---|---|
+| `EXPO_PUBLIC_API_URL` | yes | | Address of the API, without `/v1` |
+| `APP_VARIANT` | no | | `development` builds "Zênite Dev". The scripts of `apps/mobile` set it |
+
+Expo writes the variables inside the app when it starts or builds: restart it after changing them. Without a
+valid address, or without HTTPS in production, the app says so when it opens.
+
+Every `EXPO_PUBLIC_` variable is public. The App ID, the App Secret and the database address must never go to
+the apps.
