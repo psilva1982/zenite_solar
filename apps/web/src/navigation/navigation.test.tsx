@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 
 import { buildOverview } from "@zenite/core/testing";
 
@@ -133,4 +133,58 @@ test("a narrow window, without the side menu, still says how the plant is", asyn
   resizeTo(1440);
   expect(screen.queryByText("Coletor online · atualizado há 3 min")).toBeNull();
   expect(screen.getByText("Coletor online")).toBeTruthy();
+});
+
+describe("the entrance of a page", () => {
+  /** How far each thing still is from its place, in the order of the page. */
+  const heights = () =>
+    screen.getAllByTestId("entrance").map(({ style }) => Number(/translateY\((-?[\d.]+)px\)/.exec(style.transform)?.[1] ?? 0));
+  const isAtRest = () => heights().every((height) => height === 0);
+  /** All at once, and not frame by frame, which takes much longer. */
+  const rest = () => act(() => jest.advanceTimersByTime(1200));
+
+  /** The first frames went by before the test looks, so only the side is known. */
+  function expectFrom(side: "above" | "below") {
+    const last = heights().at(-1) ?? 0;
+    if (side === "below") expect(last).toBeGreaterThan(0);
+    else expect(last).toBeLessThan(0);
+  }
+
+  test.each([1440, 800])("comes from the side of the menu, also with the buttons of the browser, at %i px", async (width) => {
+    await openPanel({ url: "/history", width });
+    rest();
+    expect(isAtRest()).toBe(true);
+
+    await press("Inversor", "link");
+    expectFrom("below");
+    rest();
+    expect(isAtRest()).toBe(true);
+
+    await press("Visão geral", "link");
+    expectFrom("above");
+    rest();
+
+    await goBack();
+    expect(screen.getByRole("heading", { level: 1, name: "Inversor" })).toBeTruthy();
+    expectFrom("below");
+  });
+
+  test("another period is not an entrance", async () => {
+    await openPanel({ url: "/history" });
+    rest();
+
+    await press("Ano");
+    expect(isAtRest()).toBe(true);
+    await press("Dia");
+    await press("Mês");
+    expect(isAtRest()).toBe(true);
+  });
+
+  test("a new reading does not enter again", async () => {
+    await openPanel();
+    rest();
+
+    await press("Atualizar");
+    expect(isAtRest()).toBe(true);
+  });
 });

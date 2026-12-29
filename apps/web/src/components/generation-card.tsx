@@ -10,8 +10,13 @@ import { PanelSection } from "./panel-section";
 import { PeriodChoice } from "./period-choice";
 import { RetryPanel } from "./retry-panel";
 
+interface GenerationCardProps {
+  /** Place in the sequence of the page. */
+  order: number;
+}
+
 /** The current day, month or year, or everything. The rest is in the history. */
-export function GenerationCard() {
+export function GenerationCard({ order }: GenerationCardProps) {
   const [period, setPeriod] = useState<PeriodOption>("year");
   const selection = currentSelection(period, usePlantToday());
   const { view, outline, turn, error } = useGenerationView({ selection, tariffPerKwh: null });
@@ -24,6 +29,7 @@ export function GenerationCard() {
       aside={<PeriodChoice value={period} onChange={setPeriod} tone="canvas" />}
       basis={520}
       grow={3}
+      order={order}
     >
       {shown ? (
         <GenerationChart view={shown} height={230} size="output" isWaiting={!view} turn={turn} onSelect={openHistory} />

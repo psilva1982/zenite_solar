@@ -49,20 +49,20 @@ export function OverviewScreen() {
       )}
       {view && (
         <>
-          <CardGrid>
+          <CardGrid entrance={{ name: "number", firstOrder: 1 }}>
             <StatCard title={view.power.title} quantity={view.power.quantity} note={describeTag(view.power.tag)} tone="dark" size="panel" />
             <StatCard {...view.today} size="panel" />
             <StatCard {...view.month} size="panel" />
             <StatCard {...view.savings} size="panel" />
           </CardGrid>
           <PanelRow>
-            <GenerationCard />
-            <PlantCard facts={inverter.view?.plant ?? null} />
+            <GenerationCard order={5} />
+            <PlantCard facts={inverter.view?.plant ?? null} order={6} />
           </PanelRow>
           <PanelRow>
-            <TodayCurveCard power={view.power} />
-            <MeasurementsCard table={inverter.view?.table ?? null} error={inverter.error} />
-            <AlertsCard alerts={alerts} />
+            <TodayCurveCard power={view.power} order={7} />
+            <MeasurementsCard table={inverter.view?.table ?? null} error={inverter.error} order={8} />
+            <AlertsCard alerts={alerts} order={9} />
           </PanelRow>
         </>
       )}

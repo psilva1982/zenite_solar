@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ComponentRef, type PropsWithCh
 import { ScrollView, Text, View } from "react-native";
 
 import { useIsSlow, useRefreshAll, type PlantSituation } from "@zenite/core";
-import { BOTTOM_NAV_HEIGHT, Collapsible, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
+import { BOTTOM_NAV_HEIGHT, Collapsible, Entrance, EntranceGroup, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
 
 import { usePageVisit } from "@/navigation/page-visit";
 import { useIsWide } from "@/navigation/use-is-wide";
@@ -28,7 +28,7 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
   const situation = plant?.situation;
   const notice = situation?.notice;
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { key: visit } = usePageVisit();
+  const { key: visit, from } = usePageVisit();
   const lastVisit = useRef(visit);
 
   useEffect(() => {
@@ -43,27 +43,29 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
   }, [visit]);
 
   return (
-    <ScrollView
-      ref={page}
-      role="main"
-      contentContainerStyle={{ gap: MARGIN, padding: MARGIN, paddingBottom: isWide ? MARGIN : BOTTOM_NAV_HEIGHT + 2 * MARGIN }}
-    >
-      <View className="flex-row flex-wrap items-center justify-between gap-3 px-1 pt-1">
-        <View className="shrink gap-1">
-          <Heading size="page">{title}</Heading>
-          <Text className="min-h-[18px] font-normal text-[14px] text-ink-muted">{subtitle}</Text>
-          {/* In a wide window, the side menu says it. */}
-          {!isWide && situation && (
-            <StatusLine {...situation.status} title={situation.status.panelTitle} />
-          )}
-        </View>
-        {actions}
-      </View>
-      <Collapsible isOpen={Boolean(notice)} gap={MARGIN}>
-        {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
-      </Collapsible>
-      {children}
-      <SlowHint visible={isSlow} />
-    </ScrollView>
+    <EntranceGroup kind="page" from={from}>
+      <ScrollView
+        ref={page}
+        role="main"
+        contentContainerStyle={{ gap: MARGIN, padding: MARGIN, paddingBottom: isWide ? MARGIN : BOTTOM_NAV_HEIGHT + 2 * MARGIN }}
+      >
+        <Entrance name="title" order={0} className="flex-row flex-wrap items-center justify-between gap-3 px-1 pt-1">
+          <View className="shrink gap-1">
+            <Heading size="page">{title}</Heading>
+            <Text className="min-h-[18px] font-normal text-[14px] text-ink-muted">{subtitle}</Text>
+            {/* In a wide window, the side menu says it. */}
+            {!isWide && situation && (
+              <StatusLine {...situation.status} title={situation.status.panelTitle} />
+            )}
+          </View>
+          {actions}
+        </Entrance>
+        <Collapsible isOpen={Boolean(notice)} gap={MARGIN}>
+          {notice && <Notice text={notice} onRetry={refresh} isRetrying={isRefreshing} />}
+        </Collapsible>
+        {children}
+        <SlowHint visible={isSlow} />
+      </ScrollView>
+    </EntranceGroup>
   );
 }

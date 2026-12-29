@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import { Card, Heading } from "@zenite/ui";
+import { Card, Entrance, Heading } from "@zenite/ui";
 
 type PanelSectionProps = PropsWithChildren<{
   /** Null while it is not known, and its line stays empty. */
@@ -13,11 +13,13 @@ type PanelSectionProps = PropsWithChildren<{
   /** Width below which it goes to its own line, and how much of the rest it takes. */
   basis: number;
   grow?: number;
+  /** Place in the sequence of the page, where each section has its own. */
+  order: number;
 }>;
 
-export function PanelSection({ title, isTitleHidden = false, subtitle, aside, basis, grow = 1, children }: PanelSectionProps) {
+export function PanelSection({ title, isTitleHidden = false, subtitle, aside, basis, grow = 1, order, children }: PanelSectionProps) {
   return (
-    <View style={{ flexBasis: basis, flexGrow: grow, flexShrink: 1, minWidth: 0 }}>
+    <Entrance name={`section ${order}`} order={order} style={{ flexBasis: basis, flexGrow: grow, flexShrink: 1, minWidth: 0 }}>
       <Card size="panel" label={title ?? ""} className="grow">
         {!isTitleHidden && (
           <View className="flex-row flex-wrap items-start justify-between gap-3">
@@ -36,6 +38,6 @@ export function PanelSection({ title, isTitleHidden = false, subtitle, aside, ba
         )}
         {children}
       </Card>
-    </View>
+    </Entrance>
   );
 }

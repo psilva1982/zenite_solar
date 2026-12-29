@@ -9,15 +9,17 @@ import { PanelSection } from "./panel-section";
 
 interface AlertsCardProps {
   alerts: AlertsState;
+  /** Place in the sequence of the page. */
+  order: number;
 }
 
 /** State of the equipment and the latest alert. The others are with the inverter. */
-export function AlertsCard({ alerts: { view, error, isLoading } }: AlertsCardProps) {
+export function AlertsCard({ alerts: { view, error, isLoading }, order }: AlertsCardProps) {
   const latest = view?.items[0];
   const note = error ? errorText(error) : view?.listNote;
 
   return (
-    <PanelSection title="Alertas" basis={260}>
+    <PanelSection title="Alertas" basis={260} order={order}>
       {isLoading && <CardSkeleton lines={2} />}
       {view && <AlertStateCard {...view.state} size="inset" />}
       {latest && <AlertItem name={latest.name} summary={latest.summary} tone="inset" />}

@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { currentSelection, useHistory, usePlantSituation, usePlantToday } from "@zenite/core";
-import { CardSkeleton, DataTable, HoldSize, PeriodNavigator, SummaryList } from "@zenite/ui";
+import { CardSkeleton, DataTable, Entrance, HoldSize, PeriodNavigator, SummaryList } from "@zenite/ui";
 
 import { GenerationChart } from "@/components/generation-chart";
 import { PanelPage } from "@/components/panel-page";
@@ -25,7 +25,7 @@ export function HistoryScreen() {
   return (
     <PanelPage title="Histórico" subtitle={view?.subtitle ?? null} actions={picker} plant={plant} isLoading={isLoading}>
       <PanelRow>
-        <PanelSection title="Geração" isTitleHidden basis={520} grow={3}>
+        <PanelSection title="Geração" isTitleHidden basis={520} grow={3} order={1}>
           <View className="w-full max-w-[320px]">
             <PeriodNavigator {...heading} canGoBack={canGoBack} canGoForward={canGoForward} onShift={shift} turn={turn} />
           </View>
@@ -34,17 +34,17 @@ export function HistoryScreen() {
           {shown && <GenerationChart view={shown} height={260} size="total" isWaiting={isWaiting} turn={turn} onSelect={select} />}
         </PanelSection>
         {shown && (
-          <View className="min-w-0 shrink grow basis-[280px]">
+          <Entrance name="summary" order={2} className="min-w-0 shrink grow basis-[280px]">
             <HoldSize isHeld={isWaiting} className="grow gap-3">
               <SummaryList label={shown.summary.title} rows={shown.summary.rows} showTitle isWaiting={isWaiting} />
               {shown.counterNote && <Text className="px-1 font-normal text-[13px] text-ink-muted">{shown.counterNote}</Text>}
             </HoldSize>
-          </View>
+          </Entrance>
         )}
       </PanelRow>
       {shown?.table && (
         <PanelRow>
-          <PanelSection title={isWaiting ? null : shown.table.title} basis={520}>
+          <PanelSection title={isWaiting ? null : shown.table.title} basis={520} order={3}>
             <HoldSize isHeld={isWaiting}>
               <DataTable
                 key={selection.date}

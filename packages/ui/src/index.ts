@@ -34,6 +34,8 @@ export { CurveChart } from "./charts/curve-chart";
 export { PeriodChart } from "./charts/period-chart";
 export { Button, ButtonSpinner, ButtonText } from "./gluestack/button";
 export { Collapsible } from "./motion/collapsible";
+export { Entrance } from "./motion/entrance";
+export { EntranceGroup } from "./motion/entrance-group";
 export { HoldSize } from "./motion/hold-size";
 export { HOVER_FADE } from "./motion/hover-fade";
 export { MarkedSwap } from "./motion/marked-swap";
