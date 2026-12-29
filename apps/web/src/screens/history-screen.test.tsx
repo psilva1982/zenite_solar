@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 
-import { buildGeneration } from "@zenite/core/testing";
+import { buildGeneration, buildNovember, type FakeCall } from "@zenite/core/testing";
 
 import { address, goBack, openPanel, pass, press, rowsOf, section, whole } from "@/testing/open-panel";
 
@@ -98,4 +98,90 @@ test("a failure of the history keeps the period on the screen", async () => {
   api.set("getGeneration", ({ params }) => ({ body: buildGeneration(params.period as "month") }));
   await press("Tentar de novo");
   expect(screen.getByText(whole("512 kWh no mês, até o dia 29"))).toBeTruthy();
+});
+
+describe("from a period to another", () => {
+  const getGeneration = ({ params }: FakeCall) => ({
+    body: params.date === "2026-11" ? buildNovember() : buildGeneration(params.period as "month"),
+  });
+  const heading = () => screen.getByRole("heading", { name: "Histórico" });
+  const december = whole("512 kWh no mês, até o dia 29");
+
+  test("a period already seen shows up without a wait", async () => {
+    await openPanel({ url: "/history", replies: { getGeneration } });
+    await press("Mês anterior");
+    await pass(500);
+    await pass(10);
+    expect(screen.getByText(whole("560 kWh no mês"))).toBeTruthy();
+
+    await press("Próximo mês");
+
+    expect(screen.getByText(december)).toBeTruthy();
+    expect(screen.queryByLabelText("Carregando")).toBeNull();
+  });
+
+  test("while a new period loads nothing of the old one is on the screen, and the shape stays", async () => {
+    const api = await openPanel({ url: "/history" });
+    api.set("getGeneration", "pending");
+    const cards = screen.getAllByRole("region");
+
+    await press("Mês anterior");
+
+    expect(screen.getAllByLabelText("Carregando")).toHaveLength(1);
+    expect(screen.getAllByTestId("bar")).toHaveLength(29);
+    for (const text of [/512/, "23,8 kWh · 14 dez", "Melhor dia", "Resumo do mês", "Últimos dias", "28 dez"]) {
+      expect(screen.queryByText(text)).toBeNull();
+    }
+    expect(document.querySelectorAll('[role="table"] [role="row"]')).toHaveLength(6);
+    expect(screen.queryByRole("button", { name: "Ver todos" })).toBeNull();
+    // A card that is mounted again forgets its size.
+    for (const card of cards) expect(card.isConnected).toBe(true);
+  });
+
+  test("a period is not another page: the same one goes on", async () => {
+    await openPanel({ url: "/history" });
+    const before = heading();
+
+    await press("Ano");
+    expect(heading()).toBe(before);
+    expect(pressed()).toBe("Ano");
+
+    await goBack();
+    expect(heading()).toBe(before);
+    expect(pressed()).toBe("Mês");
+    expect(screen.getByText(december)).toBeTruthy();
+  });
+
+  test("a choice goes back to the top of the page, and an arrow does not", async () => {
+    await openPanel({ url: "/history" });
+    const page = screen.getByRole("main");
+    act(() => {
+      page.scrollTop = 300;
+    });
+
+    await press("Mês anterior");
+    expect(page.scrollTop).toBe(300);
+    await press("Ano");
+    expect(page.scrollTop).toBe(0);
+  });
+
+  test("another page is mounted again", async () => {
+    await openPanel({ url: "/history" });
+    const before = heading();
+
+    await press("Inversor", "link");
+    await goBack();
+
+    expect(heading()).not.toBe(before);
+  });
+
+  test("the table opened whole is short again in another period", async () => {
+    await openPanel({ url: "/history", replies: { getGeneration } });
+    await press("Ver todos");
+    await press("Mês anterior");
+    await pass(500);
+    await pass(10);
+
+    expect(document.querySelectorAll('[role="table"] [role="row"]')).toHaveLength(6);
+  });
 });

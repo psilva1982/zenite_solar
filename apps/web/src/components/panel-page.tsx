@@ -1,9 +1,10 @@
-import { useEffect, type PropsWithChildren, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type PropsWithChildren, type ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useIsSlow, useRefreshAll, type PlantSituation } from "@zenite/core";
 import { BOTTOM_NAV_HEIGHT, Collapsible, Heading, Notice, SlowHint, StatusLine } from "@zenite/ui";
 
+import { usePageVisit } from "@/navigation/page-visit";
 import { useIsWide } from "@/navigation/use-is-wide";
 
 type PanelPageProps = PropsWithChildren<{
@@ -26,13 +27,27 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
   const isWide = useIsWide();
   const situation = plant?.situation;
   const notice = situation?.notice;
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const { key: visit } = usePageVisit();
+  const lastVisit = useRef(visit);
 
   useEffect(() => {
     document.title = `${title} · Zênite`;
   }, [title]);
 
+  // Another visit to the same page, as with another period of the history, does not mount it again.
+  useLayoutEffect(() => {
+    if (lastVisit.current === visit) return;
+    lastVisit.current = visit;
+    page.current?.scrollTo({ y: 0, animated: false });
+  }, [visit]);
+
   return (
-    <ScrollView role="main" contentContainerStyle={{ gap: MARGIN, padding: MARGIN, paddingBottom: isWide ? MARGIN : BOTTOM_NAV_HEIGHT + 2 * MARGIN }}>
+    <ScrollView
+      ref={page}
+      role="main"
+      contentContainerStyle={{ gap: MARGIN, padding: MARGIN, paddingBottom: isWide ? MARGIN : BOTTOM_NAV_HEIGHT + 2 * MARGIN }}
+    >
       <View className="flex-row flex-wrap items-center justify-between gap-3 px-1 pt-1">
         <View className="shrink gap-1">
           <Heading size="page">{title}</Heading>

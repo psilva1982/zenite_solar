@@ -6,7 +6,7 @@ import type { CardSize, CardTone } from "./types";
 type CardProps = PropsWithChildren<{
   tone?: CardTone;
   size?: CardSize;
-  /** Name of the region, for a screen reader. */
+  /** Name of the region, for a screen reader. Empty while it is not known. */
   label?: string;
   className?: string;
 }>;
@@ -17,7 +17,7 @@ export function Card({ tone = "light", size = "phone", label, className = "", ch
 
   return (
     <View
-      role={label ? "region" : undefined}
+      role={label === undefined ? undefined : "region"}
       aria-label={label}
       className={`rounded-3xl ${background} ${padding} ${className}`}
     >

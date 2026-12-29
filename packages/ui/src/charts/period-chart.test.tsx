@@ -7,7 +7,7 @@ const bar = (id: string, tag = ""): Bar<string> => ({ id, ratio: 1, tone: "norma
 const bars = (items: Bar<string>[]): PeriodChartProps<string>["chart"] => ({ kind: "bars", bars: items, ticks: [], legend: [], description: "Barras" });
 const show = (chart: PeriodChartProps<string>["chart"]) => render(<PeriodChart chart={chart} height={150} onSelect={jest.fn()} />);
 
-test("bars, with room over them only when some have numbers", async () => {
+test("bars, with room over them for the numbers when they are few", async () => {
   await show(bars([bar("a", "610"), bar("b")]));
   expect(screen.getByLabelText("Barras")).toHaveStyle({ height: 150, paddingTop: 24, gap: 6 });
   expect(screen.getByText("610", { includeHiddenElements: true })).toBeOnTheScreen();
@@ -36,8 +36,11 @@ test("while waiting, each kind keeps its room without the values of the old peri
   const wait = (chart: PeriodChartProps<string>["chart"]) =>
     render(<PeriodChart chart={chart} height={150} isWaiting onSelect={jest.fn()} />);
 
-  await wait(bars([bar("a", "610")]));
+  // The numbers over the bars are gone, and their room is not.
+  await wait(bars([bar("a"), bar("b")]));
   expect(screen.queryByRole("button")).toBeNull();
+  // Not even the thin line of a zero.
+  for (const element of screen.getAllByTestId("bar", hidden)) expect(element).toHaveStyle({ minHeight: 0 });
   expect(screen.getByLabelText("Barras", hidden)).toHaveStyle({ height: 150, paddingTop: 24 });
 
   await wait({ kind: "curve", curve: { day: "", segments: [], last: null, ticks: [], description: "Curva", isEmpty: true } });

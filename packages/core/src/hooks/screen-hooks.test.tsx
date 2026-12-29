@@ -9,6 +9,7 @@ import {
   buildFreshness,
   buildGeneration,
   buildInverter,
+  buildNovember,
   buildOverview,
   installFakeApi,
   NOW,
@@ -118,7 +119,6 @@ describe("going from a period to another", () => {
     return { ...useHistory(navigation), navigation };
   }
   const december = { period: "month", date: "2026-12" } as const;
-  const november = () => ({ body: buildGeneration("month", { date: "2026-11-01", totalKwh: 560 }) });
   const callsFor = (date: string) => api.calls.filter(({ params }) => params.date === date).length;
   const ratiosOf = (view: GenerationView | null) => (view?.chart as BarChartView).bars.map(({ ratio }) => ratio);
 
@@ -130,7 +130,7 @@ describe("going from a period to another", () => {
 
   async function open() {
     api.set("getGeneration", ({ params }) =>
-      params.date === "2026-11" ? november() : { body: buildGeneration(params.period as "month") },
+      ({ body: params.date === "2026-11" ? buildNovember() : buildGeneration(params.period as "month") }),
     );
     const { result } = render(useBrowsing);
     await pass(0);

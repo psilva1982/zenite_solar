@@ -4,7 +4,8 @@ import { Text, View } from "react-native";
 import { Card, Heading } from "@zenite/ui";
 
 type PanelSectionProps = PropsWithChildren<{
-  title: string;
+  /** Null while it is not known, and its line stays empty. */
+  title: string | null;
   isTitleHidden?: boolean;
   subtitle?: string;
   /** On the other side of the title. */
@@ -17,11 +18,17 @@ type PanelSectionProps = PropsWithChildren<{
 export function PanelSection({ title, isTitleHidden = false, subtitle, aside, basis, grow = 1, children }: PanelSectionProps) {
   return (
     <View style={{ flexBasis: basis, flexGrow: grow, flexShrink: 1, minWidth: 0 }}>
-      <Card size="panel" label={title} className="grow">
+      <Card size="panel" label={title ?? ""} className="grow">
         {!isTitleHidden && (
           <View className="flex-row flex-wrap items-start justify-between gap-3">
             <View className="shrink gap-1">
-              <Heading size="panel">{title}</Heading>
+              {title === null ? (
+                <View aria-hidden>
+                  <Heading size="panel">{"\u00A0"}</Heading>
+                </View>
+              ) : (
+                <Heading size="panel">{title}</Heading>
+              )}
               {subtitle !== undefined && <Text className="min-h-[17px] font-normal text-[13px] text-ink-muted">{subtitle}</Text>}
             </View>
             {aside}

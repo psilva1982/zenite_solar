@@ -44,3 +44,20 @@ test("with reduced motion the new value is in place at once", async () => {
 
   expect(heightOf("3,57 kW no dia")).toBe(0);
 });
+
+test("while waiting there is no number, and the new one comes from the side of its period", async () => {
+  const november = { id: "month 2026-11", side: "left" } as const;
+  const total = (value: string, turn: { id: string; side: "left" | "right" }, isWaiting = false) => (
+    <QuantityText quantity={{ value, unit: "kWh" }} size="total" caption="no mês" turn={turn} isWaiting={isWaiting} />
+  );
+  await render(total("512", { id: "month 2026-12", side: "right" }));
+
+  await screen.rerender(total("", november, true));
+  expect(screen.queryByText(/kWh/)).toBeNull();
+  expect(screen.getByTestId("quantity-waiting")).toBeOnTheScreen();
+
+  await screen.rerender(total("560", november));
+  const [across, down] = styleOf(screen.getByText("560 kWh no mês").parent).transform as { translateX?: number; translateY?: number }[];
+  expect([across?.translateX, down?.translateY]).toEqual([-34, 0]);
+  expect(screen.queryByTestId("quantity-waiting")).toBeNull();
+});

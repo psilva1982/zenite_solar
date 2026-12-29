@@ -1,4 +1,4 @@
-import { useState, type PropsWithChildren } from "react";
+import { useState, type PropsWithChildren, type ReactNode } from "react";
 
 import { Appear } from "./appear";
 import { distances } from "./motion-values";
@@ -14,14 +14,17 @@ type SwapProps = PropsWithChildren<{
   id: string;
   turn?: Turn;
   className?: string;
+  /** In the place of the text while the next one is on its way, which still comes from its own side. */
+  placeholder?: ReactNode;
 }>;
 
 const FROM_BELOW = { y: distances.swap };
 
 /** Text that changes. The new one comes from the side of the period just chosen, or from below when it is a new reading. */
-export function Swap({ id, turn, className, children }: SwapProps) {
+export function Swap({ id, turn, className, placeholder, children }: SwapProps) {
   const [shown, setShown] = useState({ id, turnId: turn?.id, from: FROM_BELOW as { x?: number; y?: number }, isMoving: false });
 
+  if (placeholder) return placeholder;
   if (shown.id !== id || shown.turnId !== turn?.id) {
     const isTurn = turn !== undefined && shown.turnId !== turn.id;
     const isSame = shown.id === id;

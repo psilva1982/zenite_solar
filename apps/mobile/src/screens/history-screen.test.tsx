@@ -1,6 +1,6 @@
 import { screen } from "expo-router/testing-library";
 
-import { buildGeneration, buildOverview, type FakeCall } from "@zenite/core/testing";
+import { buildGeneration, buildNovember, buildOverview, type FakeCall } from "@zenite/core/testing";
 
 import { openApp, pass, press } from "@/testing/open-app";
 
@@ -83,4 +83,33 @@ test("shows the notice of the situation", async () => {
 
   expect(screen.getByRole("alert")).toHaveTextContent(/^O coletor não envia dados desde/);
   expect(screen.getByText("512 kWh no mês")).toBeOnTheScreen();
+});
+
+const hidden = { includeHiddenElements: true };
+
+test("a period already seen shows up without a wait", async () => {
+  await open({ getGeneration: (call: FakeCall) => (call.params.date === "2026-11" ? { body: buildNovember() } : byPeriod(call)) });
+  await press("Mês anterior");
+  await pass(500);
+  await pass(0);
+  expect(screen.getByText("560 kWh no mês")).toBeOnTheScreen();
+
+  await press("Próximo mês");
+
+  expect(screen.getByText("512 kWh no mês")).toBeOnTheScreen();
+  expect(screen.queryByLabelText("Carregando")).toBeNull();
+});
+
+test("while a new period loads nothing of the old one is on the screen, and the shape stays", async () => {
+  const api = await open();
+  api.set("getGeneration", "pending");
+
+  await press("Mês anterior");
+
+  expect(screen.getAllByLabelText("Carregando")).toHaveLength(1);
+  expect(screen.getAllByTestId("bar", hidden)).toHaveLength(29);
+  for (const text of [/512/, "23,8 kWh · 14 dez", "Melhor dia", "Hoje", "Resumo do mês"]) {
+    expect(screen.queryByText(text, hidden)).toBeNull();
+  }
+  expect(screen.queryByRole("button", { name: /kWh$/ })).toBeNull();
 });

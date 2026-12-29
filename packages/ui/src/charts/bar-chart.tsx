@@ -62,13 +62,14 @@ export function BarChart<T>(props: BarChartProps<T>) {
           ) : (
             <BarColumn
               key={index}
-              ratio={isWaiting ? 0 : ratio}
+              ratio={ratio}
               tone={tone}
               radius={radius}
-              tag={showTags && !isWaiting ? tag : ""}
+              tag={showTags ? tag : ""}
               description={name}
               growsAfter={bars === firstBars ? delayOf(index, stagger) : 0}
-              onPress={isWaiting || target === null ? null : () => onSelect(target)}
+              isWaiting={isWaiting}
+              onPress={target === null ? null : () => onSelect(target)}
             />
           ),
         )}
@@ -76,7 +77,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
       {/* Half a gap wider on each side, so that every label has the same room and stays under its bar. */}
       <View aria-hidden className={`h-4 ${labelStyle}`} style={{ marginHorizontal: -gap / 2 }}>
         {ticks.map(({ index, label }) => (
-          <AxisLabel key={label} label={label} position={(index + 0.5) / bars.length} />
+          <AxisLabel key={index} label={label} position={(index + 0.5) / bars.length} />
         ))}
       </View>
       {legend.length > 0 && (

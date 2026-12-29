@@ -19,6 +19,8 @@ interface BarColumnProps {
   description: string;
   /** When it starts to grow, in milliseconds, if it was not there before. */
   growsAfter: number;
+  /** Another period is on its way. The bar goes down until it is gone, and does not answer. */
+  isWaiting: boolean;
   /** Null when it does not answer. */
   onPress: (() => void) | null;
 }
@@ -27,27 +29,29 @@ interface BarColumnProps {
 const MIN_HEIGHT = 2;
 
 /** The whole column answers to the press, however short the bar is. */
-export function BarColumn({ ratio, radius, tone, tag, description, growsAfter, onPress }: BarColumnProps) {
+export function BarColumn({ ratio, radius, tone, tag, description, growsAfter, isWaiting, onPress }: BarColumnProps) {
+  const press = isWaiting ? null : onPress;
+
   return (
     <Touch
       role="button"
       aria-label={description}
       origin="bottom"
-      disabled={onPress === null}
-      onPress={onPress ?? undefined}
+      disabled={press === null}
+      onPress={press ?? undefined}
       className={`h-full flex-1 ${FOCUS_RING}`}
-      faceClassName={`flex-1 items-center ${HOVER_FADE} ${onPress ? "web:hover:opacity-80" : ""}`}
+      faceClassName={`flex-1 items-center ${HOVER_FADE} ${press ? "web:hover:opacity-80" : ""}`}
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
         <Extent
           testID="bar"
           axis="height"
-          ratio={ratio}
+          ratio={isWaiting ? 0 : ratio}
           growsAfter={growsAfter}
           className={barBackgrounds[tone]}
-          style={{ minHeight: MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
+          style={{ minHeight: isWaiting ? 0 : MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
         >
-          {tag !== "" && (
+          {tag !== "" && !isWaiting && (
             <View className="absolute -top-5 w-20 items-center self-center">
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-semibold text-[12px] text-ink">
                 {tag}

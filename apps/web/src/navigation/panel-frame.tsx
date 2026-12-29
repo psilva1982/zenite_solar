@@ -1,9 +1,9 @@
-import { Slot } from "expo-router";
 import { View } from "react-native";
 
 import { BottomNav, GlowBackground } from "@zenite/ui";
 
 import { useMainNavItems } from "./main-nav-items";
+import { PanelSlot } from "./panel-slot";
 import { SideNav } from "./side-nav";
 import { useIsWide } from "./use-is-wide";
 
@@ -17,7 +17,7 @@ export function PanelFrame() {
       <GlowBackground size="panel" />
       {isWide && <SideNav items={items} />}
       <View className="min-w-0 flex-1">
-        <Slot />
+        <PanelSlot />
       </View>
       {!isWide && (
         <View className="absolute inset-x-4 bottom-3 mx-auto max-w-[480px]">
