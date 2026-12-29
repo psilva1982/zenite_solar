@@ -1,0 +1,92 @@
+package usecase
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"strings"
+	"time"
+
+	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
+)
+
+// IssuedSession carries the token, which exists only here: the API keeps its hash.
+type IssuedSession struct {
+	Token     string
+	ExpiresAt time.Time
+}
+
+// Login exchanges the Solarman credentials for a session of this API.
+type Login struct {
+	gateway      SolarmanGateway
+	accounts     AccountStore
+	sessions     SessionStore
+	plants       PlantStore
+	clock        Clock
+	allowedEmail string
+	stationID    *int64
+}
+
+func NewLogin(
+	g SolarmanGateway, a AccountStore, s SessionStore, p PlantStore, clock Clock, allowedEmail string, stationID *int64,
+) *Login {
+	return &Login{
+		gateway: g, accounts: a, sessions: s, plants: p, clock: clock, allowedEmail: allowedEmail, stationID: stationID,
+	}
+}
+
+// Execute logs in. The session expires together with the Solarman token of this login.
+func (u *Login) Execute(ctx context.Context, email, password string) (IssuedSession, error) {
+	if !strings.EqualFold(strings.TrimSpace(email), u.allowedEmail) {
+		return IssuedSession{}, domain.ErrInvalidCredentials
+	}
+	token, err := u.gateway.Login(ctx, u.allowedEmail, password)
+	if err != nil {
+		return IssuedSession{}, err
+	}
+	if err := u.ensurePlant(ctx, token.AccessToken); err != nil {
+		return IssuedSession{}, err
+	}
+	if err := u.accounts.Save(ctx, u.allowedEmail, token); err != nil {
+		return IssuedSession{}, err
+	}
+
+	now := u.clock()
+	if err := u.sessions.DeleteExpired(ctx, now); err != nil {
+		return IssuedSession{}, err
+	}
+	issued := IssuedSession{Token: newSessionToken(), ExpiresAt: token.ExpiresAt}
+	if err := u.sessions.Create(ctx, hashToken(issued.Token), now, issued.ExpiresAt); err != nil {
+		return IssuedSession{}, err
+	}
+	return issued, nil
+}
+
+// ensurePlant stores the plant and its devices in the first login.
+func (u *Login) ensurePlant(ctx context.Context, accessToken string) error {
+	_, _, found, err := u.plants.Get(ctx)
+	if err != nil || found {
+		return err
+	}
+	states, err := u.gateway.ListPlants(ctx, accessToken)
+	if err != nil {
+		return err
+	}
+	for _, state := range states {
+		if u.stationID != nil && state.Plant.SolarmanID != *u.stationID {
+			continue
+		}
+		devices, err := u.gateway.ListDevices(ctx, accessToken, state.Plant.SolarmanID)
+		if err != nil {
+			return err
+		}
+		return u.plants.Save(ctx, state.Plant, devices)
+	}
+	return domain.ErrNoPlant
+}
+
+func newSessionToken() string {
+	random := make([]byte, 32)
+	_, _ = rand.Read(random) // never fails: it crashes the program instead
+	return base64.RawURLEncoding.EncodeToString(random)
+}

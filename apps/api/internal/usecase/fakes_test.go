@@ -288,3 +288,35 @@ func daysOf(month time.Month, from, to int) []domain.Date {
 	}
 	return days
 }
+
+// memorySessions maps the hash of the token to its expiration.
+type memorySessions struct{ rows map[string]time.Time }
+
+func (m *memorySessions) Create(_ context.Context, hash []byte, _, expiresAt time.Time) error {
+	m.rows[string(hash)] = expiresAt
+	return nil
+}
+
+func (m *memorySessions) Find(_ context.Context, hash []byte) (time.Time, bool, error) {
+	expiresAt, found := m.rows[string(hash)]
+	return expiresAt, found, nil
+}
+
+func (m *memorySessions) Delete(_ context.Context, hash []byte) error {
+	delete(m.rows, string(hash))
+	return nil
+}
+
+func (m *memorySessions) DeleteAll(context.Context) error {
+	clear(m.rows)
+	return nil
+}
+
+func (m *memorySessions) DeleteExpired(_ context.Context, now time.Time) error {
+	for hash, expiresAt := range m.rows {
+		if !now.Before(expiresAt) {
+			delete(m.rows, hash)
+		}
+	}
+	return nil
+}
