@@ -5,6 +5,7 @@ go 1.27.0
 require (
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/nathan-osman/go-sunrise v1.1.0
 	github.com/oapi-codegen/runtime v1.10.1
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/term v0.49.0
