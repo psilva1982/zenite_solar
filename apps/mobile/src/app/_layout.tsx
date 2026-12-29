@@ -1,26 +1,38 @@
 import "../../global.css";
 
-import { Slot, SplashScreen } from "expo-router";
+import { SplashScreen } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useState } from "react";
 
+import { SessionProvider } from "@zenite/core";
 import { useAppFonts } from "@zenite/ui";
+
+import { RootNavigator } from "@/navigation/root-navigator";
+import { InvalidServerScreen } from "@/screens/invalid-server-screen";
+import { secureTokenStore } from "@/session/secure-token-store";
+import { readServerAddress } from "@/setup/read-server-address";
+import { useAppFocus } from "@/setup/use-app-focus";
 
 SplashScreen.preventAutoHideAsync();
 
+export const unstable_settings = { anchor: "(tabs)" };
+
 export default function RootLayout() {
   const areFontsReady = useAppFonts();
-
-  useEffect(() => {
-    if (areFontsReady) SplashScreen.hide();
-  }, [areFontsReady]);
+  const [apiUrl] = useState(readServerAddress);
+  useAppFocus();
 
   if (!areFontsReady) return null;
-
   return (
     <>
       <StatusBar style="dark" />
-      <Slot />
+      {apiUrl === null ? (
+        <InvalidServerScreen />
+      ) : (
+        <SessionProvider apiUrl={apiUrl} client="mobile" tokenStore={secureTokenStore}>
+          <RootNavigator />
+        </SessionProvider>
+      )}
     </>
   );
 }

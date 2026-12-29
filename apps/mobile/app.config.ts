@@ -23,6 +23,7 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-font",
+    "expo-secure-store",
     ["expo-dev-client", { addGeneratedScheme: isDevelopment }],
     ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: canvas }],
   ],
