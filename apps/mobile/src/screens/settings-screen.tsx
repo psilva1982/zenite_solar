@@ -35,7 +35,7 @@ export function SettingsScreen() {
 
   return (
     <EntranceGroup kind="opening">
-      <Screen bottomSpace={MAIN_NAV_SPACE} refreshing={isRefreshing} onRefresh={refresh}>
+      <Screen bottomSpace={MAIN_NAV_SPACE} refreshing={isRefreshing} onRefresh={refresh} hasBackground={false}>
         <Entrance name="title" order={0} className="gap-0.5">
           <Heading size="screen">Ajustes</Heading>
           <Text className="font-normal text-[13px] text-ink-muted">Valem para o app e para o painel web</Text>

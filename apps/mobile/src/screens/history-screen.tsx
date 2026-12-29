@@ -23,7 +23,7 @@ export function HistoryScreen() {
   );
 
   return (
-    <PlantScreen plant={plant} header={header} isLoading={isLoading}>
+    <PlantScreen plant={plant} header={header} isLoading={isLoading} hasBackground={false}>
       <Entrance name="picker" order={1}>
         <PeriodPicker
           value={selection.period}

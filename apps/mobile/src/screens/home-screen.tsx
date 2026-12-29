@@ -28,7 +28,7 @@ export function HomeScreen() {
   );
 
   return (
-    <PlantScreen plant={plant} header={header} isLoading={plant.isLoading}>
+    <PlantScreen plant={plant} header={header} isLoading={plant.isLoading} hasBackground={false}>
       {error && <RetryPanel error={error} />}
       {plant.isLoading && (
         <>

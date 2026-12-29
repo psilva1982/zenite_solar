@@ -24,7 +24,7 @@ export function InverterScreen() {
   );
 
   return (
-    <PlantScreen plant={plant} header={header} isLoading={isLoading}>
+    <PlantScreen plant={plant} header={header} isLoading={isLoading} hasBackground={false}>
       {error && <RetryPanel error={error} />}
       {isLoading && (
         <>

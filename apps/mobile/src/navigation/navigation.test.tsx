@@ -1,4 +1,4 @@
-import { userEvent } from "@testing-library/react-native";
+import { fireEvent, userEvent } from "@testing-library/react-native";
 import { screen, testRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 
@@ -70,6 +70,32 @@ test("the bar at the bottom opens each screen", async () => {
     expect(screen.getByRole("link", { name })).toBeSelected();
     expect(screen.getAllByRole("link", { selected: true })).toHaveLength(1);
   }
+});
+
+test("one background for all the tabs", async () => {
+  await openApp();
+  const backgrounds = () => screen.getAllByTestId("glow", { includeHiddenElements: true });
+
+  for (const name of ["Histórico", "Inversor", "Ajustes", "Início"]) {
+    await press(name, "link");
+    await pass(1000);
+  }
+  expect(backgrounds()).toHaveLength(1);
+
+  await press("Alertas", "button");
+  expect(backgrounds()).toHaveLength(2);
+});
+
+test("pressing several tabs in a row ends on the last one", async () => {
+  await openApp();
+
+  for (const name of ["Histórico", "Inversor", "Ajustes"]) await fireEvent.press(screen.getByRole("link", { name }));
+  await pass(1000);
+
+  expect(screen).toHavePathname("/settings");
+  expect(screen.getByRole("link", { selected: true })).toHaveAccessibleName("Ajustes");
+  expect(screen.getByRole("heading", { name: "Ajustes" })).toBeOnTheScreen();
+  expect(screen.queryByRole("heading", { name: "Inversor" })).toBeNull();
 });
 
 test("the alerts open over the tabs, and going back returns to the screen before", async () => {
