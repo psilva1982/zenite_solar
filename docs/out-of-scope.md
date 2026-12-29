@@ -30,6 +30,10 @@ Remove an item when it is delivered.
 
 ## Known limits
 
+- In a chart, a reading with more than 30 minutes of silence before and after it has no line of its own.
+- In the web panel at the width of a phone, some titles of the tables break in the middle of the word, and one
+  caption of the history may be cut. On the phone, use the app.
+- Leaving with the server down gives no sign of progress, for up to 5 seconds on the phone.
 - After the login, the web panel opens the Overview, not the address that asked for the login.
 - The first login chooses the plant and its inverter. Changing `SOLARMAN_STATION_ID` or replacing the
   inverter requires a [manual step](api/database.md#changing-the-plant-or-the-inverter).

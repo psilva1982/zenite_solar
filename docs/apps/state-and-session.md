@@ -45,6 +45,9 @@ A 401 in any call returns to the login, with the reason. The password is never s
 without an answer, server with an error, Solarman without an answer, quota used up, collector silent.
 
 - With numbers in memory, they stay on the screen with the notice and the time of the last reading.
+- On coming back to the app after more than 20 minutes, the numbers in memory are not of now. Until the new ones
+  arrive, the state is "Atualizando" and the cards say from when they are. There is no notice, because nothing failed.
+- When only one block could not be updated, its own card says from when it is.
 - Without them, the text of the error takes their place, with "Tentar de novo". A failure is never a zero:
   an unknown value is "—".
 - A failure of one block does not take the others from the screen.

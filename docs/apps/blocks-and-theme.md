@@ -30,7 +30,7 @@ To add another component, copy it to `src/gluestack` in the same way. See
 ## Accessibility
 
 - What can be pressed has at least 44 px. The exception is the bars of a chart, which are as wide as they fit:
-  the arrows and the table reach the same periods.
+  the arrows reach the same periods, and on the web so does the table.
 - Every chart has a description, and every bar says its period and value.
 - Letters grow with the setting of the device up to 200 %. The period buttons stop at 150 % and the axes of the
   charts at 110 %, because they do not fit otherwise.
