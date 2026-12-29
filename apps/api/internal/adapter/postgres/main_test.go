@@ -9,9 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
-	"github.com/testcontainers/testcontainers-go"
-	container "github.com/testcontainers/testcontainers-go/modules/postgres"
 
+	"github.com/psilva1982/zenite_solar/apps/api/internal/testdb"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/usecase"
 )
 
@@ -36,20 +35,13 @@ func TestMain(m *testing.M) {
 
 func runWithDatabase(m *testing.M) int {
 	ctx := context.Background()
-	db, err := container.Run(ctx, "postgres:18-alpine", container.BasicWaitStrategies())
-	defer func() {
-		if err := testcontainers.TerminateContainer(db); err != nil {
-			log.Printf("terminate PostgreSQL: %v", err)
-		}
-	}()
+	url, stop, err := testdb.Start(ctx)
 	if err != nil {
-		log.Printf("start PostgreSQL (is Docker running?): %v", err)
+		log.Print(err)
 		return 1
 	}
-	if databaseURL, err = db.ConnectionString(ctx, "sslmode=disable"); err != nil {
-		log.Printf("PostgreSQL address: %v", err)
-		return 1
-	}
+	defer stop()
+	databaseURL = url
 	if applied, err := Migrate(ctx, databaseURL); err != nil || applied == 0 {
 		log.Printf("migrate: applied %d, error %v", applied, err)
 		return 1

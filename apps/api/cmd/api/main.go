@@ -26,6 +26,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		command = args[0]
 	}
 	switch command {
+	case "serve":
+		return runServe(ctx, os.Getenv, stdout, stderr)
 	case "migrate":
 		return runMigrate(ctx, os.Getenv, stdout, stderr)
 	case "probe":

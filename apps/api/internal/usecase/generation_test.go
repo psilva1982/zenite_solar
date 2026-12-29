@@ -29,6 +29,7 @@ func TestGenerationMonth(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, domain.PeriodMonth, got.Period)
 	assert.Equal(t, december(1), got.Date)
+	assert.Equal(t, "America/Sao_Paulo", got.Location.String())
 	assert.Nil(t, got.Curve)
 	assert.Len(t, got.Energy.Value, 29)
 	assert.InDelta(t, 60.0, *got.TotalKWh, 1e-9)

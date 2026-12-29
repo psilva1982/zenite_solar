@@ -9,7 +9,8 @@ import (
 
 type GenerationReport struct {
 	Period           domain.Period
-	Date             domain.Date                           // first day of the period
+	Date             domain.Date // first day of the period
+	Location         *time.Location
 	Energy           *domain.Reading[[]domain.EnergyPoint] // nil for PeriodDay
 	Curve            *domain.Reading[domain.DayCurve]      // only for PeriodDay
 	TotalKWh         *float64
@@ -49,7 +50,7 @@ func (u *GetGeneration) Execute(ctx context.Context, p domain.Period, rawDate st
 		return GenerationReport{}, err
 	}
 
-	report := GenerationReport{Period: p, Date: date}
+	report := GenerationReport{Period: p, Date: date, Location: connection.Plant.Location()}
 	if p == domain.PeriodDay {
 		err = u.addDay(ctx, &report)
 	} else {

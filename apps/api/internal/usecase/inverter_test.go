@@ -26,6 +26,7 @@ func TestInverterFollowsTheRefreshInterval(t *testing.T) {
 	got, calls := read()
 	assert.ElementsMatch(t, []string{"state", "inverter INV"}, calls)
 	assert.Equal(t, w.gateway.inverter, got.Reading.Value)
+	assert.Equal(t, "America/Sao_Paulo", got.Location.String())
 	assert.Equal(t, domain.DeviceOnline, got.Collector)
 	assert.Equal(t, domain.StatusGenerating, got.Status)
 	assert.Equal(t, at(29, 9, 58), got.Reading.Freshness.MeasuredAt.In(saoPaulo))

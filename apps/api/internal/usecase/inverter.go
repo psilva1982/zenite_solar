@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"time"
 
 	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 )
@@ -9,6 +10,7 @@ import (
 const inverterSnapshot = "inverter"
 
 type InverterReport struct {
+	Location  *time.Location
 	Status    domain.PlantStatus
 	Collector domain.DeviceState
 	Reading   domain.Reading[domain.InverterReading]
@@ -50,7 +52,11 @@ func (u *GetInverter) Execute(ctx context.Context) (InverterReport, error) {
 		return InverterReport{}, err
 	}
 	now := u.clock()
-	report := InverterReport{Status: domain.DeriveStatus(now, state.Value), Collector: state.Value.Collector}
+	report := InverterReport{
+		Location:  connection.Plant.Location(),
+		Status:    domain.DeriveStatus(now, state.Value),
+		Collector: state.Value.Collector,
+	}
 	if connection.InverterSerial == "" {
 		report.Reading.Value.State = domain.DeviceUnknown
 		report.Reading.Freshness.FetchedAt = now

@@ -16,8 +16,9 @@ const (
 )
 
 type AlertsReport struct {
-	Month domain.Date
-	List  domain.Reading[domain.AlertList]
+	Month    domain.Date
+	Location *time.Location
+	List     domain.Reading[domain.AlertList]
 }
 
 // GetAlerts reads the alerts of a month, the newest first.
@@ -58,7 +59,7 @@ func (u *GetAlerts) Execute(ctx context.Context, rawMonth string) (AlertsReport,
 	}
 	next := nextPeriod(domain.GranularityMonth, month)
 	if beforeInstallation(connection.Plant, next.AddDays(-1)) {
-		return alertsReport(month, domain.Reading[storedAlerts]{
+		return alertsReport(month, loc, domain.Reading[storedAlerts]{
 			Value:     storedAlerts{List: domain.AlertList{Available: true}},
 			Freshness: domain.Freshness{FetchedAt: u.clock()},
 		}), nil
@@ -73,7 +74,7 @@ func (u *GetAlerts) Execute(ctx context.Context, rawMonth string) (AlertsReport,
 		return AlertsReport{}, err
 	}
 	if stored != nil && stored.Value.Final {
-		return alertsReport(month, *stored), nil
+		return alertsReport(month, loc, *stored), nil
 	}
 	state, err := u.plant.State(ctx)
 	if err != nil {
@@ -118,7 +119,7 @@ func (u *GetAlerts) Execute(ctx context.Context, rawMonth string) (AlertsReport,
 	if reading.Value.List.Available && !reading.Value.Final {
 		reading.Freshness = inheritStale(now, alertsTTL, reading.Freshness, state)
 	}
-	return alertsReport(month, reading), nil
+	return alertsReport(month, loc, reading), nil
 }
 
 // alertsDue does not wait for a measurement during the day: the alert about an offline
@@ -150,9 +151,10 @@ func alertsOfMonth(alerts []domain.Alert, month, today domain.Date, loc *time.Lo
 	return kept
 }
 
-func alertsReport(month domain.Date, reading domain.Reading[storedAlerts]) AlertsReport {
+func alertsReport(month domain.Date, loc *time.Location, reading domain.Reading[storedAlerts]) AlertsReport {
 	return AlertsReport{
-		Month: month,
-		List:  domain.Reading[domain.AlertList]{Value: reading.Value.List, Freshness: reading.Freshness},
+		Month:    month,
+		Location: loc,
+		List:     domain.Reading[domain.AlertList]{Value: reading.Value.List, Freshness: reading.Freshness},
 	}
 }

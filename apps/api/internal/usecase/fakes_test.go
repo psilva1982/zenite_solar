@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"sync"
 	"testing"
 	"time"
@@ -270,7 +271,7 @@ func newWorld(t *testing.T, now time.Time) *world {
 		},
 	}
 	w.gateway.states = []domain.PlantState{{Plant: plant, PowerKW: ptr(3.2), Collector: domain.DeviceOnline, MeasuredAt: ptr(now.Add(-2 * time.Minute))}}
-	w.refresher = NewRefresher(w.clock.Now)
+	w.refresher = NewRefresher(w.clock.Now, slog.New(slog.DiscardHandler))
 	w.connector = NewConnector(w.accounts, w.plants, w.clock.Now)
 	w.plantReader = NewPlantReader(w.connector, w.gateway, w.settings, w.snapshots, w.refresher, w.clock.Now)
 	w.curveReader = NewCurveReader(w.connector, w.gateway, w.curves, w.plantReader, w.refresher, w.clock.Now)

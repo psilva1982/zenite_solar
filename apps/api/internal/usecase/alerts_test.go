@@ -37,6 +37,7 @@ func TestAlertsCurrentMonthIncludesOpenFromBefore(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, date(2026, time.December, 1), got.Month)
+	assert.Equal(t, "America/Sao_Paulo", got.Location.String())
 	assert.True(t, got.List.Value.Available)
 	assert.Equal(t, []string{"december open", "december ended", "november open"}, alertNames(got), "newest first")
 	assert.ElementsMatch(t, []string{"state", "alerts 2026-11-01 to 2026-12-29"}, w.gateway.takeCalls())

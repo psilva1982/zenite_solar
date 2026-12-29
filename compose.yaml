@@ -1,0 +1,5 @@
+name: zenite
+
+# The API keeps its services and its .env next to its code.
+include:
+  - apps/api/compose.yaml

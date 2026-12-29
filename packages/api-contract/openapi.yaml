@@ -3,8 +3,8 @@ info:
   title: Zênite API
   version: 1.0.0
   description: >-
-    Solar generation data of a single residence. Power is in kW, energy in kWh and
-    instants use the time zone of the plant. Missing data is null, never zero.
+    Solar generation data of a single residence. Power is in kW, energy in kWh and the
+    instants of readings use the time zone of the plant. Missing data is null, never zero.
 servers:
   - url: /v1
 tags:

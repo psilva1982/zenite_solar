@@ -1,8 +1,12 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -29,7 +33,7 @@ type loadFixture struct {
 func newLoadFixture() *loadFixture {
 	clock := &fakeClock{now: at(29, 10, 0)}
 	return &loadFixture{
-		clock: clock, refresher: NewRefresher(clock.Now), due: true,
+		clock: clock, refresher: NewRefresher(clock.Now, slog.New(slog.DiscardHandler)), due: true,
 		fetch: func() (int, error) { return 42, nil },
 	}
 }
@@ -208,4 +212,40 @@ func TestLoadSurvivesCallerCancel(t *testing.T) {
 		assert.Equal(t, 42, f.stored.Value)
 		assert.EqualValues(t, 1, f.fetches.Load())
 	})
+}
+
+// Old data hides a failure from the user, so the log is the only place that shows its cause.
+func TestLoadLogsTheFailureOnce(t *testing.T) {
+	var log bytes.Buffer
+	clock := &fakeClock{now: at(29, 10, 0)}
+	refresher := NewRefresher(clock.Now, slog.New(slog.NewTextHandler(&log, nil)))
+	stored := domain.Reading[int]{Value: 1}
+	spec := LoadSpec[int]{
+		Key:  "curve:2026-12-29",
+		Read: func(context.Context) (*domain.Reading[int], error) { return &stored, nil },
+		Due:  func(domain.Reading[int]) bool { return true },
+		Fetch: func(context.Context) (domain.Reading[int], error) {
+			return domain.Reading[int]{}, fmt.Errorf("history: HTTP status 502: %w", domain.ErrSolarmanUnavailable)
+		},
+	}
+
+	for range 2 {
+		got, err := Load(t.Context(), refresher, spec)
+		require.NoError(t, err)
+		require.True(t, got.Freshness.Stale)
+	}
+
+	assert.Equal(t, 1, strings.Count(log.String(), "HTTP status 502"), "the wait does not call Solarman")
+	assert.Contains(t, log.String(), "key=curve:2026-12-29")
+}
+
+// The fetch runs outside the goroutine of the request, where a panic would end the program.
+func TestLoadTurnsPanicIntoError(t *testing.T) {
+	f := newLoadFixture()
+	f.fetch = func() (int, error) { panic("nil map") }
+
+	_, err := f.load(t.Context())
+
+	require.ErrorContains(t, err, "nil map")
+	require.ErrorContains(t, err, "refresher_test.go", "the stack shows where")
 }

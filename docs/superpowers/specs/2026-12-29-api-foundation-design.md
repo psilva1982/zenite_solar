@@ -117,6 +117,7 @@ Erros seguem a RFC 9457 (`application/problem+json`) com um `code` estável. Os 
 | `invalid_credentials` | 401 | Senha errada ou e-mail não autorizado (mesma resposta) |
 | `session_expired` | 401 | Sessão vencida ou token recusado pela Solarman |
 | `invalid_request` | 400 | Fora do contrato, ou período inválido ou futuro |
+| `not_found` | 404 | Rota ou método inexistente |
 | `origin_not_allowed` | 403 | Alteração vinda de origem desconhecida |
 | `too_many_attempts` | 429 | Mais de 5 logins por minuto por IP |
 | `solarman_unavailable` | 502 | Solarman fora do ar e nada salvo |

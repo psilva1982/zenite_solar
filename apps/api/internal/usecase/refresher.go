@@ -3,6 +3,9 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -23,6 +26,7 @@ type Clock func() time.Time
 // waits after a failure.
 type Refresher struct {
 	clock  Clock
+	logger *slog.Logger
 	flight singleflight.Group
 
 	mu       sync.Mutex
@@ -35,8 +39,8 @@ type failure struct {
 	err     error
 }
 
-func NewRefresher(clock Clock) *Refresher {
-	return &Refresher{clock: clock, failures: map[string]failure{}}
+func NewRefresher(clock Clock, logger *slog.Logger) *Refresher {
+	return &Refresher{clock: clock, logger: logger, failures: map[string]failure{}}
 }
 
 // LoadSpec tells how to read, renew and store one piece of data. Its functions run in
@@ -56,7 +60,13 @@ type LoadSpec[T any] struct {
 // The fetch does not stop when the caller gives up: other callers may be waiting for it,
 // and the call was already counted.
 func Load[T any](ctx context.Context, r *Refresher, spec LoadSpec[T]) (domain.Reading[T], error) {
-	result := r.flight.DoChan(spec.Key, func() (any, error) {
+	result := r.flight.DoChan(spec.Key, func() (value any, err error) {
+		defer func() {
+			// Outside the goroutine of the request, a panic would end the program.
+			if cause := recover(); cause != nil {
+				err = fmt.Errorf("panic while loading %s: %v\n%s", spec.Key, cause, debug.Stack())
+			}
+		}()
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fetchTimeout)
 		defer cancel()
 		return refresh(ctx, r, spec)
@@ -87,7 +97,7 @@ func refresh[T any](ctx context.Context, r *Refresher, spec LoadSpec[T]) (domain
 	fetchedAt := r.clock()
 	fresh, err := spec.Fetch(ctx)
 	if err != nil {
-		r.fail(spec.Key, err)
+		r.fail(ctx, spec.Key, err)
 		return fallBack(stored, err)
 	}
 	r.succeed(spec.Key)
@@ -132,7 +142,7 @@ func (r *Refresher) waiting(key string) error {
 	return nil
 }
 
-func (r *Refresher) fail(key string, err error) {
+func (r *Refresher) fail(ctx context.Context, key string, err error) {
 	if _, ok := staleReason(err); !ok {
 		return
 	}
@@ -141,6 +151,7 @@ func (r *Refresher) fail(key string, err error) {
 	count := r.failures[key].count
 	wait := retryWaits[min(count, len(retryWaits)-1)]
 	r.failures[key] = failure{count: count + 1, retryAt: r.clock().Add(wait), err: err}
+	r.logger.WarnContext(ctx, "Solarman fetch failed", "key", key, "error", err, "retry_in", wait.String())
 }
 
 func (r *Refresher) succeed(key string) {
