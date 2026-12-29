@@ -9,6 +9,8 @@ runs in the browser through React Native Web.
 | `src/gluestack` | Button and text field of gluestack |
 | `src/blocks` | Cards, lists, menus, fields and notices of the design |
 | `src/charts` | Curve of a day and bars of a period, drawn with `react-native-svg` and views |
+| `src/motion` | The pieces that move, and the only place that imports Reanimated. See [Motion](motion.md) |
+| `src/testing` | Helpers for the tests of what moves |
 
 ## Theme
 

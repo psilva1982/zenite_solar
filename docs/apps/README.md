@@ -6,6 +6,7 @@ data with the same texts, and each one has its own screens, as in the design.
 - [Navigation](navigation.md): routes, menus and the address of the history
 - [State and session](state-and-session.md): where data lives, when it is read again, login and failures
 - [Blocks and theme](blocks-and-theme.md): what `ui` offers, gluestack, colors and letters
+- [Motion](motion.md): the spring, the pieces that move and when something enters
 - [Builds](builds.md): web bundle, Android versions and iOS
 
 ## Layers
@@ -32,6 +33,7 @@ apps, even when it is the same few lines, as in `retry-panel.tsx`.
 |---|---|
 | A text or a number format | `packages/core/src/services` or `packages/core/src/formats` |
 | How a card or a chart looks | `packages/ui/src/blocks` or `packages/ui/src/charts` |
+| How something moves | `packages/ui/src/motion` |
 | What is on a screen, and in which order | `src/screens` of the app |
 | An address or a menu item | `src/app` and `src/navigation` of the app |
 | A field of the API | `packages/api-contract/openapi.yaml`, then `pnpm generate` |

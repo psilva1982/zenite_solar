@@ -24,6 +24,7 @@ Remove an item when it is delivered.
 - Push notifications.
 - More than one plant or account.
 - Changing anything at Solarman. The API only reads.
+- Vibration on touch, which needs another library, and gestures such as dragging to change the tab or the month.
 - Dark theme, languages other than Portuguese, and use without the server.
 - Numbers of a point of the charts under the mouse. Each bar has its value for screen readers, and the tables
   and summaries show the numbers.
