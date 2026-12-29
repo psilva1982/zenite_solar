@@ -1,5 +1,11 @@
 import { readApiUrl } from "./api-url";
 
+let explain: jest.SpyInstance;
+beforeEach(() => {
+  explain = jest.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => explain.mockRestore());
+
 test.each([
   ["http://192.168.0.10:8080", "http://192.168.0.10:8080"],
   ["http://192.168.0.10:8080/", "http://192.168.0.10:8080"],
@@ -10,9 +16,11 @@ test.each([
 
 test("production accepts only HTTPS", () => {
   expect(readApiUrl("https://zenite.example.com", { requireHttps: true })).toBe("https://zenite.example.com");
-  expect(() => readApiUrl("http://zenite.example.com", { requireHttps: true })).toThrow("HTTPS");
+  expect(readApiUrl("http://zenite.example.com", { requireHttps: true })).toBeNull();
+  expect(explain).toHaveBeenCalledWith(expect.stringContaining("HTTPS"));
 });
 
-test.each([undefined, "", "abc", "192.168.0.10:8080", "ftp://example.com", "https://"])("refuses %p", (value) => {
-  expect(() => readApiUrl(value, { requireHttps: false })).toThrow("EXPO_PUBLIC_API_URL");
+test.each([undefined, "", "abc", "192.168.0.10:8080", "ftp://example.com", "https://"])("refuses %p, and explains it to who built the app", (value) => {
+  expect(readApiUrl(value, { requireHttps: false })).toBeNull();
+  expect(explain).toHaveBeenCalledWith(expect.stringContaining("EXPO_PUBLIC_API_URL"));
 });

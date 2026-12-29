@@ -3,6 +3,7 @@ export { AlertStateCard } from "./blocks/alert-state-card";
 export { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavItem } from "./blocks/bottom-nav";
 export { Card } from "./blocks/card";
 export { CardSkeleton } from "./blocks/card-skeleton";
+export { CenteredMessage } from "./blocks/centered-message";
 export { DataTable } from "./blocks/data-table";
 export { DetailList } from "./blocks/detail-list";
 export { ErrorPanel } from "./blocks/error-panel";

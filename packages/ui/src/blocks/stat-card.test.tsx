@@ -39,3 +39,15 @@ test("a missing number has no unit, and money has the unit first", async () => {
   expect(screen.getByText("—")).toBeOnTheScreen();
   expect(screen.getByText("R$ 486")).toBeOnTheScreen();
 });
+
+test("the highlight may come in the middle of the note", async () => {
+  await render(<StatCard title="Potência" quantity={quantity} note={{ lead: "Pico de hoje", strong: "4,10 kW", text: "às 12:05" }} tone="dark" />);
+
+  expect(screen.getByText("Pico de hoje 4,10 kW às 12:05")).toBeOnTheScreen();
+});
+
+test("a note may be only a highlight", async () => {
+  await render(<StatCard title="Potência" quantity={quantity} note={{ lead: "Última leitura", strong: "12:00", text: "" }} />);
+
+  expect(screen.getByText("Última leitura 12:00")).toBeOnTheScreen();
+});

@@ -27,8 +27,9 @@ export function StatCard({ title, panelTitle = title, quantity, note, tone = "li
       <QuantityText quantity={quantity} size={isPanel ? "panel" : "stat"} tone={tone} />
       {note && (
         <Text className={`font-normal ${isPanel ? "text-[13px]" : "text-[12px]"} ${muted}`}>
+          {note.lead ? `${note.lead} ` : null}
           {note.strong && <Text className={`font-semibold ${isDark ? "text-accent-on-dark" : "text-ink"}`}>{note.strong}</Text>}
-          {note.strong ? ` ${text}` : text}
+          {note.strong && text ? ` ${text}` : text}
         </Text>
       )}
     </View>

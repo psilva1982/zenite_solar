@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { Circle, Path, Svg } from "react-native-svg";
+import { Circle, Path, Rect, Svg } from "react-native-svg";
 
 import { colors } from "../theme/tokens";
 
@@ -7,6 +7,14 @@ import type { ColorName } from "./types";
 
 const shapes = {
   home: <Path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" />,
+  overview: (
+    <>
+      <Rect x={3} y={3} width={7} height={7} rx={2} />
+      <Rect x={14} y={3} width={7} height={7} rx={2} />
+      <Rect x={3} y={14} width={7} height={7} rx={2} />
+      <Rect x={14} y={14} width={7} height={7} rx={2} />
+    </>
+  ),
   history: <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   inverter: <Path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
   settings: (

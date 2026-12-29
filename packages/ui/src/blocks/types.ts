@@ -8,6 +8,8 @@ export interface Quantity {
 }
 
 export interface Note {
+  /** Goes before the highlight. */
+  lead?: string;
   strong: string | null;
   text: string;
   /** Longer text, for the panel. */
