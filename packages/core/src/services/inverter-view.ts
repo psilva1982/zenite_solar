@@ -27,6 +27,11 @@ export interface MeasurementView {
   note: string | null;
 }
 
+export interface StringView extends MeasurementView {
+  /** Part of the power of all strings, from 0 to 1. Null when there is no power. */
+  share: number | null;
+}
+
 export interface FactView {
   label: string;
   value: string;
@@ -34,7 +39,7 @@ export interface FactView {
 
 export interface InverterView {
   subtitle: string;
-  strings: MeasurementView[];
+  strings: StringView[];
   output: MeasurementView;
   temperature: MeasurementView;
   equipment: FactView[];
@@ -63,6 +68,8 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
   const age = measuredAt && formatAge(measuredAt, now);
   const note = situation.outdated ? readingNote(measuredAt, now) : staleNote(freshness, now);
 
+  const stringsPower = strings.reduce((total, { powerKw }) => total + (powerKw ?? 0), 0);
+
   const shared: FactView[] = [
     { label: "Capacidade", value: joinQuantity(formatCapacity(overview.plant.capacityKwp)) },
     { label: "Total gerado", value: joinQuantity(formatEnergy(overview.total.energyKwh)) },
@@ -76,6 +83,7 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
       detail: describeTension(item),
       aside: null,
       note,
+      share: item.powerKw === null || stringsPower === 0 ? null : item.powerKw / stringsPower,
     })),
     output: {
       title: "Saída para a rede (CA)",

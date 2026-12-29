@@ -24,6 +24,13 @@ test("measurements", () => {
   expect(temperature).toMatchObject({ title: "Temperatura", quantity: { value: "46", unit: "°C" }, detail: "Lida há 3 min" });
 });
 
+test("each string has its share of the power", () => {
+  expect(view().strings.map(({ share }) => share?.toFixed(2))).toEqual(["0.51", "0.49"]);
+
+  const dark = buildInverter().strings.map((item) => ({ ...item, powerKw: 0 }));
+  expect(view(buildInverter({ strings: dark })).strings.map(({ share }) => share)).toEqual([null, null]);
+});
+
 test("equipment and plant", () => {
   const { equipment, plant } = view();
 
