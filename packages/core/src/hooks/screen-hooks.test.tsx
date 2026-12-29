@@ -5,6 +5,7 @@ import type { PeriodSelection } from "../services/period-selection";
 import { SessionProvider } from "../session/session-provider";
 import { buildAlerts, buildFreshness, buildInverter, installFakeApi, NOW, type FakeApi } from "../testing";
 
+import { useAccount } from "./use-account";
 import { useAlertsView } from "./use-alerts-view";
 import { useHistory } from "./use-history";
 import { usePlantSituation } from "./use-plant-situation";
@@ -142,5 +143,28 @@ describe("alerts", () => {
     await pass(0);
 
     expect(result.current).toMatchObject({ view: null, isLoading: false, error: null });
+  });
+});
+
+describe("account", () => {
+  test("knows whether the server answers", async () => {
+    const { result } = render(() => useAccount());
+    expect(result.current.server).toBe("—");
+    await pass(0);
+    expect(result.current).toMatchObject({ email: "me@example.com", server: "Conectado" });
+  });
+
+  test("a server that answers with an error is still there", async () => {
+    api.set("getCurrentSession", { status: 500, problem: "internal_error" });
+    const { result } = render(() => useAccount());
+    await pass(0);
+    expect(result.current).toMatchObject({ email: "—", server: "Conectado" });
+  });
+
+  test("a server that went away", async () => {
+    api.set("getCurrentSession", "offline");
+    const { result } = render(() => useAccount());
+    await pass(3000);
+    expect(result.current.server).toBe("Fora do ar");
   });
 });

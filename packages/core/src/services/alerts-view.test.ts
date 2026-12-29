@@ -25,12 +25,12 @@ test.each([
 });
 
 test("no active alert", () => {
-  const { state, activeSummary, month, unavailableText } = view();
+  const { state, activeSummary, month, listNote } = view();
 
   expect(state).toEqual({ title: "Nenhum alerta ativo", detail: "Inversor e coletor online", tone: "ok" });
   expect(activeSummary).toBe("Nenhum ativo");
   expect(month).toBe("Dezembro");
-  expect(unavailableText).toBeNull();
+  expect(listNote).toBeNull();
 });
 
 test("the alerts of the month", () => {
@@ -67,7 +67,7 @@ test("a list that Solarman blocks is not an empty list", () => {
 
   expect(blocked.activeSummary).toBe("Indisponível");
   expect(blocked.state).toEqual({ title: "Inversor e coletor online", detail: null, tone: "ok" });
-  expect(blocked.unavailableText).toBe(
+  expect(blocked.listNote).toBe(
     "Histórico de alertas indisponível. A Solarman ainda não liberou a lista para este aplicativo.",
   );
 });
@@ -79,9 +79,13 @@ test("an alarm shows up even with the list blocked", () => {
   expect(state).toEqual({ title: "Inversor em alarme", detail: null, tone: "danger" });
 });
 
+test("a month without alerts says so", () => {
+  expect(view(buildAlerts({ items: [] })).listNote).toBe("Nenhum alerta em dezembro.");
+});
+
 test("a failure to read is never the absence of alerts", () => {
   expect(view(null).activeSummary).toBe("Indisponível");
-  expect(view(null).unavailableText).toBeNull();
+  expect(view(null).listNote).toBeNull();
   expect(view(buildAlerts(), null).state).toMatchObject({ detail: "Estado do inversor desconhecido", tone: "warning" });
 });
 

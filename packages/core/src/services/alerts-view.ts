@@ -24,8 +24,8 @@ export interface AlertsView {
   /** For the card of the home screen. */
   activeSummary: string;
   month: string;
-  /** Why there is no list. Null when there is one, even an empty one, or when reading it failed. */
-  unavailableText: string | null;
+  /** Takes the place of the list, when Solarman blocks it or when it is empty. Null when reading it failed. */
+  listNote: string | null;
   staleNote: string | null;
   items: AlertItemView[];
 }
@@ -56,10 +56,15 @@ export function buildAlertsView({ alerts, inverter, situation, now }: AlertsInpu
     state: describeState(condition, activeCount),
     activeSummary: condition.tone === "danger" ? condition.text : summarizeActive(activeCount),
     month: alerts ? capitalize(monthName(alerts.month)) : "",
-    unavailableText: alerts?.available === false ? UNAVAILABLE : null,
+    listNote: describeList(alerts, isListKnown),
     staleNote: alerts && staleNote(alerts.freshness, now),
     items: isListKnown ? alerts.items.map((alert, index) => describeAlert(alert, index, now)) : [],
   };
+}
+
+function describeList(alerts: Alerts | null, isListKnown: boolean): string | null {
+  if (alerts?.available === false) return UNAVAILABLE;
+  return isListKnown && alerts?.items.length === 0 ? `Nenhum alerta em ${monthName(alerts.month)}.` : null;
 }
 
 /** State of the equipment. The first case that applies wins. */

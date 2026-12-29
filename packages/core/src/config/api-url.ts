@@ -1,3 +1,5 @@
+export const INVALID_API_URL_TEXT = "Endereço do servidor inválido neste aplicativo.";
+
 /**
  * Reads the address of the server from the environment. A wrong address stops the app when it starts, instead of
  * looking like a server that is down.

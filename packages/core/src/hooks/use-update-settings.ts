@@ -9,13 +9,22 @@ import {
 } from "@zenite/api-client";
 
 import type { AppError } from "../errors/app-error";
-import { saveSettings } from "../repositories/settings-repository";
+import { fetchSettings, saveSettings } from "../repositories/settings-repository";
 
+/**
+ * Saves only what changed. The API wants every setting, so the rest comes from the ones already saved. One change waits
+ * for the other, so that two of them at once do not undo each other.
+ */
 export function useUpdateSettings() {
   const queryClient = useQueryClient();
 
-  return useMutation<Settings, AppError, UpdateSettings>({
-    mutationFn: saveSettings,
+  return useMutation<Settings, AppError, Partial<UpdateSettings>>({
+    scope: { id: "settings" },
+    mutationFn: async (changes) => {
+      const saved = queryClient.getQueryData<Settings>(getGetSettingsQueryKey()) ?? (await fetchSettings());
+      const { tariffPerKwh, refreshIntervalMinutes } = saved;
+      return saveSettings({ tariffPerKwh, refreshIntervalMinutes, ...changes });
+    },
     onSuccess: (settings) => {
       queryClient.setQueryData(getGetSettingsQueryKey(), settings);
       // Both have savings, which depend on the tariff.

@@ -32,8 +32,13 @@ test("each string has its share of the power", () => {
 });
 
 test("equipment and plant", () => {
-  const { equipment, plant } = view();
+  const { equipment, plant, highlights } = view();
 
+  expect(highlights).toEqual([
+    { label: "Temperatura", value: "46 °C" },
+    { label: "Coletor Wi-Fi", value: "Online · há 3 min" },
+    { label: "Capacidade instalada", value: "5,5 kWp" },
+  ]);
   expect(equipment).toEqual([
     { label: "Inversor", value: "Bedin Solar on-grid" },
     { label: "Estado", value: "Online" },

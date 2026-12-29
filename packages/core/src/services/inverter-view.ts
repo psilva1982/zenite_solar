@@ -44,6 +44,8 @@ export interface InverterView {
   temperature: MeasurementView;
   equipment: FactView[];
   plant: FactView[];
+  /** Short list for the mobile app. */
+  highlights: FactView[];
 }
 
 interface InverterInput {
@@ -70,8 +72,13 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
 
   const stringsPower = strings.reduce((total, { powerKw }) => total + (powerKw ?? 0), 0);
 
+  const capacity = joinQuantity(formatCapacity(overview.plant.capacityKwp));
+  const collector: FactView = {
+    label: "Coletor Wi-Fi",
+    value: [describeCollector(inverter, situation), age].filter(Boolean).join(" · "),
+  };
   const shared: FactView[] = [
-    { label: "Capacidade", value: joinQuantity(formatCapacity(overview.plant.capacityKwp)) },
+    { label: "Capacidade", value: capacity },
     { label: "Total gerado", value: joinQuantity(formatEnergy(overview.total.energyKwh)) },
   ];
 
@@ -103,7 +110,7 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
       { label: "Inversor", value: name },
       { label: "Estado", value: STATES[inverterState] },
       { label: "Número de série", value: serialNumber ?? NO_VALUE },
-      { label: "Coletor Wi-Fi", value: [describeCollector(inverter, situation), age].filter(Boolean).join(" · ") },
+      collector,
       ...shared,
     ],
     plant: [
@@ -111,6 +118,11 @@ export function buildInverterView({ inverter, overview, situation, now }: Invert
       { label: "Entradas", value: describeInputs(inverter) },
       { label: "Coletor", value: "Wi-Fi Solarman" },
       ...shared,
+    ],
+    highlights: [
+      { label: "Temperatura", value: joinQuantity(formatTemperature(temperatureC)) },
+      collector,
+      { label: "Capacidade instalada", value: capacity },
     ],
   };
 }
