@@ -35,3 +35,25 @@ func TestMetrics(t *testing.T) {
 		TemperatureC: ptr(41.3),
 	}, reading)
 }
+
+// Models name the same measurement differently.
+func TestMetricsOfOtherModels(t *testing.T) {
+	var reading domain.InverterReading
+
+	applyMetrics(&reading, []metric{
+		{Key: "A_Fo1", Value: "60.01", Unit: "Hz"},
+		{Key: "T_AC_RDT1", Value: "65.30", Unit: "℃"},
+	})
+
+	assert.Equal(t, domain.InverterReading{
+		AC: domain.ACReading{FrequencyHz: ptr(60.01)}, TemperatureC: ptr(65.3),
+	}, reading)
+}
+
+func TestMissingTemperatureSensor(t *testing.T) {
+	var reading domain.InverterReading
+
+	applyMetrics(&reading, []metric{{Key: "T_AC_RDT1", Value: "-100.00", Unit: "℃"}})
+
+	assert.Nil(t, reading.TemperatureC)
+}

@@ -21,6 +21,9 @@ func (m metric) powerKW() *float64 {
 	return wattsToKW(value)
 }
 
+// missingSensor is the temperature that the inverter reports for a sensor that it does not have.
+const missingSensor = -100
+
 // applyMetrics is the only place that knows the dataList keys. Unknown keys are ignored.
 func applyMetrics(r *domain.InverterReading, metrics []metric) {
 	first := domain.StringReading{Name: "DC1"}
@@ -45,10 +48,12 @@ func applyMetrics(r *domain.InverterReading, metrics []metric) {
 			r.AC.Current = m.Value.float()
 		case "APo_t1":
 			r.AC.PowerKW = m.powerKW()
-		case "PG_F1":
+		case "A_Fo1", "PG_F1":
 			r.AC.FrequencyHz = m.Value.float()
-		case "AC_RDT_T1":
-			r.TemperatureC = m.Value.float()
+		case "T_AC_RDT1", "AC_RDT_T1":
+			if value := m.Value.float(); value != nil && *value != missingSensor {
+				r.TemperatureC = value
+			}
 		}
 	}
 	for _, input := range []domain.StringReading{first, second} {
