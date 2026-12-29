@@ -22,6 +22,8 @@ export interface StatusView {
   panelTitle: string;
   detail: string | null;
   tone: "ok" | "danger" | "idle";
+  /** The plant generates now, and the numbers are of now. */
+  isLive: boolean;
 }
 
 export interface Situation {
@@ -69,7 +71,7 @@ export function describeSituation({ overview, error, answeredAt, now }: Situatio
   }
   if (isTooOld(answeredAt, now)) {
     const title = "Atualizando";
-    const status = { title, panelTitle: title, detail: readingDetail(measuredAt, now), tone: "idle" } as const;
+    const status = { title, panelTitle: title, detail: readingDetail(measuredAt, now), tone: "idle", isLive: false } as const;
     return { kind: "updating", status, notice: null, outdated: true };
   }
   if (stale) {
@@ -86,6 +88,7 @@ export function describeSituation({ overview, error, answeredAt, now }: Situatio
         panelTitle: "Em repouso",
         detail: measuredAt && `última leitura ${formatMoment(measuredAt, now)}`,
         tone: "idle",
+        isLive: false,
       });
     case "generating":
       return upToDate("generating", {
@@ -93,6 +96,7 @@ export function describeSituation({ overview, error, answeredAt, now }: Situatio
         panelTitle: "Coletor online",
         detail: measuredAt && `atualizado ${formatAge(measuredAt, now)}`,
         tone: "ok",
+        isLive: true,
       });
   }
 }
@@ -123,7 +127,7 @@ function describeSilence(measuredAt: string | null, now: Date): { title: string;
 
 function outdated(kind: SituationKind, view: { title: string; notice: string; detail: string | null }): Situation {
   const { title, notice, detail } = view;
-  return { kind, status: { title, panelTitle: title, detail, tone: "danger" }, notice, outdated: true };
+  return { kind, status: { title, panelTitle: title, detail, tone: "danger", isLive: false }, notice, outdated: true };
 }
 
 function upToDate(kind: SituationKind, status: StatusView): Situation {

@@ -20,7 +20,7 @@ export function InverterScreen() {
   const header = (
     <View className="gap-0.5">
       <Heading size="screen">Inversor</Heading>
-      {view && situation && <StatusLine title={view.subtitle} detail={null} tone={situation.status.tone} />}
+      {view && situation && <StatusLine {...situation.status} title={view.subtitle} detail={null} />}
     </View>
   );
 

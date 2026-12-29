@@ -39,7 +39,7 @@ export function PanelPage({ title, subtitle, actions, isLoading = false, plant, 
           <Text className="min-h-[18px] font-normal text-[14px] text-ink-muted">{subtitle}</Text>
           {/* In a wide window, the side menu says it. */}
           {!isWide && situation && (
-            <StatusLine title={situation.status.panelTitle} detail={situation.status.detail} tone={situation.status.tone} />
+            <StatusLine {...situation.status} title={situation.status.panelTitle} />
           )}
         </View>
         {actions}

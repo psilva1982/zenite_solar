@@ -18,7 +18,7 @@ const stale = (staleReason: StaleReason) => ({ stale: true, staleReason, ...read
 test("server down, with data in memory", () => {
   expect(describe_(withPower(readAt("13:55")), "server_unreachable")).toMatchObject({
     kind: "server_unreachable",
-    status: { title: "Servidor fora do ar", detail: "leitura de 13:55", tone: "danger" },
+    status: { title: "Servidor fora do ar", detail: "leitura de 13:55", tone: "danger", isLive: false },
     notice: "Não consegui falar com o servidor. Estes são os últimos números recebidos.",
     outdated: true,
   });
@@ -27,7 +27,7 @@ test("server down, with data in memory", () => {
 test("server error, with data in memory", () => {
   expect(describe_(withPower(readAt("13:55")), "server_error")).toMatchObject({
     kind: "server_error",
-    status: { title: "Servidor com erro", detail: "leitura de 13:55", tone: "danger" },
+    status: { title: "Servidor com erro", detail: "leitura de 13:55", tone: "danger", isLive: false },
     notice: "O servidor respondeu com erro. Estes são os últimos números recebidos.",
   });
 });
@@ -43,7 +43,7 @@ test.each<[StaleReason, string, string]>([
   ["solarman_unavailable", "Solarman sem resposta", "A Solarman não respondeu. Estes são os últimos números recebidos."],
   ["quota_exhausted", "Limite diário atingido", "O limite diário de chamadas acabou. Os números voltam a mudar mais tarde."],
 ])("stale because of %s", (reason, title, notice) => {
-  const expected = { kind: reason, status: { title, detail: "leitura de 13:41", tone: "danger" }, notice };
+  const expected = { kind: reason, status: { title, detail: "leitura de 13:41", tone: "danger", isLive: false }, notice };
 
   expect(describe_(withPower(stale(reason)))).toMatchObject(expected);
   // The same reason may come as an error, when the API has nothing stored.
@@ -53,7 +53,7 @@ test.each<[StaleReason, string, string]>([
 test("no data", () => {
   expect(describe_(withPower(readAt("12:00"), { status: "no_data" }), null, new Date("2026-12-29T14:10:00-03:00"))).toMatchObject({
     kind: "no_data",
-    status: { title: "Sem dados há 2 h 10 min", detail: null, tone: "danger" },
+    status: { title: "Sem dados há 2 h 10 min", detail: null, tone: "danger", isLive: false },
     notice: "O coletor não envia dados desde 12:00. Confira o Wi-Fi de casa.",
   });
 });
@@ -68,7 +68,7 @@ test("no data and no reading at all", () => {
 test("resting", () => {
   expect(describe_(withPower(readAt("18:42"), { status: "resting" }), null, new Date("2026-12-29T20:00:00-03:00"))).toEqual({
     kind: "resting",
-    status: { title: "Em repouso", panelTitle: "Em repouso", detail: "última leitura 18:42", tone: "idle" },
+    status: { title: "Em repouso", panelTitle: "Em repouso", detail: "última leitura 18:42", tone: "idle", isLive: false },
     notice: null,
     outdated: false,
   });
@@ -77,7 +77,7 @@ test("resting", () => {
 test("generating", () => {
   expect(describe_(buildOverview())).toEqual({
     kind: "generating",
-    status: { title: "Online", panelTitle: "Coletor online", detail: "atualizado há 3 min", tone: "ok" },
+    status: { title: "Online", panelTitle: "Coletor online", detail: "atualizado há 3 min", tone: "ok", isLive: true },
     notice: null,
     outdated: false,
   });
@@ -105,7 +105,7 @@ describe("an answer kept in memory while the new one does not come", () => {
   test("is not of now, even without a failure", () => {
     expect(describe_(withPower(readAt("13:50")), null, nextMorning, yesterday)).toEqual({
       kind: "updating",
-      status: { title: "Atualizando", panelTitle: "Atualizando", detail: "leitura de 29 dez, 13:50", tone: "idle" },
+      status: { title: "Atualizando", panelTitle: "Atualizando", detail: "leitura de 29 dez, 13:50", tone: "idle", isLive: false },
       notice: null,
       outdated: true,
     });
