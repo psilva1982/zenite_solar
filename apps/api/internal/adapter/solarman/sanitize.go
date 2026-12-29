@@ -17,12 +17,18 @@ var (
 		"deviceType", "networkStatus", "regionTimezone", "type", "code", "alertName", "showName",
 		"dateTime", "lastUpdateTime", "token_type", "expires_in",
 	}
-	dataListTextKeys = []string{"key", "name", "unit", "value"}
+	dataListTextKeys = []string{"key", "name", "unit"}
 )
 
-// personalNumber matches coordinates, phones, regions and identifiers. "lat" must start a
-// word, otherwise it would also match cumulativeGeneration.
-var personalNumber = regexp.MustCompile(`^lat|Lat|(?i:lng|longitude|phone|region|uid|userid)|[iI]d$`)
+var (
+	// personalNumber matches coordinates, phones, regions and identifiers. "lat" must start a
+	// word, otherwise it would also match cumulativeGeneration.
+	personalNumber = regexp.MustCompile(`^lat|Lat|(?i:lng|longitude|phone|region|uid|userid|imei|iccid)|[iI]d$|(?i:sn|mac)$`)
+	// measurement is a number too short to be a serial number, an IMEI or an ICCID.
+	measurement = regexp.MustCompile(`^-?\d{1,9}(\.\d+)?$`)
+	// identifierKey matches the dataList keys that never hold a measurement.
+	identifierKey = regexp.MustCompile(`(?i)^sn|sn$|sn\d+$|mac|imei|iccid`)
+)
 
 // Sanitize removes personal data from a Solarman response, so that it can be committed as
 // test data. Any value containing one of the serials is removed, whatever its key.
@@ -81,10 +87,24 @@ func (s sanitizer) object(object map[string]any, inDataList bool) map[string]any
 	for key, value := range object {
 		clean[key] = s.value(key, value, inDataList)
 	}
-	if dataKey, _ := object["key"].(string); inDataList && strings.HasPrefix(dataKey, "SN") {
-		clean["value"] = redacted
+	if _, hasValue := object["value"]; inDataList && hasValue {
+		dataKey, _ := object["key"].(string)
+		clean["value"] = s.measurement(dataKey, object["value"])
 	}
 	return clean
+}
+
+// measurement keeps only plain numbers: a dataList also carries serial numbers, network
+// addresses and SIM card identifiers under keys that depend on the device.
+func (s sanitizer) measurement(dataKey string, value any) any {
+	if value == nil {
+		return nil
+	}
+	text := fmt.Sprint(value)
+	if identifierKey.MatchString(dataKey) || !measurement.MatchString(text) || s.hasSecret(text) {
+		return redacted
+	}
+	return value
 }
 
 func (s sanitizer) hasSecret(text string) bool {

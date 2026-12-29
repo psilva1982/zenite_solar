@@ -58,3 +58,35 @@ func TestSanitizeRejectsInvalidJSON(t *testing.T) {
 
 	require.Error(t, err)
 }
+
+func TestSanitizeKeepsOnlyMeasurementsInDataList(t *testing.T) {
+	cases := []struct{ key, value, want string }{
+		{"DV1", "312.4", "312.4"},
+		{"T", "-3", "-3"},
+		{"Et_ge0", "123456.78", "123456.78"},
+		{"INV_ST1", "Normal", "REDACTED"},
+		{"MAC1", "34:EA:E7:00:11:22", "REDACTED"},
+		{"IP", "192.168.0.10", "REDACTED"},
+		{"P1", "860000000000001", "REDACTED"}, // an IMEI looks like a number
+		{"IMEI", "8600", "REDACTED"},          // short, but the key gives it away
+		{"X", "2306123456", "REDACTED"},       // a serial that is not in the device list
+		{"INV_SN", "12", "REDACTED"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.key, func(t *testing.T) {
+			raw := `{"dataList":[{"key":"` + tc.key + `","value":"` + tc.value + `"}]}`
+
+			got, err := Sanitize([]byte(raw), nil)
+
+			require.NoError(t, err)
+			assert.JSONEq(t, `{"dataList":[{"key":"`+tc.key+`","value":"`+tc.want+`"}]}`, string(got))
+		})
+	}
+}
+
+func TestSanitizeRemovesNumericIdentifiers(t *testing.T) {
+	got, err := Sanitize([]byte(`{"deviceSn":2306123456,"parentSn":7,"imei":860000000000001,"mac":5,"total":3}`), nil)
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"deviceSn":1,"parentSn":1,"imei":1,"mac":1,"total":3}`, string(got))
+}
