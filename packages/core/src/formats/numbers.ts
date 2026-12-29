@@ -37,6 +37,9 @@ export const formatCurrent = (amperes: number | null): Quantity => measure(amper
 export const formatFrequency = (hertz: number | null): Quantity => measure(hertz, "Hz", 1);
 export const formatTemperature = (celsius: number | null): Quantity => measure(celsius, "°C", 0);
 
+/** A bare number, for the tags of the charts. */
+export const formatWhole = (value: number): string => formatNumber(value, 0);
+
 /** One decimal below 100 kWh, none above, and MWh from 10,000 kWh. The rounded number decides, never "100,0". */
 export function formatEnergy(kwh: number | null): Quantity {
   if (kwh !== null && Math.round(kwh) >= 10_000) return measure(kwh / 1000, "MWh", 1);

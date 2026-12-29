@@ -2,6 +2,8 @@ export * from "./errors/app-error";
 export * from "./formats/numbers";
 export * from "./formats/plant-time";
 export * from "./services/curve-view";
+export * from "./services/generation-view";
 export * from "./services/overview-view";
+export * from "./services/period-selection";
 export * from "./services/situation";
 export * from "./texts/texts";
