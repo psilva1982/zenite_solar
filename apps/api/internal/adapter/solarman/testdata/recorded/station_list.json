@@ -1,0 +1,35 @@
+{
+  "code": null,
+  "msg": null,
+  "requestId": "REDACTED",
+  "stationList": [
+    {
+      "batterySoc": null,
+      "contactPhone": "REDACTED",
+      "createdDate": 1673012172,
+      "generationPower": 1952.000000,
+      "gridInterconnectionType": "REDACTED",
+      "id": 1,
+      "installedCapacity": 3.300000,
+      "lastUpdateTime": 1798553847,
+      "locationAddress": "REDACTED",
+      "locationLat": 1,
+      "locationLng": 1,
+      "name": "REDACTED",
+      "networkStatus": "NORMAL",
+      "ownerName": null,
+      "regionLevel1": 1,
+      "regionLevel2": 1,
+      "regionLevel3": 1,
+      "regionLevel4": null,
+      "regionLevel5": null,
+      "regionNationId": 1,
+      "regionTimezone": "America/Sao_Paulo",
+      "startOperatingTime": 1673012172,
+      "stationImage": "REDACTED",
+      "type": "HOUSE_ROOF"
+    }
+  ],
+  "success": true,
+  "total": 1
+}

@@ -169,7 +169,7 @@ A API busca sob demanda; não há tarefa em segundo plano. **[proposta]** Se nin
 
 - Das 19:00 às 05:00, a API consulta a primeira linha a cada 60 minutos: 10 chamadas.
 - As outras linhas só são buscadas se a validade passou **e** existe medição mais nova que a última busca. De dia, os alertas dispensam a segunda condição, porque o aviso de coletor offline surge justamente sem medição nova. Assim, abrir o app às 20:00 traz o dia completo, e novas aberturas não gastam nada. Isso soma até 8 chamadas à noite.
-- O estado do coletor vem do `networkStatus` da primeira linha, sem chamada extra. **[verificar]** os valores possíveis.
+- O estado do coletor vem do `networkStatus` da primeira linha, sem chamada extra. `NORMAL` confirmado com dados reais; `ALL_OFFLINE` segue a documentação. **[verificar]**
 - Um dia fica fechado depois de uma busca feita quando a última medição da usina já é posterior ao fim dele. Dia, mês e ano fechados não são buscados de novo. Uma resposta sem o período não apaga o que está salvo; a lacuna só fecha 3 dias depois do período, confirmada por uma segunda busca 6 horas depois.
 - O botão "Atualizar" consulta a API, que segue as mesmas regras.
 
@@ -213,9 +213,10 @@ Armadilhas da documentação:
 - O estado do equipamento muda conforme o endpoint. Em `/station/v1.0/device`: 0 offline, 1 online, 2 alarme. Em `/device/v1.0/currentData`: 1 online, 2 alarme, 3 offline.
 - O tipo do coletor aparece como `COLLECTOR` e como `C0LLECTOR`, com zero. Aceitar os dois.
 - Instantes são segundos Unix com casas decimais, embora documentados como texto.
-- `generationPower` parece estar em W. **[verificar]**
-- Os campos da resposta do token não estão claros na documentação. **[verificar]**
-- As chaves de `dataList` (tensão, corrente, temperatura) dependem do inversor. **[verificar]**
+- `generationPower` está em W. Confirmado: a área da curva de um dia bate com a energia informada para ele.
+- A resposta do token traz `access_token` e `expires_in` em segundos, como texto. Confirmado.
+- As chaves de `dataList` dependem do inversor. Nesta usina, confirmadas: `DV1`/`DC1`/`DP1`, `DV2`/`DC2`/`DP2`, `AV1`/`AC1`/`APo_t1`, `A_Fo1` (frequência) e `T_AC_RDT1` (temperatura). O valor -100 °C indica sensor ausente.
+- Os níveis de alerta e o período máximo da V2 só podem ser confirmados depois que a Solarman a liberar. **[verificar]**
 
 Os itens a verificar pedem as credenciais, que o usuário já tem. Por isso o `probe` é a primeira parte do gateway a ser construída. Esse subcomando faz login, chama cada endpoint uma vez e grava as respostas sem token, e-mail, número de série, endereço nem coordenadas. O usuário roda o `probe` na própria máquina; as respostas viram dados de teste e definem o mapeamento. Chave desconhecida vira `null`, sem erro.
 

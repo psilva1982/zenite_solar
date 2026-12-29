@@ -7,9 +7,6 @@ pnpm install
 cp apps/api/.env.example apps/api/.env   # fill in the required variables
 ```
 
-Before the first login, [record the real responses](../architecture/solarman.md#recording-real-responses) of
-your plant. They confirm the units and fields that the API assumes.
-
 ## Run with Docker
 
 From the root of the repository:

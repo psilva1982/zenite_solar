@@ -24,16 +24,23 @@ Each attempt has a limit of 10 seconds. There is one new attempt, only for netwo
 - The alert list is disabled by default. Solarman must enable it for the App ID (capability S13). Until
   then the API answers `available: false` and tries again every 6 hours.
 
+- The keys of the inverter measurements depend on the model, and unknown keys become `null`. This plant
+  sends the frequency in `A_Fo1` and the temperature in `T_AC_RDT1`; the documentation has `PG_F1`.
+- The inverter reports -100 °C for a temperature sensor that it does not have.
+- Totals do not match exactly. On 2026-12-29 the years added up to 12148.4 kWh and the counter of the
+  inverter showed 12310.6 kWh. The API adds up the years.
+
+## Confirmed with real responses
+
+`recorded_test.go` reads the responses that the plant gave on 2026-12-29. `generationPower` is in W: the
+area under the curve of a day matches the energy that Solarman reports for it. The token fields, the
+history formats and the inverter keys are also confirmed.
+
 ## Unconfirmed
 
-These follow the documentation and still need the real responses of this plant:
-
-- `generationPower` is in W.
-- The fields of the token response.
-- The values of `networkStatus`: `NORMAL` is read as online and `ALL_OFFLINE` as offline.
-- The keys of the inverter measurements, which depend on the model. Unknown keys become `null`.
-- The numbers of the alert levels.
-- Whether the alert list accepts more than 30 days. The API asks for up to 62.
+- The values of `networkStatus` other than `NORMAL`. `ALL_OFFLINE` is read as offline, as documented.
+- The numbers of the alert levels, and whether the alert list accepts more than 30 days (the API asks for
+  up to 62). Both depend on Solarman enabling the list.
 
 ## Recording real responses
 
@@ -47,5 +54,4 @@ go run ./cmd/api probe -out internal/adapter/solarman/testdata/recorded
 
 It asks for the Solarman password without showing it. Review the files before committing them.
 
-Do this before the first login. If `generationPower` turns out to be in another unit, the curves already
-stored stay wrong: after fixing the code, run `TRUNCATE power_curves, power_samples` in the database.
+Do it again after replacing the inverter, because another model may use other keys.

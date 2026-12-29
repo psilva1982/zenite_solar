@@ -25,5 +25,5 @@ Remove an item when it is delivered.
 
 - The first login chooses the plant and its inverter. Changing `SOLARMAN_STATION_ID` or replacing the
   inverter requires a [manual step](api/database.md#changing-the-plant-or-the-inverter).
-- The mapping of Solarman fields follows its documentation and has not been checked against real
-  responses of this plant yet. See [what is unconfirmed](architecture/solarman.md#unconfirmed).
+- The alert fields and the offline state of the collector follow the Solarman documentation and have not
+  been checked against real responses. See [what is unconfirmed](architecture/solarman.md#unconfirmed).
