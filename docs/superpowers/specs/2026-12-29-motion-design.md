@@ -83,15 +83,19 @@ As distâncias e escalas são as do protótipo. Quem implementa pode ajustá-las
 - **Celular:** uma vez por tela a cada abertura do app. Voltar a uma aba já vista só corre a tela, sem refazer cartões e gráficos.
 - **Web:** a cada troca de página, porque a página é montada de novo. Trocar de período ou de data no Histórico não é trocar de página.
 - **Leitura nova:** nunca repete a entrada. Muda o número que mudou, a barra que mudou e o fim da curva.
-- **Um cartão que ainda espera dado** mostra o cartão de espera sem entrada, e entra uma vez só, quando tem o que mostrar.
+- **Cartão que é só espera** (como os do Início do celular antes dos dados): o cartão de espera aparece sem entrada, e o cartão de verdade entra quando os dados chegam.
+- **Cartão com moldura já em uso** (como "Geração", que tem setas ou períodos antes dos dados): a moldura entra com a página, e depois só o conteúdo de dentro muda. O que a pessoa já vê e pode tocar nunca some para entrar de novo.
 
 ### Troca de período [proposta]
 
 Hoje, ao tocar na seta, o gráfico, o total e o resumo somem por pelo menos meio segundo, mesmo quando o período já foi lido. A espera existe para não gastar chamadas da Solarman, então continua valendo só para o que precisa ser buscado:
 
 - **Período já em memória:** aparece na hora, e as barras vão direto de uma altura para a outra. A busca, se for preciso atualizar, continua saindo meio segundo depois da última seta.
-- **Período a buscar:** o título muda na hora, as barras descem até a linha, a curva some e o total vira linha de espera. Quando os dados chegam, as barras sobem, ou a curva se desenha. O gráfico guarda a altura, e o cartão do resumo fica no lugar sem valores, para a tela não pular.
+- **Período a buscar:** o título muda na hora, as barras descem até a linha, a curva some e o total vira linha de espera. Quando os dados chegam, as barras sobem, ou a curva se desenha.
+- **Tamanho durante a espera:** o gráfico, o cartão do resumo e a tabela da web guardam o tamanho que tinham, sem valores nem rótulos do período anterior. O tamanho muda uma vez só, quando os dados chegam, e só se o período novo tiver outras linhas: um dia, por exemplo, não tem tabela.
 - **Falha ao buscar:** o painel de erro entra no lugar, como hoje.
+
+**Na web, escolher um período não pode parecer troca de página.** Hoje os botões de período, as barras e as linhas da tabela criam uma entrada no histórico do navegador, e isso remonta a página do Histórico; só as setas não remontam. Ficam como estão a entrada por período, documentada em `docs/apps/navigation.md`, e a volta ao topo da página. Mesmo assim, o marcador anda, as barras partem da altura antiga e a entrada da página não se repete, também ao usar o voltar do navegador entre dois períodos. Manter a página montada ou entregar o estado visual antigo à nova fica a cargo de quem implementa.
 
 As barras de um período nunca ficam paradas sob o título de outro, e não respondem ao toque enquanto descem. Vale para o Histórico dos dois apps e para o cartão "Geração" da web.
 
@@ -123,6 +127,7 @@ apps/web                  sentido e ordem da entrada da página, marcador do men
 
 - **[verificar]** Animar a altura de 31 barras sem engasgo no celular do usuário (Galaxy S10e, Android 12). Se não der, mover a barra inteira para cima e para baixo dentro da coluna, sem deformar os cantos.
 - **[verificar]** Classes do NativeWind em componentes animados, nos dois apps. Se falhar, a peça anima uma `View` por fora e a classe fica na de dentro.
+- **[verificar]** Manter o Histórico da web montado ao escolher um período, com uma entrada no navegador para cada um.
 - **[verificar]** Tocar em várias abas seguidas durante a transição não deixa tela em branco.
 - **[verificar]** Os testes atuais com o Reanimated no Jest, no Android e no navegador simulado.
 
@@ -138,10 +143,10 @@ apps/web                  sentido e ordem da entrada da página, marcador do men
 1. Os movimentos da tabela acontecem nos dois apps, com a mesma mola.
 2. Tocar rápido em abas, períodos e setas nunca deixa tela em branco, marcador fora do lugar ou barra na altura errada.
 3. Um período já visto aparece sem espera, e o número de chamadas à API não aumenta.
-4. Durante a espera de um período novo não aparece nenhum valor do anterior, e a tela não pula.
+4. Durante a espera de um período novo não aparece nenhum valor do anterior, e nada na tela muda de tamanho até os dados chegarem.
 5. Com o app aberto por três leituras seguidas, só se move o que mudou.
 6. Com "reduzir movimento" ligado, nada se desloca nem pulsa, e tudo funciona.
-7. Na versão de produção no celular do usuário, no máximo 5 % dos quadros atrasam na troca de aba e de mês.
+7. No celular do usuário, em modo de produção, no máximo 5 % dos quadros atrasam na troca de aba e de mês. A versão "Zênite" recusa endereço sem HTTPS, e o servidor com HTTPS é da próxima etapa. Por isso a medida usa uma versão feita só para medir, que aceita o endereço da rede de casa, tem outro nome e identificador, não entra no Git e é desinstalada no fim. A instalação no celular depende da permissão do usuário na hora. **[proposta]**
 8. Com o painel web parado na Visão geral, o movimento do ponto não mantém o código da página trabalhando.
 9. `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm build` passam.
 10. O usuário confere nos dois apps e aprova a sensação da mola.
