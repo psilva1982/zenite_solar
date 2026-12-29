@@ -10,10 +10,17 @@ Remove an item when it is delivered.
 - The Settings screen of the design says "about 160 calls". It must show `estimatedDailyCalls`
   from the API instead.
 
-## Undecided
+## After the apps: publication
 
-- Hosting, domain and HTTPS. The Docker image runs at home or on a host. See
-  [access from other devices](development/setup.md#access-from-other-devices).
+- A VPS on the internet, with a domain, HTTPS and the web app on the same domain as the API. Development
+  keeps using the API of the computer, through its address in the local network.
+- Backup of the database, a login limit for each client behind the proxy, and the signing and delivery of
+  the Android app.
+
+## Waiting for something else
+
+- Installing and testing on an iPhone needs a paid Apple Developer account.
+- Previous months of alerts, and alert names in Portuguese, need Solarman to enable the alert list.
 
 ## Not planned
 
