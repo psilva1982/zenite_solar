@@ -29,8 +29,8 @@ export const distances = { page: 36, opening: 46, swap: 34, message: 8 } as cons
 
 export const scales = { pressed: 0.9, pressedWide: 0.97, opening: 0.88, pulse: 3 } as const;
 
-/** The most transparent point of what pulses, at the start, and of what breathes, halfway. */
-export const fades = { pulse: 0.5, breathe: 0.5 } as const;
+/** The most transparent point of what is pressed, of what pulses, at the start, and of what breathes, halfway. */
+export const fades = { pressed: 0.8, pulse: 0.5, breathe: 0.5 } as const;
 
 /** The mark of the chosen option goes past its place by no more than this part of its own size. */
 export const MARKER_SWING = 0.2;

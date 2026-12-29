@@ -13,7 +13,7 @@ type ScreenProps = PropsWithChildren<{
   onRefresh?: () => void;
   /** The content goes up to the top edge, under the clock of the device. For a screen that begins with a picture. */
   isFullBleed?: boolean;
-  /** Without it, the screen shows what is behind, as the background that stays still while the tabs change. */
+  /** False in a tab: the background is one for all of them, and stays still while they change. */
   hasBackground?: boolean;
 }>;
 
@@ -39,8 +39,8 @@ export function Screen({
       <ScrollView
         testID="screen"
         keyboardShouldPersistTaps="handled"
-        // Android lights the bar whenever a screen comes back, and it would cross the window with the tabs.
-        showsVerticalScrollIndicator={false}
+        // Android lights the bar whenever a tab comes back, and it would cross the window with the screen.
+        showsVerticalScrollIndicator={hasBackground}
         style={{ marginTop: isFullBleed ? 0 : top }}
         contentContainerStyle={{
           flexGrow: 1,

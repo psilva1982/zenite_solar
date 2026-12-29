@@ -48,6 +48,43 @@ test("a period with the same text does not move, nor gives its side to the next 
   expect(offsetOf("b")).toEqual([0, 34]);
 });
 
+describe("while the text is on its way", () => {
+  const waiting = (turn: Turn) => (
+    <Swap id="" turn={turn} placeholder={<Text>espera</Text>}>
+      <Text>nada</Text>
+    </Swap>
+  );
+
+  test("it still comes from the side of its own arrow", async () => {
+    await render(swap("a", { id: "2026-12", side: "left" }));
+    await screen.rerender(waiting({ id: "2026-11", side: "left" }));
+    expect(screen.queryByText("nada")).toBeNull();
+
+    await screen.rerender(swap("b", { id: "2026-11", side: "left" }));
+    expect(offsetOf("b")).toEqual([-34, 0]);
+  });
+
+  test("going back before it arrives brings the text before from the side of the last arrow", async () => {
+    await render(swap("a", { id: "2026-09", side: "left" }));
+    await screen.rerender(swap("b", { id: "2026-10", side: "right" }));
+    await settle();
+
+    await screen.rerender(waiting({ id: "2026-11", side: "right" }));
+    await screen.rerender(swap("b", { id: "2026-10", side: "left" }));
+    expect(offsetOf("b")).toEqual([-34, 0]);
+
+    await settle();
+    await screen.rerender(swap("c", { id: "2026-10", side: "left" }));
+    expect(offsetOf("c")).toEqual([0, 34]);
+  });
+
+  test("the first one of all comes from below", async () => {
+    await render(waiting({ id: "2026-12", side: "right" }));
+    await screen.rerender(swap("a", { id: "2026-12", side: "right" }));
+    expect(offsetOf("a")).toEqual([0, 34]);
+  });
+});
+
 test("the title of the period slides, and its region for the screen reader stays", async () => {
   const navigator = (title: string, range: string | null, turn: Turn) => (
     <PeriodNavigator

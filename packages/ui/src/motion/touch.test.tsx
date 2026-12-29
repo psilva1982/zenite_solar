@@ -16,12 +16,13 @@ afterEach(() => {
 
 const button = () => screen.getByRole("button", { name: "Abrir" });
 const scale = () => (styleOf(screen.getByTestId("touch-face")).transform as { scale: number }[])[0]?.scale;
+const opacity = () => styleOf(screen.getByTestId("touch-face")).opacity;
 
-/** Holds the button for a second, and says the size of the face by then. */
-async function holdScale(props = {}): Promise<number | undefined> {
-  let held: number | undefined;
+/** Holds the button for a second, and says how the face is by then. */
+async function hold<T>(read: () => T, props = {}): Promise<T | undefined> {
+  let held: T | undefined;
   await render(
-    <Touch role="button" aria-label="Abrir" delayLongPress={900} onLongPress={() => (held = scale())} {...props}>
+    <Touch role="button" aria-label="Abrir" delayLongPress={900} onLongPress={() => (held = read())} {...props}>
       <Text>Abrir</Text>
     </Touch>,
   );
@@ -32,7 +33,7 @@ async function holdScale(props = {}): Promise<number | undefined> {
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 
 test("the face shrinks while pressed and comes back, and the area of the press stays", async () => {
-  expect(await holdScale()).toBeCloseTo(0.9, 3);
+  expect(await hold(scale)).toBeCloseTo(0.9, 3);
   expect(styleOf(button())).not.toHaveProperty("transform");
 
   await settle();
@@ -40,12 +41,20 @@ test("the face shrinks while pressed and comes back, and the area of the press s
 });
 
 test("something wide shrinks less", async () => {
-  expect(await holdScale({ isWide: true })).toBeCloseTo(0.97, 3);
+  expect(await hold(scale, { isWide: true })).toBeCloseTo(0.97, 3);
 });
 
 test("with reduced motion the face keeps its size", async () => {
   jest.mocked(useIsStill).mockReturnValue(true);
-  expect(await holdScale()).toBe(1);
+  expect(await hold(scale)).toBe(1);
+});
+
+test.each([false, true])("the face fades while pressed, with reduced motion too (%p)", async (isStill) => {
+  jest.mocked(useIsStill).mockReturnValue(isStill);
+  expect(await hold(opacity)).toBeCloseTo(0.8, 3);
+
+  await settle();
+  expect(opacity()).toBe(1);
 });
 
 test("a press and its own handlers still work", async () => {

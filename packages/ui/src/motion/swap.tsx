@@ -18,23 +18,38 @@ type SwapProps = PropsWithChildren<{
   placeholder?: ReactNode;
 }>;
 
-const FROM_BELOW = { y: distances.swap };
+type Place = { x?: number; y?: number };
+
+interface Shown {
+  id: string;
+  turnId: string | undefined;
+  /** Where the text starts. A choice made while waiting is kept until the text arrives. */
+  from: Place;
+  isMoving: boolean;
+  isWaiting: boolean;
+}
+
+const FROM_BELOW: Place = { y: distances.swap };
+
+function sideOf({ side }: Turn): Place {
+  return { x: side === "left" ? -distances.swap : distances.swap };
+}
 
 /** Text that changes. The new one comes from the side of the period just chosen, or from below when it is a new reading. */
 export function Swap({ id, turn, className, placeholder, children }: SwapProps) {
-  const [shown, setShown] = useState({ id, turnId: turn?.id, from: FROM_BELOW as { x?: number; y?: number }, isMoving: false });
+  const isWaiting = Boolean(placeholder);
+  const [shown, setShown] = useState<Shown>({ id, turnId: turn?.id, from: FROM_BELOW, isMoving: false, isWaiting });
 
-  if (placeholder) return placeholder;
-  if (shown.id !== id || shown.turnId !== turn?.id) {
-    const isTurn = turn !== undefined && shown.turnId !== turn.id;
-    const isSame = shown.id === id;
+  if (shown.id !== id || shown.turnId !== turn?.id || shown.isWaiting !== isWaiting) {
     setShown({
       id,
       turnId: turn?.id,
-      from: isTurn ? { x: turn.side === "left" ? -distances.swap : distances.swap } : FROM_BELOW,
-      isMoving: isSame ? shown.isMoving : true,
+      from: turn !== undefined && shown.turnId !== turn.id ? sideOf(turn) : shown.isWaiting ? shown.from : FROM_BELOW,
+      isMoving: shown.isMoving || shown.isWaiting || shown.id !== id,
+      isWaiting,
     });
   }
+  if (isWaiting) return placeholder;
 
   return (
     <Appear key={shown.id} from={shown.from} isMoving={shown.isMoving} className={className}>

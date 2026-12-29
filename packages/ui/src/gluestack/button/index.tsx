@@ -18,7 +18,7 @@ const UIButton = createButton({
 
 /** What answers to the press, and does not shrink. */
 const areaStyle = tva({
-  base: "rounded-full data-[active=true]:opacity-80 data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline data-[focus-visible=true]:web:outline-2 data-[focus-visible=true]:web:outline-offset-2 data-[focus-visible=true]:web:outline-accent",
+  base: "rounded-full data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline data-[focus-visible=true]:web:outline-2 data-[focus-visible=true]:web:outline-offset-2 data-[focus-visible=true]:web:outline-accent",
   variants: {
     align: { stretch: "", start: "self-start", center: "self-center" },
     size: { md: "", lg: "", icon: "h-11 w-11" },

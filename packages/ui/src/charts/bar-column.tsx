@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { Extent } from "../motion/extent";
-import { HOVER_FADE } from "../motion/hover-fade";
+import { HOVER_DIM } from "../motion/hover-fade";
 import { Touch } from "../motion/touch";
 import { FOCUS_RING } from "../theme/focus-ring";
 
@@ -39,8 +39,8 @@ export function BarColumn({ ratio, radius, tone, tag, description, growsAfter, i
       origin="bottom"
       disabled={press === null}
       onPress={press ?? undefined}
-      className={`h-full flex-1 ${FOCUS_RING}`}
-      faceClassName={`flex-1 items-center ${HOVER_FADE} ${press ? "web:hover:opacity-80" : ""}`}
+      className={`h-full flex-1 ${FOCUS_RING} ${press ? HOVER_DIM : ""}`}
+      faceClassName="flex-1 items-center"
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
         <Extent

@@ -1,7 +1,7 @@
 # Motion
 
 Everything that moves in the two apps is made of the pieces of `packages/ui/src/motion`, with one spring. They use
-Reanimated, and ESLint refuses to import it anywhere else. See
+Reanimated, and ESLint refuses to import it anywhere else, except in the helpers of the tests. See
 [ADR 0007](../architecture/decisions/0007-own-motion-pieces-with-reanimated.md).
 
 ## Values
@@ -24,7 +24,7 @@ They are all in `motion-values.ts`. A screen, a block or a chart never writes a 
 
 | Piece | What it does |
 |---|---|
-| `Touch` | Shrinks while pressed. The area that answers keeps its size |
+| `Touch` | Shrinks and fades while pressed. The area that answers keeps its size |
 | `useMarker`, `Marker`, `MarkedText`, `MarkedSwap` | Mark that goes to the chosen option, with the colors of the label following it |
 | `Swap` | Text that changes: from the side of the chosen period, or from below in a new reading |
 | `Appear` | Comes into place once, when it shows up |

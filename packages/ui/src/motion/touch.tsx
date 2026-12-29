@@ -1,9 +1,9 @@
 import { forwardRef, type ComponentRef, type ReactNode } from "react";
 import { Pressable, type GestureResponderEvent, type PressableProps } from "react-native";
-import { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 
 import { AnimatedView } from "./animated";
-import { scales, springs } from "./motion-values";
+import { durations, fades, scales, springs } from "./motion-values";
 import { useIsStill } from "./use-is-still";
 
 export interface TouchProps extends Omit<PressableProps, "children" | "style"> {
@@ -28,10 +28,13 @@ export const Touch = forwardRef<ComponentRef<typeof Pressable>, TouchProps>(func
 ) {
   const isStill = useIsStill();
   const scale = useSharedValue(1);
-  const faceStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const opacity = useSharedValue(1);
+  const faceStyle = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ scale: scale.get() }] }));
 
-  const goTo = (value: number) => {
-    if (!isStill) scale.set(withSpring(value, springs.touch));
+  // The face also fades, which is the whole answer when nothing may change size.
+  const goTo = (size: number, fade: number) => {
+    opacity.set(withTiming(fade, { duration: durations.fade }));
+    if (!isStill) scale.set(withSpring(size, springs.touch));
   };
 
   return (
@@ -39,11 +42,11 @@ export const Touch = forwardRef<ComponentRef<typeof Pressable>, TouchProps>(func
       ref={ref}
       {...props}
       onPressIn={(event: GestureResponderEvent) => {
-        goTo(isWide ? scales.pressedWide : scales.pressed);
+        goTo(isWide ? scales.pressedWide : scales.pressed, fades.pressed);
         onPressIn?.(event);
       }}
       onPressOut={(event: GestureResponderEvent) => {
-        goTo(1);
+        goTo(1, 1);
         onPressOut?.(event);
       }}
       className={className}
