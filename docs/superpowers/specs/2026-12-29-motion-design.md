@@ -1,8 +1,8 @@
 # Movimento nos aplicativos web e celular
 
-Data: 2026-12-29 · Situação: aguardando aprovação do usuário
+Data: 2026-12-29 · Situação: aprovado pelo usuário em 2026-12-29
 
-Legenda: **[usuário]** decisão do usuário · **[proposta]** decisão minha, a confirmar na aprovação · **[verificar]** suposição a provar na implementação.
+Legenda: **[usuário]** decisão do usuário · **[proposta]** decisão minha, aceita na aprovação · **[verificar]** suposição a provar na implementação.
 
 ## Intenção
 
