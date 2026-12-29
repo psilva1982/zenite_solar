@@ -1,0 +1,108 @@
+import type { Inverter, Overview } from "@zenite/api-client";
+
+import { AppError } from "../errors/app-error";
+import { joinQuantity } from "../formats/numbers";
+import { buildFreshness, buildInverter, buildOverview, NOW } from "../testing/fixtures";
+
+import { buildInverterView } from "./inverter-view";
+import { describeSituation } from "./situation";
+
+const view = (inverter: Inverter = buildInverter(), overview: Overview = buildOverview()) =>
+  buildInverterView({ inverter, overview, situation: describeSituation({ overview, error: null, now: NOW }), now: NOW });
+
+const value = (rows: { label: string; value: string }[], label: string) => rows.find((row) => row.label === label)?.value;
+
+test("measurements", () => {
+  const { subtitle, strings, output, temperature } = view();
+
+  expect(subtitle).toBe("Bedin Solar on-grid · gerando normalmente");
+  expect(strings.map(({ title, quantity, detail }) => [title, joinQuantity(quantity), detail])).toEqual([
+    ["String DC1", "1,78 kW", "312 V · 5,7 A"],
+    ["String DC2", "1,74 kW", "310 V · 5,6 A"],
+  ]);
+  expect(output).toMatchObject({ title: "Saída para a rede (CA)", detail: "221 V · 15,5 A", aside: "60,0 Hz", note: null });
+  expect(temperature).toMatchObject({ title: "Temperatura", quantity: { value: "46", unit: "°C" }, detail: "Lida há 3 min" });
+});
+
+test("equipment and plant", () => {
+  const { equipment, plant } = view();
+
+  expect(equipment).toEqual([
+    { label: "Inversor", value: "Bedin Solar on-grid" },
+    { label: "Estado", value: "Online" },
+    { label: "Número de série", value: "0000000000" },
+    { label: "Coletor Wi-Fi", value: "Online · há 3 min" },
+    { label: "Capacidade", value: "5,5 kWp" },
+    { label: "Total gerado", value: "14,3 MWh" },
+  ]);
+  expect(plant).toEqual([
+    { label: "Inversor", value: "Bedin Solar on-grid" },
+    { label: "Entradas", value: "2 strings (DC1, DC2)" },
+    { label: "Coletor", value: "Wi-Fi Solarman" },
+    { label: "Capacidade", value: "5,5 kWp" },
+    { label: "Total gerado", value: "14,3 MWh" },
+  ]);
+});
+
+test("what is unknown", () => {
+  const overview = buildOverview({ plant: { name: "Casa", capacityKwp: null, inverterName: null } });
+  const { subtitle, equipment, plant } = view(buildInverter({ serialNumber: null, strings: [] }), overview);
+
+  expect(subtitle).toBe("Inversor · gerando normalmente");
+  expect(value(equipment, "Número de série")).toBe("—");
+  expect(value(equipment, "Capacidade")).toBe("—");
+  expect(value(plant, "Entradas")).toBe("—");
+});
+
+test("a single input", () => {
+  const [first] = buildInverter().strings;
+  expect(value(view(buildInverter({ strings: first ? [first] : [] })).plant, "Entradas")).toBe("1 string (DC1)");
+});
+
+test.each([
+  ["online", "Online"],
+  ["alarm", "Em alarme"],
+  ["offline", "Offline"],
+  ["unknown", "Desconhecido"],
+] as const)("state %s", (inverterState, expected) => {
+  expect(value(view(buildInverter({ inverterState })).equipment, "Estado")).toBe(expected);
+});
+
+test("with a notice, every measurement says when it was read", () => {
+  const freshness = buildFreshness({ measuredAt: "2026-12-29T12:00:00-03:00" });
+  const base = buildOverview({ status: "no_data" });
+  const overview = { ...base, power: { ...base.power, freshness } };
+  const { subtitle, strings, output, temperature } = view(buildInverter({ freshness }), overview);
+
+  expect(subtitle).toBe("Bedin Solar on-grid · sem dados há 1 h 53 min");
+  for (const card of [...strings, output, temperature]) expect(card.note).toBe("Última leitura 12:00");
+  expect(temperature.detail).toBe("");
+});
+
+test("a silent collector is not called online", () => {
+  const freshness = buildFreshness({ measuredAt: "2026-12-29T12:00:00-03:00" });
+  const { equipment } = view(buildInverter({ freshness }), buildOverview({ status: "no_data" }));
+
+  expect(value(equipment, "Coletor Wi-Fi")).toBe("Sem enviar dados · há 1 h 53 min");
+});
+
+test("a reading without tension nor current", () => {
+  const ac = { voltage: null, current: null, powerKw: null, frequencyHz: null };
+
+  expect(view(buildInverter({ ac })).output).toMatchObject({ quantity: { value: "—" }, detail: "—", aside: null });
+});
+
+test("measurements that could not be updated say it", () => {
+  const freshness = buildFreshness({ stale: true, fetchedAt: "2026-12-29T13:41:00-03:00" });
+
+  expect(view(buildInverter({ freshness })).output.note).toBe("Dados de 13:41");
+});
+
+test("a notice about the server keeps the subtitle short", () => {
+  const overview = buildOverview();
+  const situation = describeSituation({ overview, error: new AppError("server_unreachable"), now: NOW });
+
+  expect(buildInverterView({ inverter: buildInverter(), overview, situation, now: NOW }).subtitle).toBe(
+    "Bedin Solar on-grid · servidor fora do ar",
+  );
+});

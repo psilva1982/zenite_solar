@@ -12,17 +12,18 @@ const MINUTE_MS = 60_000;
 const HOUR_MIN = 60;
 const DAY_MIN = 24 * HOUR_MIN;
 
-const formatters = new Map<number, Intl.NumberFormat>();
+const formatters = new Map<string, Intl.NumberFormat>();
 
-function formatNumber(value: number, decimals: number): string {
-  let formatter = formatters.get(decimals);
+function formatNumber(value: number, decimals: number, maxDecimals = decimals): string {
+  const key = `${decimals}-${maxDecimals}`;
+  let formatter = formatters.get(key);
   if (!formatter) {
     formatter = new Intl.NumberFormat("pt-BR", {
       minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      maximumFractionDigits: maxDecimals,
       useGrouping: "always",
     });
-    formatters.set(decimals, formatter);
+    formatters.set(key, formatter);
   }
   return formatter.format(value);
 }
@@ -36,6 +37,10 @@ export const formatVoltage = (volts: number | null): Quantity => measure(volts, 
 export const formatCurrent = (amperes: number | null): Quantity => measure(amperes, "A", 1);
 export const formatFrequency = (hertz: number | null): Quantity => measure(hertz, "Hz", 1);
 export const formatTemperature = (celsius: number | null): Quantity => measure(celsius, "°C", 0);
+export const formatCapacity = (kwp: number | null): Quantity => measure(kwp, "kWp", 1);
+
+/** Cents, and up to four decimals when the tariff has them. */
+export const formatTariff = (brlPerKwh: number): string => formatNumber(brlPerKwh, 2, 4);
 
 /** A bare number, for the tags of the charts. */
 export const formatWhole = (value: number): string => formatNumber(value, 0);

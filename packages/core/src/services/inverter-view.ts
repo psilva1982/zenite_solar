@@ -1,0 +1,128 @@
+import type { DeviceState, Inverter, InverterOutput, Overview } from "@zenite/api-client";
+
+import {
+  formatCapacity,
+  formatCurrent,
+  formatEnergy,
+  formatFrequency,
+  formatPower,
+  formatTemperature,
+  formatVoltage,
+  joinQuantity,
+  type Quantity,
+} from "../formats/numbers";
+import { formatMoment } from "../formats/plant-time";
+import { lowerFirst, NO_VALUE } from "../texts/texts";
+
+import { staleNote } from "./overview-view";
+import { formatAge, type Situation } from "./situation";
+
+export interface MeasurementView {
+  title: string;
+  quantity: Quantity;
+  detail: string;
+  /** Shown apart from the detail, as the frequency. */
+  aside: string | null;
+  /** Says when it was read, when that was not now. */
+  note: string | null;
+}
+
+export interface FactView {
+  label: string;
+  value: string;
+}
+
+export interface InverterView {
+  subtitle: string;
+  strings: MeasurementView[];
+  output: MeasurementView;
+  temperature: MeasurementView;
+  equipment: FactView[];
+  plant: FactView[];
+}
+
+interface InverterInput {
+  inverter: Inverter;
+  overview: Overview;
+  situation: Situation;
+  now: Date;
+}
+
+const STATES: Record<DeviceState, string> = {
+  online: "Online",
+  alarm: "Em alarme",
+  offline: "Offline",
+  unknown: "Desconhecido",
+};
+
+export function buildInverterView({ inverter, overview, situation, now }: InverterInput): InverterView {
+  const { strings, ac, temperatureC, serialNumber, inverterState, freshness } = inverter;
+  const { measuredAt } = freshness;
+  const name = overview.plant.inverterName ?? "Inversor";
+  const activity = situation.kind === "generating" ? "gerando normalmente" : lowerFirst(situation.status.title);
+  const age = measuredAt && formatAge(measuredAt, now);
+  const note = situation.outdated ? readingNote(measuredAt, now) : staleNote(freshness, now);
+
+  const shared: FactView[] = [
+    { label: "Capacidade", value: joinQuantity(formatCapacity(overview.plant.capacityKwp)) },
+    { label: "Total gerado", value: joinQuantity(formatEnergy(overview.total.energyKwh)) },
+  ];
+
+  return {
+    subtitle: `${name} · ${activity}`,
+    strings: strings.map((item) => ({
+      title: `String ${item.name}`,
+      quantity: formatPower(item.powerKw),
+      detail: describeTension(item),
+      aside: null,
+      note,
+    })),
+    output: {
+      title: "Saída para a rede (CA)",
+      quantity: formatPower(ac.powerKw),
+      detail: describeTension(ac),
+      aside: ac.frequencyHz === null ? null : joinQuantity(formatFrequency(ac.frequencyHz)),
+      note,
+    },
+    temperature: {
+      title: "Temperatura",
+      quantity: formatTemperature(temperatureC),
+      detail: note === null && age ? `Lida ${age}` : "",
+      aside: null,
+      note,
+    },
+    equipment: [
+      { label: "Inversor", value: name },
+      { label: "Estado", value: STATES[inverterState] },
+      { label: "Número de série", value: serialNumber ?? NO_VALUE },
+      { label: "Coletor Wi-Fi", value: [describeCollector(inverter, situation), age].filter(Boolean).join(" · ") },
+      ...shared,
+    ],
+    plant: [
+      { label: "Inversor", value: name },
+      { label: "Entradas", value: describeInputs(inverter) },
+      { label: "Coletor", value: "Wi-Fi Solarman" },
+      ...shared,
+    ],
+  };
+}
+
+function readingNote(measuredAt: string | null, now: Date): string {
+  return measuredAt ? `Última leitura ${formatMoment(measuredAt, now)}` : "Sem leitura";
+}
+
+function describeTension({ voltage, current }: Pick<InverterOutput, "voltage" | "current">): string {
+  if (voltage === null && current === null) return NO_VALUE;
+  return `${joinQuantity(formatVoltage(voltage))} · ${joinQuantity(formatCurrent(current))}`;
+}
+
+/** Solarman takes a while to notice that the collector is silent, and goes on calling it online. */
+function describeCollector({ collectorState }: Inverter, { kind }: Situation): string {
+  return kind === "no_data" && collectorState === "online" ? "Sem enviar dados" : STATES[collectorState];
+}
+
+function describeInputs({ strings }: Inverter): string {
+  if (strings.length === 0) return NO_VALUE;
+  const names = strings.map(({ name }) => name).join(", ");
+  return `${strings.length} ${strings.length === 1 ? "string" : "strings"} (${names})`;
+}
