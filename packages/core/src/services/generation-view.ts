@@ -31,7 +31,7 @@ export interface BarView {
   /** From 0 to 1, where 1 is the highest bar. Null without data. */
   ratio: number | null;
   tone: "best" | "current" | "normal";
-  /** Number above the bar. Empty when the bars are too narrow. */
+  /** Number above the bar. Only the highlighted months have one, and no day, because the bars are narrow. */
   tag: string;
   description: string;
   /** What a press opens. Null when there is nothing to open. */
@@ -276,11 +276,13 @@ function buildBarChart({ best }: Generation, period: BarPeriod, date: string, it
 
   const bars = items.map((item): BarView => {
     const { start, energyKwh, target } = item;
+    const tone = item.isCurrent ? "current" : start === best?.start ? "best" : "normal";
+    const hasTag = period === "total" || (period === "year" && tone !== "normal");
     return {
       id: start,
       ratio: energyKwh === null ? null : highest === 0 ? 0 : energyKwh / highest,
-      tone: item.isCurrent ? "current" : start === best?.start ? "best" : "normal",
-      tag: period === "month" || energyKwh === null ? "" : formatWhole(energyKwh),
+      tone,
+      tag: hasTag && energyKwh !== null ? formatWhole(energyKwh) : "",
       description: `${wording.label(start)}: ${describeEnergy(item)}`,
       target: energyKwh === null ? null : target,
     };

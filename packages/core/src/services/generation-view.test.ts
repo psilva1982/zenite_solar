@@ -130,6 +130,7 @@ describe("year", () => {
     expect(bars(year).bars).toHaveLength(12);
     expect(bars(year).bars[0]).toMatchObject({ tone: "best", description: "janeiro: 610 kWh", target: { period: "month", date: "2026-01" } });
     expect(bars(year).bars[11]).toMatchObject({ tone: "current", tag: "512", target: { period: "month", date: "2026-12" } });
+    expect(bars(year).bars.map(({ tag }) => tag).join(",")).toBe("610,,,,,,,,,,,512");
     expect(bars(year).legend).toEqual([{ tone: "best", label: "Melhor mês" }, { tone: "current", label: "Este mês" }]);
     expect(bars(year).ticks.map(({ label }) => label).join(" ")).toBe("jan fev mar abr mai jun jul ago set out nov dez");
     expect(rows(year)).toEqual([
@@ -156,6 +157,7 @@ describe("total", () => {
       counterNote: null,
     });
     expect(bars(total).bars[1]).toMatchObject({ tone: "best", description: "2025: 5.888 kWh", target: { period: "year", date: "2025" } });
+    expect(bars(total).bars.map(({ tag }) => tag)).toEqual(["2.760", "5.888", "5.652"]);
     expect(bars(total).legend).toEqual([{ tone: "best", label: "Melhor ano" }, { tone: "current", label: "Este ano" }]);
     expect(rows(total)).toEqual([
       ["Média por ano", "4.767 kWh"],
