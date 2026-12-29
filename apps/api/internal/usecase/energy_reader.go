@@ -35,6 +35,19 @@ func NewEnergyReader(
 	}
 }
 
+// Day returns the energy of a single day, or nil when it is not known.
+func (e *EnergyReader) Day(ctx context.Context, day domain.Date) (*float64, error) {
+	connection, err := e.connector.Current(ctx)
+	if err != nil || beforeInstallation(connection.Plant, day) {
+		return nil, err
+	}
+	days, err := e.Days(ctx, day)
+	if err != nil {
+		return nil, err
+	}
+	return energyOf(days.Value, day), nil
+}
+
 // Days returns every day of the month, up to today.
 func (e *EnergyReader) Days(ctx context.Context, month domain.Date) (energyReading, error) {
 	connection, err := e.connector.Current(ctx)

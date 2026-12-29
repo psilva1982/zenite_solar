@@ -1,0 +1,133 @@
+package usecase
+
+import (
+	"context"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+
+	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
+)
+
+type Overview struct {
+	Status         domain.PlantStatus
+	Plant          domain.Plant
+	State          domain.Reading[domain.PlantState]
+	Curve          domain.Reading[domain.DayCurve]
+	Today          EnergySummary
+	Month          EnergySummary
+	MonthSavings   *float64
+	TotalEnergyKWh *float64
+	TariffPerKWh   float64
+}
+
+// EnergySummary compares with the same part of the previous day or month.
+type EnergySummary struct {
+	EnergyKWh   *float64
+	ChangeRatio *float64
+	Freshness   domain.Freshness
+}
+
+// GetOverview gathers the data of the home screen.
+type GetOverview struct {
+	connector *Connector
+	plant     *PlantReader
+	curves    *CurveReader
+	energies  *EnergyReader
+	settings  SettingsStore
+	clock     Clock
+}
+
+func NewGetOverview(
+	connector *Connector, plant *PlantReader, curves *CurveReader, energies *EnergyReader,
+	settings SettingsStore, clock Clock,
+) *GetOverview {
+	return &GetOverview{
+		connector: connector, plant: plant, curves: curves, energies: energies, settings: settings, clock: clock,
+	}
+}
+
+func (u *GetOverview) Execute(ctx context.Context) (Overview, error) {
+	connection, err := u.connector.Current(ctx)
+	if err != nil {
+		return Overview{}, err
+	}
+	settings, err := u.settings.Get(ctx)
+	if err != nil {
+		return Overview{}, err
+	}
+	now := u.clock()
+	today := domain.DateOf(now, connection.Plant.Location())
+	firstOfMonth := domain.Date{Year: today.Year, Month: today.Month, Day: 1}
+
+	var state domain.Reading[domain.PlantState]
+	var curve, yesterday domain.Reading[domain.DayCurve]
+	var days, previousDays, years energyReading
+	group, groupCtx := errgroup.WithContext(ctx)
+	group.Go(func() (err error) { state, err = u.plant.State(groupCtx); return err })
+	group.Go(func() (err error) { curve, err = u.curves.Day(groupCtx, today); return err })
+	group.Go(func() (err error) { days, err = u.energies.Days(groupCtx, today); return err })
+	// The rest only feeds comparisons, which may be missing.
+	group.Go(func() (err error) {
+		yesterday, err = u.curves.Day(groupCtx, today.AddDays(-1))
+		return ignoreUnavailable(err)
+	})
+	group.Go(func() (err error) {
+		previousDays, err = u.energies.Days(groupCtx, firstOfMonth.AddDays(-1))
+		return ignoreUnavailable(err)
+	})
+	group.Go(func() (err error) { years, err = u.energies.Years(groupCtx); return ignoreUnavailable(err) })
+	if err := group.Wait(); err != nil {
+		return Overview{}, err
+	}
+
+	month := EnergySummary{EnergyKWh: domain.SumEnergy(days.Value), Freshness: days.Freshness}
+	month.ChangeRatio = domain.ChangeRatio(month.EnergyKWh, domain.SumEnergy(untilDay(previousDays.Value, today.Day)))
+	return Overview{
+		Status: domain.DeriveStatus(now, state.Value),
+		Plant:  state.Value.Plant,
+		State:  state,
+		Curve:  curve,
+		Today: EnergySummary{
+			EnergyKWh:   energyOf(days.Value, today),
+			ChangeRatio: changeSinceYesterday(curve.Value, yesterday.Value),
+			Freshness:   days.Freshness,
+		},
+		Month:          month,
+		MonthSavings:   settings.Savings(month.EnergyKWh),
+		TotalEnergyKWh: domain.SumEnergy(years.Value),
+		TariffPerKWh:   settings.TariffPerKWh,
+	}, nil
+}
+
+// ignoreUnavailable drops the errors that only mean that optional data is missing.
+func ignoreUnavailable(err error) error {
+	if _, ok := staleReason(err); ok {
+		return nil
+	}
+	return err
+}
+
+// changeSinceYesterday compares both curves up to the time of the last sample of today.
+func changeSinceYesterday(today, yesterday domain.DayCurve) *float64 {
+	if len(today.Samples) < 2 {
+		return nil
+	}
+	last := today.Samples[len(today.Samples)-1].At
+	current := today.EnergyUntil(last)
+	previous := yesterday.EnergyUntil(last.Add(-24 * time.Hour))
+	return domain.ChangeRatio(&current, &previous)
+}
+
+func untilDay(days []domain.EnergyPoint, day int) []domain.EnergyPoint {
+	return days[:min(day, len(days))]
+}
+
+func energyOf(points []domain.EnergyPoint, start domain.Date) *float64 {
+	for _, point := range points {
+		if point.Start == start {
+			return point.EnergyKWh
+		}
+	}
+	return nil
+}
