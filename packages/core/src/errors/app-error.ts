@@ -33,3 +33,7 @@ const texts: Record<AppErrorCode, string> = {
 export function errorText(error: AppError): string {
   return texts[error.code];
 }
+
+export function toAppError(reason: unknown): AppError {
+  return reason instanceof AppError ? reason : new AppError("server_error");
+}

@@ -21,7 +21,7 @@ test("the browser gets an image with a description", () => {
 test("the keyboard opens a bar", async () => {
   const onSelect = jest.fn();
   const bar = { id: "a", ratio: 1, tone: "best" as const, tag: "", description: "14 dez: 23,8 kWh", target: "2026-12-14" };
-  render(<BarChart bars={[bar]} ticks={[]} legend={[]} description="Barras" height={150} gap={3} onSelect={onSelect} />);
+  render(<BarChart bars={[bar]} ticks={[]} legend={[]} description="Barras" height={150} gap={3} radius={4} onSelect={onSelect} />);
 
   await userEvent.tab();
   await userEvent.keyboard("{Enter}");

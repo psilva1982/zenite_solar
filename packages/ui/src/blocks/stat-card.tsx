@@ -21,7 +21,7 @@ export function StatCard({ title, panelTitle = title, quantity, note, tone = "li
 
   return (
     <View
-      className={`${isDark ? "bg-ink" : "bg-surface"} ${isPanel ? "gap-2.5 rounded-3xl p-5" : "gap-1.5 rounded-[20px] px-4 py-3.5"}`}
+      className={`${isDark ? "bg-ink" : "bg-surface"} ${isPanel ? "grow gap-2.5 rounded-3xl p-5" : "gap-1.5 rounded-[20px] px-4 py-3.5"}`}
     >
       <Text className={`font-normal ${isPanel ? "text-[14px]" : "text-[13px]"} ${muted}`}>{isPanel ? panelTitle : title}</Text>
       <QuantityText quantity={quantity} size={isPanel ? "panel" : "stat"} tone={tone} />

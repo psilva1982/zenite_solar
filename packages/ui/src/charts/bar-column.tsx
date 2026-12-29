@@ -9,6 +9,7 @@ export const barBackgrounds: Record<BarTone, string> = { best: "bg-ink", current
 interface BarColumnProps {
   /** Height, from 0 to 1. */
   ratio: number;
+  radius: number;
   tone: BarTone;
   tag: string;
   /** Read by a screen reader. */
@@ -20,7 +21,7 @@ interface BarColumnProps {
 const MIN_HEIGHT = 2;
 
 /** The whole column answers to the press, however short the bar is. */
-export function BarColumn({ ratio, tone, tag, description, onPress }: BarColumnProps) {
+export function BarColumn({ ratio, radius, tone, tag, description, onPress }: BarColumnProps) {
   return (
     <Pressable
       role="button"
@@ -29,7 +30,11 @@ export function BarColumn({ ratio, tone, tag, description, onPress }: BarColumnP
       className={`h-full flex-1 items-center active:opacity-70 web:hover:opacity-80 ${FOCUS_RING}`}
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
-        <View testID="bar" className={`rounded-t ${barBackgrounds[tone]}`} style={{ height: `${ratio * 100}%`, minHeight: MIN_HEIGHT }}>
+        <View
+          testID="bar"
+          className={barBackgrounds[tone]}
+          style={{ height: `${ratio * 100}%`, minHeight: MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
+        >
           {tag !== "" && (
             <View className="absolute -top-5 w-20 items-center self-center">
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-semibold text-[12px] text-ink">

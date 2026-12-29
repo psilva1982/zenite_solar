@@ -26,7 +26,7 @@ export function MeasurementCard(props: MeasurementCardProps) {
 
   return (
     <View
-      className={`${isDark ? "bg-ink" : "bg-surface"} ${isPanel ? "gap-2.5 rounded-3xl p-5" : "gap-1.5 rounded-[20px] px-4 py-3.5"}`}
+      className={`${isDark ? "bg-ink" : "bg-surface"} ${isPanel ? "grow gap-2.5 rounded-3xl p-5" : "gap-1.5 rounded-[20px] px-4 py-3.5"}`}
     >
       <Text className={`${isPanel ? "text-[14px]" : "text-[13px]"} ${muted}`}>{title}</Text>
       <View className={isSplit ? "flex-row flex-wrap items-end justify-between gap-x-3" : "gap-1.5"}>

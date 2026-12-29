@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { configureHttpClient, getGetCurrentSessionQueryKey } from "@zenite/api-client";
 
-import { AppError, errorText } from "../errors/app-error";
+import { AppError, errorText, toAppError } from "../errors/app-error";
 import { closeSession, fetchCurrentSession, openSession } from "../repositories/session-repository";
 
 import { createQueryClient } from "./query-client";
@@ -87,7 +87,7 @@ export function createSessionController({ apiUrl, client, tokenStore }: SessionO
       });
       setState({ status: "signed_in" });
     } catch (reason) {
-      const error = reason instanceof AppError ? reason : new AppError("server_error");
+      const error = toAppError(reason);
       setState(error.code === "session_expired" ? { status: "signed_out" } : { status: "failed", error });
     }
   }

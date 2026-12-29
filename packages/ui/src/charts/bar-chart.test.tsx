@@ -21,6 +21,7 @@ const props = {
   description: "Barras de geração mensal em 2026",
   height: 150,
   gap: 3,
+  radius: 4,
 };
 
 test("each bar with data is a button that opens its period", async () => {

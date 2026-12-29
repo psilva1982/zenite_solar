@@ -14,13 +14,15 @@ export interface Bar<T> {
   target: T | null;
 }
 
-interface BarChartProps<T> {
+export interface BarChartProps<T> {
   bars: Bar<T>[];
   ticks: { index: number; label: string }[];
   legend: { tone: BarTone; label: string }[];
   description: string;
   height: number;
   gap: number;
+  /** Of the top corners. */
+  radius: number;
   /** Numbers over the bars, when there is room for them. */
   showTags?: boolean;
   onSelect: (target: T) => void;
@@ -30,7 +32,7 @@ interface BarChartProps<T> {
 const TAG_HEIGHT = 24;
 
 export function BarChart<T>(props: BarChartProps<T>) {
-  const { bars, ticks, legend, description, height, gap, showTags = false, onSelect } = props;
+  const { bars, ticks, legend, description, height, gap, radius, showTags = false, onSelect } = props;
 
   return (
     <View className="gap-2">
@@ -43,6 +45,7 @@ export function BarChart<T>(props: BarChartProps<T>) {
               key={id}
               ratio={ratio}
               tone={tone}
+              radius={radius}
               tag={showTags ? tag : ""}
               description={name}
               onPress={() => onSelect(target)}
@@ -50,7 +53,8 @@ export function BarChart<T>(props: BarChartProps<T>) {
           ),
         )}
       </View>
-      <View aria-hidden className="h-4">
+      {/* Half a gap wider on each side, so that every label has the same room and stays under its bar. */}
+      <View aria-hidden className="h-4" style={{ marginHorizontal: -gap / 2 }}>
         {ticks.map(({ index, label }) => (
           <AxisLabel key={label} label={label} position={(index + 0.5) / bars.length} />
         ))}

@@ -1,6 +1,7 @@
 /** Colors of the design. Classes get them from the Tailwind preset, SVG elements directly. */
 const colors = {
   canvas: "#F1EFEA",
+  paper: "#FBFAF8",
   glow: "#F9CF94",
   "glow-soft": "#F6E3C4",
   surface: "#FFFFFF",

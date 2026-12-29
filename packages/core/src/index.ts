@@ -18,6 +18,8 @@ export * from "./hooks/use-plant-today";
 export * from "./hooks/use-refresh-all";
 export * from "./hooks/use-settings";
 export * from "./hooks/use-settings-form";
+export * from "./hooks/use-sign-in-form";
+export * from "./hooks/use-sign-out";
 export * from "./hooks/use-update-settings";
 export * from "./services/alerts-view";
 export * from "./services/curve-view";
