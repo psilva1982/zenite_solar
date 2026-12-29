@@ -46,7 +46,7 @@ All source code must be written in English.
 
 ## 4. Monorepo Architecture
 
-The project uses Turborepo to organize and manage two Expo applications (web and mobile) and shared packages.
+The project uses Turborepo to organize and manage two Expo applications (web and mobile), a Go API, and shared packages.
 
 ### Applications
 
@@ -54,12 +54,13 @@ The monorepo contains three independent applications:
 
 - **Web:** an Expo application targeting the browser.
 - **Mobile:** an Expo application targeting Android and iOS.
+- **API:** a Go application that uses the chi router. It is the only application that holds the Solarman credentials and calls Solarman.
 
 The web and mobile applications share the same UX, use gluestack for visual components.
 
 Each application must have:
 
-- Its own `package.json`.
+- Its own `package.json`. In the API it only exposes the Go commands as Turborepo tasks; Go dependencies stay in `go.mod`.
 - Platform-specific configurations.
 - An independent entry point.
 - Its own build and execution configurations.
@@ -99,7 +100,7 @@ The final structure should reflect the project's actual needs. Do not create pac
 ### Platform Isolation
 
 - Browser-only code must remain in the web application or in web-specific modules.
-- Server-only code, including the Solarman client, Prisma, and all secrets, must remain in the API and must never be imported by the web or mobile applications.
+- Server-only code, including the Solarman client, database access, and all secrets, must remain in the API and must never be imported by the web or mobile applications.
 - Android-only and iOS-only code must remain in the mobile application or in platform-specific modules.
 - Do not use browser APIs in shared modules without appropriate safeguards.
 - Do not use React Native native APIs in code that runs exclusively in the browser.
@@ -146,7 +147,7 @@ Shared implementations should be the default option when there are no relevant p
 
 ### Conventions
 
-- Use `kebab-case` for file names.
+- Use `kebab-case` for file names. In the API, follow Go conventions instead: `snake_case` file names and short, lowercase package names.
 - Use one role per suffix or directory.
 - Keep one React component per file, except for gluestack components and tests.
 - Organize files by responsibility and functional context.
@@ -167,7 +168,7 @@ Shared implementations should be the default option when there are no relevant p
 
 ### TypeScript
 
-- Use TypeScript throughout the codebase whenever possible.
+- Use TypeScript in the web and mobile applications and in the shared packages.
 - Avoid `any`; prefer explicit and safe types.
 - Use `unknown` when the type of a value is not yet known.
 - Define clear contracts between applications and packages.
@@ -175,12 +176,21 @@ Shared implementations should be the default option when there are no relevant p
 - Prefer type inference when it improves readability without compromising safety.
 - Do not use type assertions to conceal actual incompatibilities.
 
+### Go
+
+- Keep dependencies pointing inward: HTTP handlers and gateways depend on use cases, and use cases depend only on the domain.
+- Define interfaces in the package that consumes them, and keep them small.
+- Pass `context.Context` as the first argument of every operation that performs I/O.
+- Wrap errors with context and map domain errors to HTTP responses in a single place.
+- Do not use global mutable state; inject dependencies in `main`.
+
 ### Quality
 
 Before completing an implementation:
 
 - Run ESLint.
 - Run TypeScript type checking.
+- When the API changes, run `gofmt`, `go vet`, `golangci-lint`, and `go test -race`.
 - Run the relevant tests.
 - Validate the builds of the affected applications.
 - Check for potential regressions on web, Android, and iOS.
@@ -258,12 +268,31 @@ Business rules must not be coupled to React components.
 
 Shared layers should be platform-independent whenever possible.
 
+These layers apply to the web and mobile applications. The API uses its own layers:
+
+- **Handler:** translates HTTP requests and responses. It contains no business rules.
+- **Use case:** one application operation, with its business rules and orchestration.
+- **Domain:** entities, value objects, and domain errors, with no dependency on frameworks.
+- **Repository and gateway:** implement the interfaces that the use cases define, for the database and for Solarman respectively.
+
+### API Contract
+
+- The API exposes an OpenAPI contract, which is the single source of truth between the API and the web and mobile applications.
+- Orval generates the axios client, the Zod schemas, and the TanStack Query hooks from that contract.
+- Never edit generated files by hand. Change their source and generate them again.
+
 ### Solarman Contract
 
-- Solarman does not publish an OpenAPI file. The project maintains its own `openapi.json` in the API, covering only the endpoints it uses.
-- Orval generates the axios client and the Zod schemas from that file.
-- Never edit generated files by hand. Change `openapi.json` and generate them again.
+- Solarman does not publish an OpenAPI file. The API maintains its own Go client, covering only the endpoints it uses.
+- Do not expose Solarman types or field names in the API contract. Map them to domain types in the gateway.
 - Take the contract from the [official documentation](https://doc.solarmanpv.com/en/Documentation%20and%20Quick%20Guide).
+
+### Database
+
+- The API uses PostgreSQL. No other application accesses the database.
+- Change the schema only through sql-migrate migrations. Never edit a migration that has already been applied; add a new one.
+- Write queries in SQL files and generate the Go code with sqlc. sqlc reads the schema from the migrations.
+- Keep the types that sqlc generates inside the repositories. Map them to domain types.
 
 ### Communication Between Applications
 
@@ -282,6 +311,7 @@ Shared layers should be platform-independent whenever possible.
 - Validate required variables when the application starts.
 - Keep the Solarman App ID and App Secret and the database URL only in the API `.env` file.
 - Do not expose private variables in the web or mobile bundle.
+- Keep the session token in `expo-secure-store` on mobile and in an `HttpOnly` cookie set by the API on the web. Never store it in AsyncStorage or `localStorage`.
 - Treat every `EXPO_PUBLIC_` variable as public: Expo inlines its value in the client bundle.
 - Use explicit configurations for development, staging, and production, when applicable.
 
