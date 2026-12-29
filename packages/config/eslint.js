@@ -16,7 +16,7 @@ const createEslintConfig = ({ forbiddenImports = [], ignores = [] } = {}) =>
         "import/order": [
           "error",
           {
-            groups: ["builtin", "external", "internal", ["parent", "sibling", "index"]],
+            groups: ["builtin", "external", "internal", "parent", ["sibling", "index"]],
             pathGroups: [
               { pattern: "@zenite/**", group: "internal", position: "before" },
               { pattern: "@/**", group: "internal" },

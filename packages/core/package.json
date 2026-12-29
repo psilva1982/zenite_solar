@@ -8,7 +8,7 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "test": "TZ=UTC jest && TZ=Asia/Tokyo jest src/formats",
+    "test": "TZ=UTC jest && TZ=Asia/Tokyo jest src/formats src/services",
     "typecheck": "tsc"
   },
   "dependencies": {
