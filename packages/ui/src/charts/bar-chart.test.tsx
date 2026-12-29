@@ -57,3 +57,11 @@ test("labels, legend and numbers over the bars", async () => {
   await screen.rerender(<BarChart {...props} showTags onSelect={jest.fn()} />);
   expect(screen.getByText("610")).toBeOnTheScreen();
 });
+
+test("the room for the numbers is the same over every bar, so that heights can be compared", async () => {
+  await render(<BarChart {...props} showTags onSelect={jest.fn()} />);
+  expect(screen.getByLabelText(props.description)).toHaveStyle({ paddingTop: 24 });
+
+  await screen.rerender(<BarChart {...props} onSelect={jest.fn()} />);
+  expect(screen.getByLabelText(props.description)).toHaveStyle({ paddingTop: 0 });
+});

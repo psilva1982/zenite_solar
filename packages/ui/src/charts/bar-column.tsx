@@ -26,7 +26,7 @@ export function BarColumn({ ratio, tone, tag, description, onPress }: BarColumnP
       role="button"
       aria-label={description}
       onPress={onPress}
-      className={`h-full flex-1 items-center active:opacity-70 web:hover:opacity-80 ${tag ? "pt-6" : ""} ${FOCUS_RING}`}
+      className={`h-full flex-1 items-center active:opacity-70 web:hover:opacity-80 ${FOCUS_RING}`}
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
         <View testID="bar" className={`rounded-t ${barBackgrounds[tone]}`} style={{ height: `${ratio * 100}%`, minHeight: MIN_HEIGHT }}>

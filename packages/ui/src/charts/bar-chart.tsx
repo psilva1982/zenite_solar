@@ -26,12 +26,15 @@ interface BarChartProps<T> {
   onSelect: (target: T) => void;
 }
 
+/** Room for the numbers over the bars. */
+const TAG_HEIGHT = 24;
+
 export function BarChart<T>(props: BarChartProps<T>) {
   const { bars, ticks, legend, description, height, gap, showTags = false, onSelect } = props;
 
   return (
     <View className="gap-2">
-      <View role="group" aria-label={description} className="flex-row border-b border-line" style={{ height, gap }}>
+      <View role="group" aria-label={description} className="flex-row border-b border-line" style={{ height, gap, paddingTop: showTags ? TAG_HEIGHT : 0 }}>
         {bars.map(({ id, ratio, tone, tag, description: name, target }) =>
           ratio === null || target === null ? (
             <View key={id} accessible role="img" aria-label={name} className="flex-1" />
