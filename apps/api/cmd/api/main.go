@@ -20,7 +20,10 @@ func main() {
 	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
 }
 
-func run(_ context.Context, _ []string, _, stderr io.Writer) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "probe" {
+		return runProbe(ctx, args[1:], os.Getenv, readTerminalPassword, stdout, stderr)
+	}
 	_, _ = fmt.Fprint(stderr, usage)
 	return 2
 }
