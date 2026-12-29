@@ -10,6 +10,8 @@ export interface PeriodChartProps<T> {
   chart: ({ kind: "bars" } & Bars<T>) | { kind: "curve"; curve: CurveChartProps["curve"] } | { kind: "empty" };
   height: number;
   size?: CardSize;
+  /** The data of another period is on its way. This one only keeps the room. */
+  isWaiting?: boolean;
   onSelect: (target: T) => void;
 }
 
@@ -21,7 +23,7 @@ const SHAPES: Record<CardSize, Record<"wide" | "narrow", Pick<BarChartProps<unkn
 };
 
 /** Generation of a period: the bars of its parts, or the curve of a day. */
-export function PeriodChart<T>({ chart, height, size = "phone", onSelect }: PeriodChartProps<T>) {
+export function PeriodChart<T>({ chart, height, size = "phone", isWaiting = false, onSelect }: PeriodChartProps<T>) {
   switch (chart.kind) {
     case "bars":
       return (
@@ -30,12 +32,13 @@ export function PeriodChart<T>({ chart, height, size = "phone", onSelect }: Peri
           height={height}
           {...SHAPES[size][chart.bars.length > MAX_WIDE_BARS ? "narrow" : "wide"]}
           showTags={chart.bars.some(({ tag }) => tag !== "")}
+          isWaiting={isWaiting}
           onSelect={onSelect}
         />
       );
     case "curve":
-      return <CurveChart curve={chart.curve} height={height} />;
+      return <CurveChart curve={chart.curve} height={height} isWaiting={isWaiting} />;
     case "empty":
-      return <EmptyChart height={height} />;
+      return <EmptyChart height={height} isWaiting={isWaiting} />;
   }
 }

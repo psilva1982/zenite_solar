@@ -6,6 +6,7 @@ import { CurveChart } from "./curve-chart";
 
 test("the browser gets an image with a description", () => {
   const curve = {
+    day: "2026-12-29",
     segments: [[{ x: 0, y: 0 }, { x: 1, y: 1 }]],
     last: { x: 1, y: 1 },
     ticks: [{ x: 0, label: "06h" }],

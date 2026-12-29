@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Circle, Path, Svg } from "react-native-svg";
+import { Circle, Path } from "react-native-svg";
 
+import { Appear } from "../motion/appear";
+import { durations } from "../motion/motion-values";
+import { Reveal } from "../motion/reveal";
 import { colors } from "../theme/tokens";
 
 import { AxisLabel } from "./axis-label";
+import { BLEED, CurveLayer } from "./curve-layer";
 import { EmptyChart } from "./empty-chart";
 
 interface Point {
@@ -15,6 +19,8 @@ interface Point {
 
 export interface CurveChartProps {
   curve: {
+    /** The curve of another day is drawn again. */
+    day: string;
     /** Parts of the line, apart where there are no readings. */
     segments: Point[][];
     last: Point | null;
@@ -23,21 +29,21 @@ export interface CurveChartProps {
     isEmpty: boolean;
   };
   height?: number;
+  /** The curve of another day is on its way. There is only the grid. */
+  isWaiting?: boolean;
 }
 
 /** Width before the first layout. */
 const INITIAL_WIDTH = 400;
 /** Room for the line and for the last reading, which are thicker than a point. */
 const MARGIN = 10;
-/** Room on the sides for the last reading, outside the area of the chart, so that the line still goes from edge to edge. */
-const BLEED = 8;
 const GRID_LINES = [0, 1 / 3, 2 / 3];
 
-export function CurveChart({ curve, height = 140 }: CurveChartProps) {
+export function CurveChart({ curve, height = 140, isWaiting = false }: CurveChartProps) {
   const [width, setWidth] = useState(INITIAL_WIDTH);
-  const { segments, last, ticks, description, isEmpty } = curve;
+  const { day, segments, last, ticks, description, isEmpty } = curve;
 
-  if (isEmpty) return <EmptyChart height={height} />;
+  if (isEmpty && !isWaiting) return <EmptyChart height={height} />;
 
   const baseline = height - MARGIN;
   const toX = (x: number) => round(x * width);
@@ -55,48 +61,68 @@ export function CurveChart({ curve, height = 140 }: CurveChartProps) {
         accessible
         role="img"
         aria-label={description}
+        aria-hidden={isWaiting}
         style={{ height }}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
       >
-        <Svg
-          width={width + 2 * BLEED}
-          height={height}
-          viewBox={`${-BLEED} 0 ${width + 2 * BLEED} ${height}`}
-          style={{ marginLeft: -BLEED }}
-        >
-          <Path d={GRID_LINES.map((y) => `M0 ${toY(y)}H${width}`).join("")} stroke={colors.line} strokeWidth={1} />
-          {parts.map(({ area }) => (
-            <Path key={area} testID="curve-area" d={area} fill={colors["curve-fill"]} />
-          ))}
-          {parts.map(({ line }) => (
+        <View className="absolute top-0" style={{ left: -BLEED, width: width + 2 * BLEED }}>
+          <CurveLayer width={width} height={height}>
             <Path
-              key={line}
-              testID="curve-line"
-              d={line}
-              fill="none"
-              stroke={colors.accent}
-              strokeWidth={3}
-              strokeLinejoin="round"
-              strokeLinecap="round"
+              testID="curve-grid"
+              d={GRID_LINES.map((y) => `M0 ${toY(y)}H${width}`).join("")}
+              stroke={colors.line}
+              strokeWidth={1}
             />
-          ))}
-          {last && (
-            <>
-              <Path d={`M${toX(last.x)} ${toY(last.y)}V${baseline}`} stroke={colors.ink} strokeWidth={1} strokeDasharray="3 3" />
-              <Circle
-                testID="curve-last"
-                cx={toX(last.x)}
-                cy={toY(last.y)}
-                r={6}
-                fill={colors.ink}
-                stroke={colors.surface}
-                strokeWidth={2}
-              />
-            </>
+          </CurveLayer>
+          {!isWaiting && (
+            <View key={`line ${day}`} className="absolute left-0 top-0">
+              <Reveal width={width + 2 * BLEED}>
+                <CurveLayer width={width} height={height}>
+                  {parts.map(({ area }) => (
+                    <Path key={area} testID="curve-area" d={area} fill={colors["curve-fill"]} />
+                  ))}
+                  {parts.map(({ line }) => (
+                    <Path
+                      key={line}
+                      testID="curve-line"
+                      d={line}
+                      fill="none"
+                      stroke={colors.accent}
+                      strokeWidth={3}
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                  ))}
+                </CurveLayer>
+              </Reveal>
+            </View>
           )}
-        </Svg>
+          {!isWaiting && last && (
+            <Appear
+              key={`end ${day}`}
+              testID="curve-end"
+              from={{ scale: 0 }}
+              delay={durations.curve}
+              className="absolute left-0 top-0"
+              style={{ transformOrigin: `${toX(last.x) + BLEED}px ${toY(last.y)}px` }}
+            >
+              <CurveLayer width={width} height={height}>
+                <Path d={`M${toX(last.x)} ${toY(last.y)}V${baseline}`} stroke={colors.ink} strokeWidth={1} strokeDasharray="3 3" />
+                <Circle
+                  testID="curve-last"
+                  cx={toX(last.x)}
+                  cy={toY(last.y)}
+                  r={6}
+                  fill={colors.ink}
+                  stroke={colors.surface}
+                  strokeWidth={2}
+                />
+              </CurveLayer>
+            </Appear>
+          )}
+        </View>
       </View>
-      <View aria-hidden className="h-4">
+      <View aria-hidden className={`h-4 ${isWaiting ? "opacity-0" : ""}`}>
         {ticks.map(({ x, label }) => (
           <AxisLabel key={label} label={label} position={x} />
         ))}

@@ -18,7 +18,7 @@ export interface AppearProps extends ViewProps {
 }
 
 /** Comes into place once, when it shows up. What changes later in its props does not move it again. */
-export function Appear({ from, spring = "standard", delay = 0, isMoving = true, ...props }: AppearProps) {
+export function Appear({ from, spring = "standard", delay = 0, isMoving = true, style, ...props }: AppearProps) {
   const isStill = useIsStill();
   const [start] = useState({ x: 0, y: 0, scale: 1, ...from, spring: springs[spring], delay, isMoving: isMoving && !isStill });
   const progress = useSharedValue(start.isMoving ? 0 : 1);
@@ -30,7 +30,7 @@ export function Appear({ from, spring = "standard", delay = 0, isMoving = true, 
     opacity.set(withDelay(start.delay, withTiming(1, { duration: durations.fade })));
   }, [start, progress, opacity]);
 
-  const style = useAnimatedStyle(() => {
+  const placeStyle = useAnimatedStyle(() => {
     const done = progress.get();
     return {
       opacity: opacity.get(),
@@ -42,5 +42,5 @@ export function Appear({ from, spring = "standard", delay = 0, isMoving = true, 
     };
   });
 
-  return <AnimatedView {...props} style={style} />;
+  return <AnimatedView {...props} style={[style, placeStyle]} />;
 }

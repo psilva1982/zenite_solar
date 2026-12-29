@@ -10,7 +10,8 @@ export function withClasses<P extends { style?: unknown }>(Component: ComponentT
   type OwnProps = P & { classStyle?: StyleProp<object> };
 
   function WithClasses({ classStyle, style, ...props }: OwnProps) {
-    return <Component {...(props as unknown as P)} style={[classStyle, style]} />;
+    // A flat list: the test tools of Reanimated do not read a list inside another.
+    return <Component {...(props as unknown as P)} style={[classStyle, style].flat()} />;
   }
 
   cssInterop(WithClasses, { className: "classStyle" });

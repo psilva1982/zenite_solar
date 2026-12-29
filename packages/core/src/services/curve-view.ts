@@ -11,6 +11,8 @@ export interface CurvePoint {
 }
 
 export interface CurveView {
+  /** Day of the readings, in the plant, as "2026-12-29". Empty without readings. */
+  day: string;
   /** Parts of the line. A silent collector starts a new one. */
   segments: CurvePoint[][];
   last: CurvePoint | null;
@@ -54,6 +56,7 @@ export function buildCurveView(curve: PowerCurve, context: CurveContext): CurveV
   }
 
   return {
+    day: latest ? readPlantTime(latest.at).date : "",
     segments,
     last: segments.at(-1)?.at(-1) ?? null,
     ticks: hourTicks(start, end).map((hour) => ({ x: xOf(hour * HOUR), label: `${String(hour).padStart(2, "0")}h` })),

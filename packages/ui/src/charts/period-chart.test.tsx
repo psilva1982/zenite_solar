@@ -24,9 +24,26 @@ test("the panel has more room, and rounder bars", async () => {
 
 test("a curve, or nothing", async () => {
   const point = { x: 0, y: 0 };
-  await show({ kind: "curve", curve: { segments: [[point]], last: point, ticks: [], description: "Curva", isEmpty: false } });
+  await show({ kind: "curve", curve: { day: "2026-12-29", segments: [[point]], last: point, ticks: [], description: "Curva", isEmpty: false } });
   expect(screen.getByRole("img", { name: "Curva" })).toBeOnTheScreen();
 
   await show({ kind: "empty" });
   expect(screen.getByText("Sem dados neste período")).toBeOnTheScreen();
+});
+
+test("while waiting, each kind keeps its room without the values of the old period", async () => {
+  const hidden = { includeHiddenElements: true };
+  const wait = (chart: PeriodChartProps<string>["chart"]) =>
+    render(<PeriodChart chart={chart} height={150} isWaiting onSelect={jest.fn()} />);
+
+  await wait(bars([bar("a", "610")]));
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.getByLabelText("Barras", hidden)).toHaveStyle({ height: 150, paddingTop: 24 });
+
+  await wait({ kind: "curve", curve: { day: "", segments: [], last: null, ticks: [], description: "Curva", isEmpty: true } });
+  expect(screen.getByTestId("curve-grid", hidden)).toBeOnTheScreen();
+
+  await wait({ kind: "empty" });
+  expect(screen.queryByText("Sem dados neste período", hidden)).toBeNull();
+  expect(screen.getByTestId("empty-chart", hidden)).toHaveStyle({ height: 150 });
 });
