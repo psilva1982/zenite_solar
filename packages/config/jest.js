@@ -6,19 +6,25 @@ const compiled = [
   "@expo-google-fonts",
   "nativewind",
   "@gluestack-ui",
+  "standard-navigation",
   "@zenite",
 ];
 
 // pnpm nests packages in node_modules/.pnpm/<name>/node_modules/<name>: only the last folder matters.
 const transformIgnorePatterns = [`/node_modules/(?!\\.pnpm/)(?!(${compiled.join("|")}))`];
 
-const androidProject = () => ({
+/** Jest does not compile the classes of Tailwind. */
+const styles = { "\\.css$": require.resolve("./style-mock.js") };
+
+/** The aliases are the ones of the app, as in its tsconfig.json. */
+const androidProject = (aliases = {}) => ({
   preset: "jest-expo/android",
+  moduleNameMapper: { ...require("jest-expo/android/jest-preset").moduleNameMapper, ...styles, ...aliases },
   transformIgnorePatterns,
   testPathIgnorePatterns: ["/node_modules/", "\\.web\\.test\\."],
 });
 
-const webProject = (testMatch = ["**/*.web.test.ts?(x)"]) => ({
+const webProject = (testMatch = ["**/*.web.test.ts?(x)"], aliases = {}) => ({
   preset: "jest-expo/web",
   testMatch,
   transformIgnorePatterns,
@@ -26,6 +32,8 @@ const webProject = (testMatch = ["**/*.web.test.ts?(x)"]) => ({
     ...require("jest-expo/web/jest-preset").moduleNameMapper,
     // Metro replaces this module on the web; Jest needs to be told.
     "^@react-native/assets-registry/registry$": "react-native-web/dist/modules/AssetRegistry",
+    ...styles,
+    ...aliases,
   },
 });
 
