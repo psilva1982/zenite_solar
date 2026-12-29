@@ -26,12 +26,12 @@ export async function sendRequest<T>(send: () => Promise<T>): Promise<T> {
     return await send();
   } catch (error) {
     if (isCancel(error)) throw error;
-    throw toAppError(error);
+    throw readHttpError(error);
   }
 }
 
 /** Leaves the original error behind, because it has the request, and the request may have the password. */
-function toAppError(error: unknown): AppError {
+function readHttpError(error: unknown): AppError {
   if (!isAxiosError(error)) return new AppError("server_error");
   if (!error.response) return new AppError("server_unreachable");
 
