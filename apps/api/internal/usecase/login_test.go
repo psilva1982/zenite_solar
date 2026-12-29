@@ -137,6 +137,7 @@ func TestLoginAfterPasswordChangeEndsTheOtherSessions(t *testing.T) {
 	for name, failure := range map[string]error{
 		"previous token refused":     domain.ErrSessionExpired,
 		"previous token not checked": domain.ErrQuotaExhausted,
+		"previous token sees no plant, as Solarman documents for a wrong token": nil,
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newLoginFixture(t)
@@ -208,4 +209,33 @@ func TestSettingsUpdate(t *testing.T) {
 	got, err := settings.Get(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, want, got)
+}
+
+// Without the inverter, its screen would stay empty forever.
+func TestLoginLooksForAMissingInverterAgain(t *testing.T) {
+	f := newLoginFixture(t)
+	devices := f.gateway.devices
+	f.gateway.devices = nil
+	_, err := f.login().Execute(t.Context(), "me@example.com", "secret")
+	require.NoError(t, err)
+	require.Empty(t, f.plants.devices)
+
+	f.gateway.devices = devices
+	_, err = f.login().Execute(t.Context(), "me@example.com", "secret")
+	require.NoError(t, err)
+
+	assert.Equal(t, devices, f.plants.devices)
+	assert.Equal(t, "Casa", f.plants.plant.Name)
+}
+
+func TestLoginWorksWhileTheInverterCannotBeFound(t *testing.T) {
+	f := newLoginFixture(t)
+	f.gateway.devices = nil
+	_, err := f.login().Execute(t.Context(), "me@example.com", "secret")
+	require.NoError(t, err)
+
+	f.gateway.failing = map[string]error{"devices": domain.ErrSolarmanUnavailable}
+	_, err = f.login().Execute(t.Context(), "me@example.com", "secret")
+
+	require.NoError(t, err)
 }

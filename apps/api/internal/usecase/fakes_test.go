@@ -1,10 +1,12 @@
 package usecase
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -169,15 +171,18 @@ type fakeGateway struct {
 	alerts   []domain.Alert
 	alertErr error
 
-	refusedToken string // ListPlants answers refusal to this token
+	failing      map[string]error // by the first word of the call
+	refusedToken string           // ListPlants answers refusal to this token
 	refusal      error
 }
 
 func (g *fakeGateway) record(format string, args ...any) error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.calls = append(g.calls, fmt.Sprintf(format, args...))
-	return g.err
+	call := fmt.Sprintf(format, args...)
+	g.calls = append(g.calls, call)
+	kind, _, _ := strings.Cut(call, " ")
+	return cmp.Or(g.failing[kind], g.err)
 }
 
 func (g *fakeGateway) takeCalls() []string {

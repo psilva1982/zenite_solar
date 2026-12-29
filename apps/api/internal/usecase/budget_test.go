@@ -7,8 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 )
 
 // TestDailyBudget keeps an app open for a whole day, asking for everything each minute.
@@ -27,12 +25,7 @@ func TestDailyBudget(t *testing.T) {
 				if now.Minute()%5 == 0 && !now.Before(sunrise) && !now.After(sunrise.Add(13*time.Hour+15*time.Minute)) {
 					w.measuredAt(now)
 				}
-				today := domain.DateOf(now, saoPaulo)
-				_, err := w.plantReader.State(t.Context())
-				require.NoError(t, err)
-				_, err = w.curveReader.Day(t.Context(), today)
-				require.NoError(t, err)
-				_, err = w.energyReader.Days(t.Context(), today)
+				_, err := w.overview().Execute(t.Context())
 				require.NoError(t, err)
 				_, err = w.inverter().Execute(t.Context())
 				require.NoError(t, err)

@@ -26,7 +26,8 @@ The columns are in `apps/api/internal/adapter/postgres/migrations`.
 
 ## Changing the plant or the inverter
 
-The first login stores the plant and its devices, and the history belongs to them. After changing
+The first login stores the plant and its devices, and the history belongs to them. Later logins only look
+for the inverter if it was not found before. After changing
 `SOLARMAN_STATION_ID` or replacing the inverter, delete the stored readings and log in again:
 
 ```sh

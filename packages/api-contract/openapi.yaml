@@ -272,6 +272,8 @@ components:
         fetchedAt:
           type: string
           format: date-time
+          nullable: true
+          description: Null when the data was never fetched, which only happens with stale data.
         stale:
           type: boolean
           description: True when the data expired and could not be fetched again.
@@ -389,9 +391,20 @@ components:
           format: double
         freshness:
           $ref: "#/components/schemas/Freshness"
+    OverviewTotal:
+      type: object
+      required: [energyKwh, freshness]
+      properties:
+        energyKwh:
+          type: number
+          format: double
+          nullable: true
+          description: Energy since the installation. Incomplete while its freshness is stale.
+        freshness:
+          $ref: "#/components/schemas/Freshness"
     Overview:
       type: object
-      required: [status, plant, power, curve, today, month, totalEnergyKwh]
+      required: [status, plant, power, curve, today, month, total]
       properties:
         status:
           $ref: "#/components/schemas/PlantStatus"
@@ -405,13 +418,11 @@ components:
           $ref: "#/components/schemas/OverviewToday"
         month:
           $ref: "#/components/schemas/OverviewMonth"
-        totalEnergyKwh:
-          type: number
-          format: double
-          nullable: true
+        total:
+          $ref: "#/components/schemas/OverviewTotal"
     Generation:
       type: object
-      required: [period, date, energy, curve, totalKwh, averageKwh, best, worst, previousTotalKwh, savings]
+      required: [period, date, energy, curve, totalKwh, totalFreshness, averageKwh, best, worst, previousTotalKwh, savings]
       properties:
         period:
           $ref: "#/components/schemas/Period"
@@ -435,6 +446,10 @@ components:
           type: number
           format: double
           nullable: true
+        totalFreshness:
+          description: Freshness of the total and of the savings. In the day period, the curve has its own.
+          allOf:
+            - $ref: "#/components/schemas/Freshness"
         averageKwh:
           type: number
           format: double

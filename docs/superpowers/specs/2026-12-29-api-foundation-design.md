@@ -100,13 +100,13 @@ Formato de `date`: `YYYY-MM-DD` para `day`, `YYYY-MM` para `month`, `YYYY` para 
 - `currentPower`, pico do dia com horário e curva de hoje;
 - energia de hoje e variação sobre ontem no mesmo horário;
 - energia do mês e variação sobre o mês anterior até o mesmo dia;
-- economia do mês, tarifa usada e total desde a instalação;
+- economia do mês, tarifa usada e total desde a instalação, com `freshness` próprio;
 - usina: nome, capacidade em kWp, nome do inversor.
 
 Cada bloco da resposta (potência, curva, energia, inversor, alertas) traz o próprio `freshness`, porque as validades são diferentes:
 
 - `measuredAt`: medição no coletor. `null` quando o endpoint não informa.
-- `fetchedAt`: busca na Solarman.
+- `fetchedAt`: busca na Solarman. `null` quando nunca houve busca, o que só ocorre com `stale: true`.
 - `stale`: a validade passou e a API não conseguiu buscar de novo. Uma medição antiga por falha do coletor não é `stale`; ela aparece em `status: no_data`.
 - `staleReason`: `solarman_unavailable` ou `quota_exhausted`.
 
@@ -170,7 +170,7 @@ A API busca sob demanda; não há tarefa em segundo plano. **[proposta]** Se nin
 - Das 19:00 às 05:00, a API consulta a primeira linha a cada 60 minutos: 10 chamadas.
 - As outras linhas só são buscadas se a validade passou **e** existe medição mais nova que a última busca. De dia, os alertas dispensam a segunda condição, porque o aviso de coletor offline surge justamente sem medição nova. Assim, abrir o app às 20:00 traz o dia completo, e novas aberturas não gastam nada. Isso soma até 8 chamadas à noite.
 - O estado do coletor vem do `networkStatus` da primeira linha, sem chamada extra. **[verificar]** os valores possíveis.
-- Um dia fica fechado depois de uma busca feita quando a última medição da usina já é posterior ao fim dele. Dia, mês e ano fechados não são buscados de novo.
+- Um dia fica fechado depois de uma busca feita quando a última medição da usina já é posterior ao fim dele. Dia, mês e ano fechados não são buscados de novo. Uma resposta sem o período não apaga o que está salvo; a lacuna só fecha 3 dias depois do período, confirmada por uma segunda busca 6 horas depois.
 - O botão "Atualizar" consulta a API, que segue as mesmas regras.
 
 Máximo por dia com o app sempre aberto: 494 chamadas com intervalo de 5 minutos, 326 com 10 e 270 com 15. `estimatedDailyCalls` devolve esses valores. A tela de Ajustes fala em "cerca de 160"; o texto deve usar o valor da API na etapa 2.

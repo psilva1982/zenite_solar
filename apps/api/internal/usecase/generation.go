@@ -14,8 +14,9 @@ type GenerationReport struct {
 	Energy           *domain.Reading[[]domain.EnergyPoint] // nil for PeriodDay
 	Curve            *domain.Reading[domain.DayCurve]      // only for PeriodDay
 	TotalKWh         *float64
+	TotalFreshness   domain.Freshness
 	AverageKWh       *float64
-	PreviousTotalKWh *float64
+	PreviousTotalKWh *float64 // nil while part of it may be missing
 	Savings          *float64
 	Best             *domain.EnergyPoint
 	Worst            *domain.EnergyPoint // ignores the period that is not over
@@ -69,12 +70,17 @@ func (u *GetGeneration) addDay(ctx context.Context, report *GenerationReport) er
 		return err
 	}
 	report.Curve = &curve
-	report.TotalKWh, err = u.energies.Day(ctx, report.Date)
+	total, err := orStale(u.energies.Day(ctx, report.Date))
 	if err != nil {
 		return err
 	}
-	report.PreviousTotalKWh, err = u.energies.Day(ctx, report.Date.AddDays(-1))
-	return ignoreUnavailable(err)
+	report.TotalKWh, report.TotalFreshness = total.Value, total.Freshness
+
+	previous, err := orStale(u.energies.Day(ctx, report.Date.AddDays(-1)))
+	if !previous.Freshness.Stale {
+		report.PreviousTotalKWh = previous.Value
+	}
+	return err
 }
 
 func (u *GetGeneration) addSeries(ctx context.Context, report *GenerationReport) error {
@@ -83,6 +89,7 @@ func (u *GetGeneration) addSeries(ctx context.Context, report *GenerationReport)
 		return err
 	}
 	report.Energy = &energy
+	report.TotalFreshness = energy.Freshness
 	summarize(report, energy.Value)
 
 	if report.Period == domain.PeriodTotal {
@@ -93,9 +100,11 @@ func (u *GetGeneration) addSeries(ctx context.Context, report *GenerationReport)
 	if report.Period == domain.PeriodMonth {
 		before = report.Date.AddDays(-1)
 	}
-	previous, err := u.series(ctx, report.Period, before)
-	report.PreviousTotalKWh = domain.SumEnergy(previous.Value)
-	return ignoreUnavailable(err)
+	previous, err := orStale(u.series(ctx, report.Period, before))
+	if !previous.Freshness.Stale {
+		report.PreviousTotalKWh = domain.SumEnergy(previous.Value)
+	}
+	return err
 }
 
 func (u *GetGeneration) series(ctx context.Context, p domain.Period, date domain.Date) (energyReading, error) {

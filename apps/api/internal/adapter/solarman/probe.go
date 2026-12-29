@@ -88,7 +88,12 @@ func (p *probe) run(ctx context.Context, now time.Time) error {
 	if inverter != "" {
 		p.call(ctx, "device_current_data", "/device/v1.0/currentData", map[string]any{"deviceSn": inverter}, nil)
 	}
-	alerts := map[string]any{"stationId": stationID, "startTime": firstDay, "endTime": today, "page": 1, "size": 50}
+	// The longest range that the API asks for, to discover whether Solarman accepts it.
+	firstOfMonth := now.AddDate(0, 0, 1-now.Day())
+	alerts := map[string]any{
+		"stationId": stationID, "startTime": firstOfMonth.AddDate(0, -1, 0).Format(time.DateOnly), "endTime": today,
+		"page": 1, "size": 50,
+	}
 	p.call(ctx, "alert_v2", "/station/v1.0/alertV2", alerts, nil)
 	p.call(ctx, "alert_v1", "/station/v1.0/alert", alerts, nil)
 	p.call(ctx, "balance", "/account/v1.0/balance", map[string]any{"appId": p.client.appID}, nil)

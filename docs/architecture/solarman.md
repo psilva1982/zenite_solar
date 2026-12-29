@@ -33,6 +33,7 @@ These follow the documentation and still need the real responses of this plant:
 - The values of `networkStatus`: `NORMAL` is read as online and `ALL_OFFLINE` as offline.
 - The keys of the inverter measurements, which depend on the model. Unknown keys become `null`.
 - The numbers of the alert levels.
+- Whether the alert list accepts more than 30 days. The API asks for up to 62.
 
 ## Recording real responses
 
@@ -45,3 +46,6 @@ go run ./cmd/api probe -out internal/adapter/solarman/testdata/recorded
 ```
 
 It asks for the Solarman password without showing it. Review the files before committing them.
+
+Do this before the first login. If `generationPower` turns out to be in another unit, the curves already
+stored stay wrong: after fixing the code, run `TRUNCATE power_curves, power_samples` in the database.

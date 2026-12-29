@@ -74,17 +74,27 @@ func (u *Login) endSessionsOfOldPassword(ctx context.Context) error {
 	if err != nil || !found {
 		return err
 	}
-	if _, err := u.gateway.ListPlants(ctx, previous.AccessToken); err == nil {
+	// An empty list does not prove anything: Solarman documents it for a wrong token.
+	plants, err := u.gateway.ListPlants(ctx, previous.AccessToken)
+	if err == nil && len(plants) > 0 {
 		return nil
 	}
 	return u.sessions.DeleteAll(ctx)
 }
 
-// ensurePlant stores the plant and its devices in the first login.
+// ensurePlant stores the plant and its devices in the first login. The next ones only look
+// for the inverter if it is missing.
 func (u *Login) ensurePlant(ctx context.Context, accessToken string) error {
-	_, _, found, err := u.plants.Get(ctx)
-	if err != nil || found {
+	plant, devices, found, err := u.plants.Get(ctx)
+	if err != nil || found && inverterSerial(devices) != "" {
 		return err
+	}
+	if found {
+		devices, err := u.gateway.ListDevices(ctx, accessToken, plant.SolarmanID)
+		if err != nil || len(devices) == 0 {
+			return ignoreUnavailable(err)
+		}
+		return u.plants.Save(ctx, plant, devices)
 	}
 	states, err := u.gateway.ListPlants(ctx, accessToken)
 	if err != nil {
@@ -101,6 +111,14 @@ func (u *Login) ensurePlant(ctx context.Context, accessToken string) error {
 		return u.plants.Save(ctx, state.Plant, devices)
 	}
 	return domain.ErrNoPlant
+}
+
+// ignoreUnavailable drops the errors that only mean that optional data is missing.
+func ignoreUnavailable(err error) error {
+	if _, ok := staleReason(err); ok {
+		return nil
+	}
+	return err
 }
 
 func newSessionToken() string {

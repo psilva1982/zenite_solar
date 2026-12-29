@@ -179,7 +179,7 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 	assert.Contains(t, overview, `"status":"generating"`)
 	assert.Contains(t, overview, `"powerKw":3.2`)
 	assert.Contains(t, overview, `"energyKwh":7.7`)
-	assert.Contains(t, overview, `"totalEnergyKwh":5227.7`, "2025, November and two days of December")
+	assert.Contains(t, overview, `"energyKwh":5227.7`, "2025, November and two days of December")
 	assert.Contains(t, overview, `"measuredAt":"2026-12-29T10:58:00-03:00"`)
 
 	api.solarman.down.Store(true)
@@ -189,7 +189,13 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 		require.Equal(t, http.StatusOK, code, "%s: %s", route, body)
 		assert.Contains(t, body, `"stale":true,"staleReason":"solarman_unavailable"`, route)
 	}
-	code, body := api.do("GET", "/v1/generation?period=day&date=2026-10-01", "")
+	api.now = plantNow.Add(19 * time.Hour) // 06:00 of the next day, which has nothing stored
+	code, body := api.do("GET", "/v1/overview", "")
+	assert.Equal(t, http.StatusOK, code, body)
+	assert.Contains(t, body, `"curve":{"freshness":{"fetchedAt":null,"measuredAt":null,"stale":true`)
+	assert.Contains(t, body, `"name":"Casa"`)
+
+	code, body = api.do("GET", "/v1/generation?period=day&date=2026-10-01", "")
 	assert.Equal(t, http.StatusBadGateway, code)
 	assert.Contains(t, body, "solarman_unavailable")
 

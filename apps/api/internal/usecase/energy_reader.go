@@ -36,16 +36,16 @@ func NewEnergyReader(
 }
 
 // Day returns the energy of a single day, or nil when it is not known.
-func (e *EnergyReader) Day(ctx context.Context, day domain.Date) (*float64, error) {
+func (e *EnergyReader) Day(ctx context.Context, day domain.Date) (domain.Reading[*float64], error) {
 	connection, err := e.connector.Current(ctx)
-	if err != nil || beforeInstallation(connection.Plant, day) {
-		return nil, err
+	if err != nil {
+		return domain.Reading[*float64]{}, err
+	}
+	if beforeInstallation(connection.Plant, day) {
+		return domain.Reading[*float64]{Freshness: domain.Freshness{FetchedAt: e.clock()}}, nil
 	}
 	days, err := e.Days(ctx, day)
-	if err != nil {
-		return nil, err
-	}
-	return energyOf(days.Value, day), nil
+	return domain.Reading[*float64]{Value: energyOf(days.Value, day), Freshness: days.Freshness}, err
 }
 
 // Days returns every day of the month, up to today.
@@ -76,11 +76,11 @@ func (e *EnergyReader) Months(ctx context.Context, year int) (energyReading, err
 	}
 	current := domain.Date{Year: year, Month: today.Month, Day: 1}
 	days, err := e.Days(ctx, current)
-	if err != nil {
-		return energyReading{}, err
-	}
 	if current == january {
-		return withOpenPeriod(energyReading{}, current, days), nil
+		return withOpenPeriod(energyReading{}, current, days), err
+	}
+	if days, err = orStale(days, err); err != nil {
+		return energyReading{}, err
 	}
 	previous := domain.Date{Year: year, Month: current.Month - 1, Day: 1}
 	past, err := e.periods(ctx, connection, domain.GranularityMonth, january, previous)
@@ -97,17 +97,17 @@ func (e *EnergyReader) Years(ctx context.Context) (energyReading, error) {
 		return energyReading{}, err
 	}
 	current := domain.Date{Year: e.today(connection).Year, Month: time.January, Day: 1}
-	months, err := e.Months(ctx, current.Year)
-	if err != nil {
-		return energyReading{}, err
-	}
+	months, monthsErr := e.Months(ctx, current.Year)
 	first := domain.Date{Year: current.Year - yearsWithoutStartDate, Month: time.January, Day: 1}
 	startedAt := connection.Plant.StartedAt
 	if startedAt != nil {
 		first.Year = domain.DateOf(*startedAt, connection.Plant.Location()).Year
 	}
 	if !first.Before(current) {
-		return withOpenPeriod(energyReading{}, current, months), nil
+		return withOpenPeriod(energyReading{}, current, months), monthsErr
+	}
+	if months, err = orStale(months, monthsErr); err != nil {
+		return energyReading{}, err
 	}
 	previous := domain.Date{Year: current.Year - 1, Month: time.January, Day: 1}
 	past, err := e.periods(ctx, connection, domain.GranularityYear, first, previous)
@@ -129,11 +129,11 @@ func (e *EnergyReader) today(connection Connection) domain.Date {
 }
 
 // withOpenPeriod appends the sum of the parts of the current period. The result is as old
-// as the oldest value that can still change.
+// as the oldest value that can still change, not counting parts that were never fetched.
 func withOpenPeriod(past energyReading, current domain.Date, parts energyReading) energyReading {
 	freshness := parts.Freshness
 	canChange := slices.ContainsFunc(past.Value, func(p domain.EnergyPoint) bool { return !p.Closed })
-	if canChange && past.Freshness.FetchedAt.Before(freshness.FetchedAt) {
+	if freshness.FetchedAt.IsZero() || canChange && past.Freshness.FetchedAt.Before(freshness.FetchedAt) {
 		freshness.FetchedAt = past.Freshness.FetchedAt
 	}
 	if past.Freshness.Stale {
@@ -166,9 +166,9 @@ func (e *EnergyReader) periods(
 
 // energyWindow has one point per period, without gaps.
 type energyWindow struct {
-	points  []domain.EnergyPoint
-	open    int  // index of the first point that can still change
-	missing bool // some point was never fetched
+	points []domain.EnergyPoint
+	open   int                                // index of the first point that can still change
+	stored map[domain.Date]domain.EnergyPoint // the points that were already fetched
 }
 
 func (w energyWindow) closed() bool { return w.open == len(w.points) }
@@ -189,19 +189,23 @@ func (e *EnergyReader) window(
 	}
 
 	now := e.clock()
+	loc := connection.Plant.Location()
+	end := nextPeriod(g, last).Start(loc)
 	var known, fetched []domain.EnergyPoint
+	var previous map[domain.Date]domain.EnergyPoint
 	reading, err := Load(ctx, e.refresher, LoadSpec[energyWindow]{
 		Key: fmt.Sprintf("energy:%s:%s", g, first),
 		Read: func(ctx context.Context) (*domain.Reading[energyWindow], error) {
 			stored, err := e.storedWindow(ctx, g, first, last)
 			if stored != nil {
-				known = stored.Value.points[:stored.Value.open]
+				known, previous = stored.Value.points[:stored.Value.open], stored.Value.stored
 			}
 			return stored, err
 		},
 		Due: func(stored domain.Reading[energyWindow]) bool {
-			return stored.Value.missing ||
-				!stored.Value.closed() && dueAfterMeasurement(now, historyTTL, stored.Freshness, state)
+			neverFetched := len(stored.Value.stored) < len(stored.Value.points)
+			ttl := ttlOfPeriod(end, stored.Freshness.FetchedAt)
+			return neverFetched || !stored.Value.closed() && dueAfterMeasurement(now, ttl, stored.Freshness, state)
 		},
 		Fetch: func(ctx context.Context) (domain.Reading[energyWindow], error) {
 			from := first
@@ -212,9 +216,10 @@ func (e *EnergyReader) window(
 			if err != nil {
 				return domain.Reading[energyWindow]{}, err
 			}
-			fetched = completePoints(g, from, last, answer, func(end domain.Date) bool {
-				return measuredSince(state, end.Start(connection.Plant.Location()))
-			})
+			fetched = completePoints(g, from, last, byStart(answer))
+			for i := range fetched {
+				settle(&fetched[i], previous, state, nextPeriod(g, fetched[i].Start).Start(loc))
+			}
 			return domain.Reading[energyWindow]{Value: newEnergyWindow(append(slices.Clone(known), fetched...))}, nil
 		},
 		Write: func(ctx context.Context, r domain.Reading[energyWindow]) error {
@@ -225,9 +230,24 @@ func (e *EnergyReader) window(
 		return domain.Reading[energyWindow]{}, err
 	}
 	if !reading.Value.closed() {
-		reading.Freshness = inheritStale(now, historyTTL, reading.Freshness, state)
+		reading.Freshness = inheritStale(now, ttlOfPeriod(end, reading.Freshness.FetchedAt), reading.Freshness, state)
 	}
 	return reading, nil
+}
+
+// settle decides whether a point that was just fetched can still change. When Solarman
+// answers without the period, the stored value stays.
+func settle(
+	point *domain.EnergyPoint, previous map[domain.Date]domain.EnergyPoint,
+	state domain.Reading[domain.PlantState], end time.Time,
+) {
+	if point.EnergyKWh != nil {
+		point.Closed = measuredSince(state, end)
+		return
+	}
+	stored, fetchedBefore := previous[point.Start]
+	point.EnergyKWh = stored.EnergyKWh
+	point.Closed = stored.Closed || gapIsFinal(state, end, fetchedBefore)
 }
 
 // storedWindow returns nil when nothing of the window was fetched yet. Its freshness is
@@ -254,8 +274,9 @@ func (e *EnergyReader) storedWindow(
 	if !oldestOpen.IsZero() {
 		fetchedAt = oldestOpen
 	}
-	window := newEnergyWindow(completePoints(g, first, last, points, nil))
-	window.missing = len(rows) < len(window.points)
+	stored := byStart(points)
+	window := newEnergyWindow(completePoints(g, first, last, stored))
+	window.stored = stored
 	return &domain.Reading[energyWindow]{Value: window, Freshness: domain.Freshness{FetchedAt: fetchedAt}}, nil
 }
 
@@ -267,22 +288,22 @@ func newEnergyWindow(points []domain.EnergyPoint) energyWindow {
 	return energyWindow{points: points, open: open}
 }
 
-// completePoints returns one point per period, empty when known does not have it. When
-// closed is given, it decides whether the period that ends before the date is closed.
-func completePoints(
-	g domain.Granularity, first, last domain.Date, known []domain.EnergyPoint, closed func(end domain.Date) bool,
-) []domain.EnergyPoint {
-	byStart := make(map[domain.Date]domain.EnergyPoint, len(known))
-	for _, point := range known {
-		byStart[point.Start] = point
+func byStart(points []domain.EnergyPoint) map[domain.Date]domain.EnergyPoint {
+	indexed := make(map[domain.Date]domain.EnergyPoint, len(points))
+	for _, point := range points {
+		indexed[point.Start] = point
 	}
+	return indexed
+}
+
+// completePoints returns one point per period, empty when known does not have it.
+func completePoints(
+	g domain.Granularity, first, last domain.Date, known map[domain.Date]domain.EnergyPoint,
+) []domain.EnergyPoint {
 	var points []domain.EnergyPoint
 	for start := first; !last.Before(start); start = nextPeriod(g, start) {
-		point := byStart[start]
+		point := known[start]
 		point.Start = start
-		if closed != nil {
-			point.Closed = closed(nextPeriod(g, start))
-		}
 		points = append(points, point)
 	}
 	return points

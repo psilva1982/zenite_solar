@@ -42,7 +42,9 @@ var (
 	measuredAt = time.Date(2026, time.December, 29, 14, 0, 0, 0, time.UTC)
 	fresh      = domain.Freshness{MeasuredAt: &measuredAt, FetchedAt: fetchedAt}
 	stale      = domain.Freshness{FetchedAt: fetchedAt, Stale: true, StaleReason: domain.StaleQuotaExhausted}
-	curve      = domain.Reading[domain.DayCurve]{
+	// Nothing is stored and Solarman failed.
+	neverFetched = domain.Freshness{Stale: true, StaleReason: domain.StaleSolarmanUnavailable}
+	curve        = domain.Reading[domain.DayCurve]{
 		Value: domain.DayCurve{Day: december29, Samples: []domain.PowerSample{
 			{At: measuredAt.Add(-5 * time.Minute), PowerKW: 3.4}, {At: measuredAt, PowerKW: 3.2},
 		}},
@@ -52,9 +54,10 @@ var (
 )
 
 const (
-	freshJSON = `{"measuredAt":"2026-12-29T11:00:00-03:00","fetchedAt":"2026-12-29T11:02:00-03:00","stale":false,"staleReason":null}`
-	staleJSON = `{"measuredAt":null,"fetchedAt":"2026-12-29T11:02:00-03:00","stale":true,"staleReason":"quota_exhausted"}`
-	curveJSON = `{"samples":[{"at":"2026-12-29T10:55:00-03:00","powerKw":3.4},{"at":"2026-12-29T11:00:00-03:00","powerKw":3.2}],
+	freshJSON        = `{"measuredAt":"2026-12-29T11:00:00-03:00","fetchedAt":"2026-12-29T11:02:00-03:00","stale":false,"staleReason":null}`
+	staleJSON        = `{"measuredAt":null,"fetchedAt":"2026-12-29T11:02:00-03:00","stale":true,"staleReason":"quota_exhausted"}`
+	neverFetchedJSON = `{"measuredAt":null,"fetchedAt":null,"stale":true,"staleReason":"solarman_unavailable"}`
+	curveJSON        = `{"samples":[{"at":"2026-12-29T10:55:00-03:00","powerKw":3.4},{"at":"2026-12-29T11:00:00-03:00","powerKw":3.2}],
 		"peak":{"at":"2026-12-29T10:55:00-03:00","powerKw":3.4},"freshness":` + freshJSON + `}`
 	emptyCurveJSON = `{"samples":[],"peak":null,"freshness":` + staleJSON + `}`
 )
@@ -90,12 +93,12 @@ func TestContract(t *testing.T) {
 					State: domain.Reading[domain.PlantState]{
 						Value: domain.PlantState{PowerKW: ptr(3.2), Collector: domain.DeviceOnline}, Freshness: fresh,
 					},
-					Curve:          curve,
-					Today:          usecase.EnergySummary{EnergyKWh: ptr(7.7), ChangeRatio: ptr(0.08), Freshness: fresh},
-					Month:          usecase.EnergySummary{EnergyKWh: ptr(512.0), ChangeRatio: ptr(-0.1), Freshness: stale},
-					MonthSavings:   ptr(486.4),
-					TotalEnergyKWh: ptr(5312.0),
-					TariffPerKWh:   0.95,
+					Curve:        curve,
+					Today:        usecase.EnergySummary{EnergyKWh: ptr(7.7), ChangeRatio: ptr(0.08), Freshness: fresh},
+					Month:        usecase.EnergySummary{EnergyKWh: ptr(512.0), ChangeRatio: ptr(-0.1), Freshness: stale},
+					MonthSavings: ptr(486.4),
+					Total:        domain.Reading[*float64]{Value: ptr(5312.0), Freshness: fresh},
+					TariffPerKWh: 0.95,
 				}
 			},
 			request: authorized("GET", "/v1/overview", ""), status: 200,
@@ -104,7 +107,7 @@ func TestContract(t *testing.T) {
 				"curve":` + curveJSON + `,
 				"today":{"energyKwh":7.7,"changeRatio":0.08,"freshness":` + freshJSON + `},
 				"month":{"energyKwh":512,"changeRatio":-0.1,"savings":486.4,"tariffPerKwh":0.95,"freshness":` + staleJSON + `},
-				"totalEnergyKwh":5312}`,
+				"total":{"energyKwh":5312,"freshness":` + freshJSON + `}}`,
 		},
 		{
 			name: "overview without data",
@@ -116,6 +119,7 @@ func TestContract(t *testing.T) {
 					},
 					Curve: domain.Reading[domain.DayCurve]{Freshness: stale},
 					Today: usecase.EnergySummary{Freshness: stale}, Month: usecase.EnergySummary{Freshness: stale},
+					Total: domain.Reading[*float64]{Freshness: neverFetched},
 				}
 			},
 			request: authorized("GET", "/v1/overview", ""), status: 200,
@@ -124,7 +128,7 @@ func TestContract(t *testing.T) {
 				"curve":` + emptyCurveJSON + `,
 				"today":{"energyKwh":null,"changeRatio":null,"freshness":` + staleJSON + `},
 				"month":{"energyKwh":null,"changeRatio":null,"savings":null,"tariffPerKwh":0,"freshness":` + staleJSON + `},
-				"totalEnergyKwh":null}`,
+				"total":{"energyKwh":null,"freshness":` + neverFetchedJSON + `}}`,
 		},
 		{
 			name: "generation of a month",
@@ -137,13 +141,13 @@ func TestContract(t *testing.T) {
 						Value: []domain.EnergyPoint{first, last}, Freshness: fresh,
 					},
 					TotalKWh: ptr(20.0), AverageKWh: ptr(20.0), PreviousTotalKWh: ptr(500.0), Savings: ptr(19.0),
-					Best: &first, Worst: &first,
+					Best: &first, Worst: &first, TotalFreshness: fresh,
 				}
 			},
 			request: authorized("GET", "/v1/generation?period=month&date=2026-12", ""), status: 200,
 			want: `{"period":"month","date":"2026-12-01","curve":null,
 				"energy":{"items":[{"start":"2026-12-01","energyKwh":20},{"start":"2026-12-29","energyKwh":null}],"freshness":` + freshJSON + `},
-				"totalKwh":20,"averageKwh":20,"previousTotalKwh":500,"savings":19,
+				"totalKwh":20,"totalFreshness":` + freshJSON + `,"averageKwh":20,"previousTotalKwh":500,"savings":19,
 				"best":{"start":"2026-12-01","energyKwh":20},"worst":{"start":"2026-12-01","energyKwh":20}}`,
 		},
 		{
@@ -151,10 +155,11 @@ func TestContract(t *testing.T) {
 			prepare: func(a *app) {
 				a.generation.value = usecase.GenerationReport{
 					Period: domain.PeriodDay, Date: december29, Location: zone.Location(), Curve: &curve,
+					TotalFreshness: stale,
 				}
 			},
 			request: authorized("GET", "/v1/generation?period=day", ""), status: 200,
-			want: `{"period":"day","date":"2026-12-29","energy":null,"curve":` + curveJSON + `,"totalKwh":null,"averageKwh":null,
+			want: `{"period":"day","date":"2026-12-29","energy":null,"curve":` + curveJSON + `,"totalKwh":null,"totalFreshness":` + staleJSON + `,"averageKwh":null,
 				"previousTotalKwh":null,"savings":null,"best":null,"worst":null}`,
 		},
 		{

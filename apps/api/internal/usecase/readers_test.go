@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -106,6 +107,7 @@ func TestCurveReopenedAtNight(t *testing.T) {
 func TestCurveOfClosedDayIsNeverFetchedAgain(t *testing.T) {
 	w := newWorld(t, at(29, 10, 0))
 	yesterday := date(2026, time.December, 28)
+	w.gateway.samples[yesterday] = []domain.PowerSample{{At: at(28, 10, 0), PowerKW: 2}}
 
 	got, err := w.curveReader.Day(t.Context(), yesterday)
 	require.NoError(t, err)
@@ -169,7 +171,13 @@ func TestDaysFetchesFromFirstOpenDay(t *testing.T) {
 }
 
 func TestDayClosesAfterLaterMeasurement(t *testing.T) {
+	generate := func(w *world) {
+		for _, day := range daysOf(time.December, 1, 29) {
+			w.gateway.energy[energyKey{domain.GranularityDay, day}] = 20
+		}
+	}
 	w := newWorld(t, at(29, 6, 15))
+	generate(w)
 	w.measuredAt(at(29, 6, 10))
 
 	got, err := w.energyReader.Days(t.Context(), date(2026, time.December, 1))
@@ -179,6 +187,7 @@ func TestDayClosesAfterLaterMeasurement(t *testing.T) {
 	assert.False(t, got.Value[28].Closed)
 
 	w = newWorld(t, at(29, 5, 30))
+	generate(w)
 	w.measuredAt(at(28, 18, 42))
 	got, err = w.energyReader.Days(t.Context(), date(2026, time.December, 1))
 	require.NoError(t, err)
@@ -271,7 +280,7 @@ func TestYearsDerivesOpenYear(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, w.gateway.takeCalls(), "year 2024-01-01 to 2025-01-01")
 	assert.Equal(t, []domain.EnergyPoint{
-		{Start: date(2024, time.January, 1), Closed: true},
+		{Start: date(2024, time.January, 1)}, // a gap closes only after another fetch confirms it
 		{Start: date(2025, time.January, 1), EnergyKWh: ptr(4800.0), Closed: true},
 		{Start: date(2026, time.January, 1), EnergyKWh: ptr(400.0)},
 	}, got.Value)
@@ -309,4 +318,95 @@ func TestBeforeInstallation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, days.Value, 31)
 	assert.ElementsMatch(t, []string{"state", "day 2024-03-10 to 2024-03-31"}, w.gateway.takeCalls())
+}
+
+// Solarman sometimes answers with success and an empty list.
+func TestEmptyAnswerKeepsWhatWasStored(t *testing.T) {
+	w := newWorld(t, at(28, 18, 0))
+	day := date(2026, time.December, 28)
+	samples := []domain.PowerSample{{At: at(28, 10, 0), PowerKW: 2}, {At: at(28, 11, 0), PowerKW: 3}}
+	w.gateway.energy[energyKey{domain.GranularityDay, day}] = 24.1
+	w.gateway.samples[day] = samples
+	read := func() (*float64, domain.Reading[domain.DayCurve]) {
+		days, err := w.energyReader.Days(t.Context(), day)
+		require.NoError(t, err)
+		curve, err := w.curveReader.Day(t.Context(), day)
+		require.NoError(t, err)
+		return energyOf(days.Value, day), curve
+	}
+	read()
+
+	delete(w.gateway.energy, energyKey{domain.GranularityDay, day})
+	delete(w.gateway.samples, day)
+	w.clock.now = at(29, 7, 0)
+	w.measuredAt(at(29, 6, 58))
+	w.gateway.takeCalls()
+	energy, curve := read()
+	require.Contains(t, w.gateway.takeCalls(), "curve 2026-12-28")
+	require.NotNil(t, energy)
+	assert.InDelta(t, 24.1, *energy, 1e-9)
+	assert.Equal(t, samples, curve.Value.Samples)
+	assert.Equal(t, &samples[1].At, curve.Freshness.MeasuredAt)
+	assert.False(t, curve.Value.Closed)
+
+	w.gateway.energy[energyKey{domain.GranularityDay, day}] = 24.3
+	w.gateway.samples[day] = append(samples, domain.PowerSample{At: at(28, 12, 0), PowerKW: 1})
+	w.clock.now = at(30, 10, 0)
+	w.measuredAt(at(30, 9, 58))
+	energy, curve = read()
+	assert.InDelta(t, 24.3, *energy, 1e-9, "the day was still open")
+	assert.Len(t, curve.Value.Samples, 3)
+	assert.True(t, curve.Value.Closed)
+}
+
+func TestStoredValueClosesEvenIfSolarmanForgetsIt(t *testing.T) {
+	w := newWorld(t, at(28, 18, 0))
+	day := date(2026, time.December, 28)
+	w.gateway.energy[energyKey{domain.GranularityDay, day}] = 24.1
+	w.gateway.samples[day] = []domain.PowerSample{{At: at(28, 10, 0), PowerKW: 2}}
+	read := func() []string {
+		_, err := w.energyReader.Days(t.Context(), day)
+		require.NoError(t, err)
+		_, err = w.curveReader.Day(t.Context(), day)
+		require.NoError(t, err)
+		return w.gateway.takeCalls()
+	}
+	read()
+	w.gateway.energy, w.gateway.samples = nil, nil
+
+	for _, day := range []int{29, 30, 31, 32, 33} {
+		w.clock.now = at(day, 10, 0)
+		w.measuredAt(at(day, 9, 58))
+		read()
+	}
+
+	stored := w.energies.rows[energyKey{domain.GranularityDay, day}]
+	assert.True(t, stored.Point.Closed)
+	assert.InDelta(t, 24.1, *stored.Point.EnergyKWh, 1e-9)
+	assert.True(t, w.curves.rows[day].Value.Closed)
+	assert.Len(t, w.curves.rows[day].Value.Samples, 1)
+}
+
+// A gap may be a failure of Solarman, so a second fetch hours later confirms it. After
+// that, it must not cost anything else.
+func TestGapsOfThePastAreConfirmedOnce(t *testing.T) {
+	w := newWorld(t, at(29, 6, 0))
+	october := date(2026, time.October, 1)
+	w.gateway.energy[energyKey{domain.GranularityDay, october}] = 20
+	read := func() []string {
+		w.measuredAt(w.clock.now.Add(-time.Minute))
+		_, err := w.energyReader.Days(t.Context(), october)
+		require.NoError(t, err)
+		_, err = w.curveReader.Day(t.Context(), october)
+		require.NoError(t, err)
+		return slices.DeleteFunc(w.gateway.takeCalls(), func(call string) bool { return call == "state" })
+	}
+	require.Equal(t, []string{"day 2026-10-01 to 2026-10-31", "curve 2026-10-01"}, read())
+
+	w.clock.advance(5 * time.Hour)
+	assert.Empty(t, read())
+	w.clock.advance(time.Hour)
+	assert.Equal(t, []string{"day 2026-10-02 to 2026-10-31", "curve 2026-10-01"}, read())
+	w.clock.advance(24 * time.Hour)
+	assert.Empty(t, read())
 }

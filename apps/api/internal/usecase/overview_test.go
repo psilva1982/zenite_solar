@@ -90,7 +90,7 @@ func TestOverviewSavings(t *testing.T) {
 	require.NoError(t, err)
 	assert.InDelta(t, 512.0, *got.Month.EnergyKWh, 1e-9)
 	assert.InDelta(t, 486.40, *got.MonthSavings, 1e-9)
-	assert.InDelta(t, 5312.0, *got.TotalEnergyKWh, 1e-9)
+	assert.InDelta(t, 5312.0, *got.Total.Value, 1e-9)
 }
 
 func TestOverviewWithoutHistory(t *testing.T) {
@@ -104,7 +104,7 @@ func TestOverviewWithoutHistory(t *testing.T) {
 	assert.Nil(t, got.Month.EnergyKWh)
 	assert.Nil(t, got.Month.ChangeRatio)
 	assert.Nil(t, got.MonthSavings)
-	assert.Nil(t, got.TotalEnergyKWh)
+	assert.Nil(t, got.Total.Value)
 }
 
 func TestOverviewWhenOnlyTheCurrentDataIsStored(t *testing.T) {
@@ -119,7 +119,7 @@ func TestOverviewWhenOnlyTheCurrentDataIsStored(t *testing.T) {
 	got, err := w.overview().Execute(t.Context())
 	require.NoError(t, err)
 	assert.Nil(t, got.Today.ChangeRatio)
-	assert.Nil(t, got.TotalEnergyKWh)
+	assert.Nil(t, got.Total.Value)
 
 	w.gateway.err = domain.ErrSessionExpired
 	w.clock.advance(2 * time.Minute) // the wait after the previous failure is over
@@ -134,4 +134,73 @@ func TestOverviewWithNothingStored(t *testing.T) {
 	_, err := w.overview().Execute(t.Context())
 
 	require.ErrorIs(t, err, domain.ErrSolarmanUnavailable)
+}
+
+// The data of a new day has nothing stored yet, and that must not hide the rest.
+func TestOverviewOnANewDayDuringAnOutage(t *testing.T) {
+	w := newWorld(t, at(30, 11, 0))
+	today := date(2026, time.December, 30)
+	w.setEnergy(domain.GranularityDay, today, 7)
+	w.setEnergy(domain.GranularityYear, date(2025, time.January, 1), 4800)
+	w.gateway.samples[today] = []domain.PowerSample{{At: at(30, 11, 0), PowerKW: 3}}
+	_, err := w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	w.gateway.err = domain.ErrSolarmanUnavailable
+
+	w.clock.now = at(31, 9, 0)
+	got, err := w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	neverFetched := domain.Freshness{Stale: true, StaleReason: domain.StaleSolarmanUnavailable}
+	assert.Equal(t, domain.Reading[domain.DayCurve]{Freshness: neverFetched}, got.Curve)
+	assert.Equal(t, "Casa", got.Plant.Name)
+	assert.Nil(t, got.Today.EnergyKWh)
+	assert.True(t, got.Today.Freshness.Stale)
+	assert.InDelta(t, 7.0, *got.Month.EnergyKWh, 1e-9)
+	assert.True(t, got.Month.Freshness.Stale)
+
+	w.clock.now = at(32, 9, 0) // 1 January
+	got, err = w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	assert.Nil(t, got.Month.EnergyKWh)
+	assert.Equal(t, neverFetched, got.Month.Freshness)
+	assert.InDelta(t, 4800.0, *got.Total.Value, 1e-9)
+	assert.True(t, got.Total.Freshness.Stale, "2026 is missing")
+}
+
+func TestOverviewTotalTellsWhenAPartIsMissing(t *testing.T) {
+	w := newWorld(t, time.Date(2026, time.November, 30, 11, 0, 0, 0, saoPaulo))
+	w.setEnergy(domain.GranularityDay, date(2026, time.November, 30), 398)
+	w.setEnergy(domain.GranularityYear, date(2025, time.January, 1), 4000)
+	got, err := w.overview().Execute(t.Context())
+	require.NoError(t, err)
+	assert.InDelta(t, 4398.0, *got.Total.Value, 1e-9)
+	assert.False(t, got.Total.Freshness.Stale)
+
+	w.clock.now = at(1, 11, 0)
+	w.measuredAt(at(1, 10, 58))
+	w.gateway.failing = map[string]error{"month": domain.ErrSolarmanUnavailable}
+	got, err = w.overview().Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.False(t, got.Month.Freshness.Stale)
+	assert.True(t, got.Total.Freshness.Stale, "November is missing from the total")
+}
+
+func TestOverviewDoesNotCompareWithAnIncompleteDay(t *testing.T) {
+	w := newWorld(t, at(28, 11, 0))
+	yesterday, today := date(2026, time.December, 28), date(2026, time.December, 29)
+	w.gateway.samples[yesterday] = []domain.PowerSample{{At: at(28, 10, 0), PowerKW: 2}, {At: at(28, 11, 0), PowerKW: 2}}
+	_, err := w.curveReader.Day(t.Context(), yesterday)
+	require.NoError(t, err)
+
+	w.clock.now = at(29, 15, 0)
+	w.measuredAt(at(29, 14, 58))
+	w.gateway.samples[today] = []domain.PowerSample{{At: at(29, 10, 0), PowerKW: 2}, {At: at(29, 14, 58), PowerKW: 2}}
+	_, err = w.curveReader.Day(t.Context(), today)
+	require.NoError(t, err)
+	w.gateway.failing = map[string]error{"curve": domain.ErrSolarmanUnavailable}
+	got, err := w.overview().Execute(t.Context())
+
+	require.NoError(t, err)
+	assert.Nil(t, got.Today.ChangeRatio, "the stored curve of yesterday stops at 11:00")
 }

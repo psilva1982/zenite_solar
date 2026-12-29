@@ -53,7 +53,7 @@ func TestProblems(t *testing.T) {
 			response := a.do(t, r)
 
 			assert.NotContains(t, response.Body.String(), "deep cause")
-			if tc.status >= 500 {
+			if tc.status >= 500 || tc.code == "invalid_credentials" { // a wrong App Secret looks like a wrong password
 				assert.Contains(t, a.log.String(), "deep cause")
 			}
 			requireProblem(t, response, tc.status, tc.code)

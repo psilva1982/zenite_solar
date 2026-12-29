@@ -58,7 +58,9 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	status, code := problemOf(err)
-	if status >= http.StatusInternalServerError {
+	// Solarman gives the same answer for a wrong password and for a wrong App Secret, and only
+	// the person who runs the API can tell them apart.
+	if status >= http.StatusInternalServerError || code == codeInvalidCredentials {
 		level := slog.LevelWarn
 		if code == codeInternalError {
 			level = slog.LevelError

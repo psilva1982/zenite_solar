@@ -35,7 +35,7 @@ func toOverview(o usecase.Overview, inverterName *string) gen.Overview {
 			TariffPerKwh: o.TariffPerKWh,
 			Freshness:    toFreshness(o.Month.Freshness, loc),
 		},
-		TotalEnergyKwh: o.TotalEnergyKWh,
+		Total: gen.OverviewTotal{EnergyKwh: o.Total.Value, Freshness: toFreshness(o.Total.Freshness, loc)},
 	}
 }
 
@@ -44,6 +44,7 @@ func toGeneration(r usecase.GenerationReport) gen.Generation {
 		Period:           gen.Period(r.Period),
 		Date:             toDate(r.Date),
 		TotalKwh:         r.TotalKWh,
+		TotalFreshness:   toFreshness(r.TotalFreshness, r.Location),
 		AverageKwh:       r.AverageKWh,
 		PreviousTotalKwh: r.PreviousTotalKWh,
 		Savings:          r.Savings,
@@ -138,8 +139,10 @@ func toOptionalPoint(p *domain.EnergyPoint) *gen.EnergyPoint {
 func toFreshness(f domain.Freshness, loc *time.Location) gen.Freshness {
 	freshness := gen.Freshness{
 		MeasuredAt: toOptionalTime(f.MeasuredAt, loc),
-		FetchedAt:  f.FetchedAt.In(loc),
 		Stale:      f.Stale,
+	}
+	if !f.FetchedAt.IsZero() {
+		freshness.FetchedAt = toOptionalTime(&f.FetchedAt, loc)
 	}
 	if f.Stale {
 		reason := gen.StaleReason(f.StaleReason)

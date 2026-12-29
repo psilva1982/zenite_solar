@@ -39,12 +39,15 @@ func (c *Connector) Current(ctx context.Context) (Connection, error) {
 	if !found {
 		return Connection{}, domain.ErrSessionExpired // the login stores the plant
 	}
-	connection := Connection{Token: token.AccessToken, Plant: plant}
+	return Connection{Token: token.AccessToken, Plant: plant, InverterSerial: inverterSerial(devices)}, nil
+}
+
+// inverterSerial returns an empty string when there is no inverter.
+func inverterSerial(devices []domain.Device) string {
 	for _, device := range devices {
 		if device.Type == domain.DeviceInverter {
-			connection.InverterSerial = device.SerialNumber
-			break
+			return device.SerialNumber
 		}
 	}
-	return connection, nil
+	return ""
 }

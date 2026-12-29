@@ -21,7 +21,13 @@ neither stores nor logs it.
 Every session depends on the Solarman token, which a password change invalidates. All of them end when:
 
 - Solarman refuses the stored token;
-- someone logs in and Solarman no longer accepts the previous token, or does not answer the check.
+- someone logs in and the previous token no longer shows the plant, or Solarman does not answer the check.
+
+## When the login fails
+
+`invalid_credentials` also appears when `SOLARMAN_APP_ID` or `SOLARMAN_APP_SECRET` is wrong: Solarman gives
+the same answer as for a wrong password. The log has its code. Without a Solarman code, the e-mail was not
+`ALLOWED_EMAIL`.
 
 ## Protections
 

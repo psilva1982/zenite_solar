@@ -14,6 +14,8 @@ when an app asks for data that expired. Simultaneous requests for the same data 
 - During the day, everything except the plant state and the alerts also waits for a new measurement.
 - A day is closed when it was fetched after a measurement taken past its end. Closed days, months and
   years are never fetched again.
+- Solarman may answer with success and no data by mistake. An answer without a period never erases what is
+  stored. The gap closes only 3 days after the period, and after a second fetch 6 hours later confirms it.
 
 ## Limits
 
@@ -32,10 +34,12 @@ Each block of a response has its own `freshness`:
 | Field | Meaning |
 |---|---|
 | `measuredAt` | When the collector measured it. `null` if Solarman does not tell |
-| `fetchedAt` | When the API fetched it |
+| `fetchedAt` | When the API fetched it. `null` if it never did |
 | `stale` | The data expired and could not be fetched again |
 | `staleReason` | `solarman_unavailable` or `quota_exhausted` |
 
-With stored data, the API answers 200 with `stale: true`. Without it, 502 or 503. The cause of each
-failed fetch is in the log. An old measurement caused by an offline collector is not `stale`: it shows
+With stored data, the API answers 200 with `stale: true`. Without it, 502 or 503. The home screen only
+fails without the plant state: a block that has nothing stored comes empty, with `stale: true`. This
+happens every new day during an outage. Totals have their own freshness, because they are incomplete when
+a part of them is missing. The cause of each failed fetch is in the log. An old measurement caused by an offline collector is not `stale`: it shows
 in the plant `status` as `no_data`.

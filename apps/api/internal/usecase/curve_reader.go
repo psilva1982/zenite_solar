@@ -48,24 +48,32 @@ func (c *CurveReader) Day(ctx context.Context, day domain.Date) (domain.Reading[
 		return domain.Reading[domain.DayCurve]{}, err
 	}
 
+	end := day.AddDays(1).Start(connection.Plant.Location())
+	var previous *domain.Reading[domain.DayCurve]
 	reading, err := Load(ctx, c.refresher, LoadSpec[domain.DayCurve]{
 		Key: "curve:" + day.String(),
-		Read: func(ctx context.Context) (*domain.Reading[domain.DayCurve], error) {
-			return c.curves.Get(ctx, day)
+		Read: func(ctx context.Context) (_ *domain.Reading[domain.DayCurve], err error) {
+			previous, err = c.curves.Get(ctx, day)
+			return previous, err
 		},
 		Due: func(stored domain.Reading[domain.DayCurve]) bool {
-			return !stored.Value.Closed && dueAfterMeasurement(now, historyTTL, stored.Freshness, state)
+			return !stored.Value.Closed && dueAfterMeasurement(now, ttlOfPeriod(end, stored.Freshness.FetchedAt), stored.Freshness, state)
 		},
 		Fetch: func(ctx context.Context) (domain.Reading[domain.DayCurve], error) {
 			samples, err := c.gateway.PowerSamples(ctx, connection.Token, connection.Plant, day)
 			if err != nil {
 				return domain.Reading[domain.DayCurve]{}, err
 			}
-			reading := domain.Reading[domain.DayCurve]{Value: domain.DayCurve{
-				Day:     day,
-				Samples: samples,
-				Closed:  measuredSince(state, day.AddDays(1).Start(connection.Plant.Location())),
-			}}
+			closed := measuredSince(state, end)
+			if len(samples) == 0 {
+				closed = gapIsFinal(state, end, previous != nil)
+				if previous != nil {
+					samples = previous.Value.Samples
+				}
+			}
+			reading := domain.Reading[domain.DayCurve]{
+				Value: domain.DayCurve{Day: day, Samples: samples, Closed: closed},
+			}
 			if len(samples) > 0 {
 				reading.Freshness.MeasuredAt = &samples[len(samples)-1].At
 			}
@@ -77,7 +85,7 @@ func (c *CurveReader) Day(ctx context.Context, day domain.Date) (domain.Reading[
 		return domain.Reading[domain.DayCurve]{}, err
 	}
 	if !reading.Value.Closed {
-		reading.Freshness = inheritStale(now, historyTTL, reading.Freshness, state)
+		reading.Freshness = inheritStale(now, ttlOfPeriod(end, reading.Freshness.FetchedAt), reading.Freshness, state)
 	}
 	return reading, nil
 }

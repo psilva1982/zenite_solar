@@ -84,6 +84,9 @@ func TestProbeWritesSanitizedFiles(t *testing.T) {
 		{"stationId": 895.0, "timeType": 4.0, "startTime": "2022", "endTime": "2026"},
 	}, bodies["/station/v1.0/history"])
 	assert.Equal(t, []map[string]any{{"deviceSn": "INV9"}}, bodies["/device/v1.0/currentData"])
+	require.Len(t, bodies["/station/v1.0/alertV2"], 1)
+	assert.Subset(t, bodies["/station/v1.0/alertV2"][0], map[string]any{"startTime": "2026-11-01", "endTime": "2026-12-31"},
+		"the longest range that the API asks for, to discover whether Solarman accepts it")
 }
 
 func TestProbeStopsWhenLoginFails(t *testing.T) {

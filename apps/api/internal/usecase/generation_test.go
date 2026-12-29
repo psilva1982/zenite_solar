@@ -124,3 +124,79 @@ func TestGenerationKeepsTheReportWithoutThePreviousPeriod(t *testing.T) {
 	assert.InDelta(t, 20.0, *got.TotalKWh, 1e-9)
 	assert.Nil(t, got.PreviousTotalKWh)
 }
+
+func TestGenerationDayTotalHasItsOwnFreshness(t *testing.T) {
+	w := newWorld(t, at(29, 9, 0))
+	today := date(2026, time.December, 29)
+	w.setEnergy(domain.GranularityDay, today, 2)
+	_, err := w.generation().Execute(t.Context(), domain.PeriodDay, "")
+	require.NoError(t, err)
+
+	w.setEnergy(domain.GranularityDay, today, 18)
+	w.gateway.failing = map[string]error{"day": domain.ErrSolarmanUnavailable}
+	w.clock.now = at(29, 14, 0)
+	w.measuredAt(at(29, 13, 58))
+	got, err := w.generation().Execute(t.Context(), domain.PeriodDay, "")
+
+	require.NoError(t, err)
+	assert.False(t, got.Curve.Freshness.Stale)
+	assert.InDelta(t, 2.0, *got.TotalKWh, 1e-9)
+	assert.True(t, got.TotalFreshness.Stale)
+	assert.Equal(t, at(29, 9, 0), got.TotalFreshness.FetchedAt)
+}
+
+func TestGenerationDayWithoutTheTotal(t *testing.T) {
+	w := newWorld(t, at(29, 9, 0))
+	w.gateway.failing = map[string]error{"day": domain.ErrQuotaExhausted}
+
+	got, err := w.generation().Execute(t.Context(), domain.PeriodDay, "")
+
+	require.NoError(t, err)
+	assert.Nil(t, got.TotalKWh)
+	assert.Equal(t, domain.Freshness{Stale: true, StaleReason: domain.StaleQuotaExhausted}, got.TotalFreshness)
+}
+
+func TestGenerationSeriesTotalIsAsFreshAsTheSeries(t *testing.T) {
+	w := newWorld(t, at(29, 9, 0))
+
+	got, err := w.generation().Execute(t.Context(), domain.PeriodMonth, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, got.Energy.Freshness, got.TotalFreshness)
+}
+
+func TestGenerationOfTheYearWhenAMonthStartsDuringAnOutage(t *testing.T) {
+	november30 := time.Date(2026, time.November, 30, 11, 0, 0, 0, saoPaulo)
+	w := newWorld(t, november30)
+	w.setEnergy(domain.GranularityMonth, date(2026, time.March, 1), 400)
+	_, err := w.generation().Execute(t.Context(), domain.PeriodYear, "")
+	require.NoError(t, err)
+
+	w.gateway.err = domain.ErrSolarmanUnavailable
+	w.clock.now = at(1, 9, 0)
+	got, err := w.generation().Execute(t.Context(), domain.PeriodYear, "")
+
+	require.NoError(t, err)
+	assert.InDelta(t, 400.0, *got.TotalKWh, 1e-9)
+	assert.Len(t, got.Energy.Value, 12)
+	assert.True(t, got.TotalFreshness.Stale)
+	assert.Equal(t, november30, got.TotalFreshness.FetchedAt)
+}
+
+func TestGenerationOmitsAnIncompletePreviousTotal(t *testing.T) {
+	november29 := time.Date(2026, time.November, 29, 18, 0, 0, 0, saoPaulo)
+	w := newWorld(t, november29)
+	w.setEnergy(domain.GranularityDay, date(2026, time.November, 29), 20)
+	_, err := w.energyReader.Days(t.Context(), date(2026, time.November, 1))
+	require.NoError(t, err)
+
+	w.clock.now = at(1, 11, 0)
+	w.measuredAt(at(1, 10, 58))
+	_, err = w.energyReader.Days(t.Context(), date(2026, time.December, 1))
+	require.NoError(t, err)
+	w.gateway.failing = map[string]error{"day": domain.ErrSolarmanUnavailable}
+	got, err := w.generation().Execute(t.Context(), domain.PeriodMonth, "")
+
+	require.NoError(t, err)
+	assert.Nil(t, got.PreviousTotalKWh, "30 November is missing")
+}

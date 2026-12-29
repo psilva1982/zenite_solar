@@ -132,6 +132,16 @@ func staleReason(err error) (domain.StaleReason, bool) {
 	}
 }
 
+// orStale replaces a failure to get data, when nothing is stored, with an empty reading that
+// tells the reason. It is for data without which the rest is still useful.
+func orStale[T any](reading domain.Reading[T], err error) (domain.Reading[T], error) {
+	reason, ok := staleReason(err)
+	if !ok {
+		return reading, err
+	}
+	return domain.Reading[T]{Freshness: domain.Freshness{Stale: true, StaleReason: reason}}, nil
+}
+
 // waiting returns the last failure while it is too early to try again.
 func (r *Refresher) waiting(key string) error {
 	r.mu.Lock()
