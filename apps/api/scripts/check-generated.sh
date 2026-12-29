@@ -12,3 +12,8 @@ if ! diff -q "$target" "$tmp/api.gen.go" >/dev/null; then
   echo "$target is outdated. Run: pnpm generate" >&2
   exit 1
 fi
+
+if ! go tool -modfile=tools/go.mod sqlc diff >/dev/null; then
+  echo "internal/adapter/postgres/gen is outdated. Run: pnpm generate" >&2
+  exit 1
+fi

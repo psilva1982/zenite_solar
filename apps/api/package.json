@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "generate": "go tool -modfile=tools/go.mod oapi-codegen -config oapi-codegen.yaml -o internal/adapter/httpapi/gen/api.gen.go ../../packages/api-contract/openapi.yaml",
+    "generate": "go tool -modfile=tools/go.mod oapi-codegen -config oapi-codegen.yaml -o internal/adapter/httpapi/gen/api.gen.go ../../packages/api-contract/openapi.yaml && go tool -modfile=tools/go.mod sqlc generate",
     "lint": "./scripts/lint.sh",
     "test": "go test -race ./...",
     "build": "go build -o dist/api ./cmd/api"

@@ -21,9 +21,17 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "probe" {
-		return runProbe(ctx, args[1:], os.Getenv, readTerminalPassword, stdout, stderr)
+	command := ""
+	if len(args) > 0 {
+		command = args[0]
 	}
-	_, _ = fmt.Fprint(stderr, usage)
-	return 2
+	switch command {
+	case "migrate":
+		return runMigrate(ctx, os.Getenv, stdout, stderr)
+	case "probe":
+		return runProbe(ctx, args[1:], os.Getenv, readTerminalPassword, stdout, stderr)
+	default:
+		_, _ = fmt.Fprint(stderr, usage)
+		return 2
+	}
 }
