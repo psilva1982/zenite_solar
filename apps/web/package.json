@@ -1,0 +1,45 @@
+{
+  "name": "@zenite/web",
+  "version": "0.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "build": "expo export -p web --output-dir dist",
+    "dev": "expo start --web --port 8081",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "catalog:",
+    "@zenite/ui": "workspace:*",
+    "expo": "catalog:",
+    "expo-constants": "catalog:",
+    "expo-font": "catalog:",
+    "expo-linking": "catalog:",
+    "expo-router": "catalog:",
+    "expo-status-bar": "catalog:",
+    "nativewind": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-css-interop": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-screens": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-web": "catalog:",
+    "react-native-worklets": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/plugin-transform-react-jsx": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "@zenite/config": "workspace:*",
+    "babel-preset-expo": "catalog:",
+    "eslint": "catalog:",
+    "jest": "catalog:",
+    "jest-expo": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
+  }
+}
