@@ -23,7 +23,7 @@ export function AlertsCard({ alerts: { view, error, isLoading } }: AlertsCardPro
       {latest && <AlertItem name={latest.name} summary={latest.summary} tone="inset" />}
       {note && <Text className="font-normal text-[13px] leading-[18px] text-ink-muted">{note}</Text>}
       {view?.staleNote && <Text className="font-normal text-[13px] text-ink-muted">{view.staleNote}</Text>}
-      <PanelLink href="/inverter" onPress={() => router.push("/inverter")} className={`min-h-[44px] justify-center self-start rounded-lg ${FOCUS_RING}`}>
+      <PanelLink href="/inverter" onPress={() => router.push("/inverter")} className={`min-h-[44px] self-start rounded-lg ${FOCUS_RING}`} faceClassName="flex-1 justify-center">
         <Text className="font-medium text-[14px] text-ink underline">Ver histórico de alertas</Text>
       </PanelLink>
     </PanelSection>
