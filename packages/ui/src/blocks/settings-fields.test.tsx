@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
+import { DeviceEventEmitter, Keyboard } from "react-native";
 
 import { IntervalPicker } from "./interval-picker";
 import { TariffField } from "./tariff-field";
@@ -19,6 +20,38 @@ describe("TariffField", () => {
     await user.type(screen.getByLabelText(LABEL), "1,10");
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onSave).toHaveBeenCalledWith("1,10");
+  });
+
+  test("going back to the saved value also clears an error", async () => {
+    const onSave = jest.fn();
+    await render(<TariffField value="0,95" onSave={onSave} status="error" errorText="Digite um valor como 0,95." />);
+
+    const field = screen.getByLabelText(LABEL);
+    await fireEvent.changeText(field, "abc");
+    await fireEvent.changeText(field, "0,95");
+    await fireEvent(field, "blur");
+
+    expect(onSave).toHaveBeenLastCalledWith("0,95");
+  });
+
+  test("closing the keyboard leaves the field, because Android keeps it focused", async () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    await render(<TariffField value="0,95" onSave={jest.fn()} status="idle" errorText={null} />);
+
+    await act(async () => void DeviceEventEmitter.emit("keyboardDidHide"));
+
+    expect(dismiss).toHaveBeenCalled();
+  });
+
+  test("the result of the last save goes away while another value is typed", async () => {
+    await render(<TariffField value="0,95" onSave={jest.fn()} status="saved" errorText={null} />);
+    const field = screen.getByLabelText(LABEL);
+
+    await fireEvent.changeText(field, "1,1");
+    expect(screen.queryByText("Salvo")).toBeNull();
+
+    await fireEvent(field, "blur");
+    expect(screen.getByText("Salvo")).toBeOnTheScreen();
   });
 
   test("follows the saved value", async () => {

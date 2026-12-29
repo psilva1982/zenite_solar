@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, Text, View } from "react-native";
 
 import { Input, InputField } from "../gluestack/input";
 
@@ -19,13 +19,20 @@ const LABEL = "Tarifa de energia (R$/kWh)";
 export function TariffField({ value, onSave, status, errorText }: TariffFieldProps) {
   const [draft, setDraft] = useState(value);
   const [saved, setSaved] = useState(value);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // On Android, closing the keyboard leaves the field focused, and the person would think that the value was saved.
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidHide", () => Keyboard.dismiss());
+    return () => subscription.remove();
+  }, []);
 
   if (value !== saved) {
     setSaved(value);
     setDraft(value);
   }
 
-  const message = { idle: null, saving: "Salvando…", saved: "Salvo", error: errorText }[status];
+  const message = isTyping ? null : { idle: null, saving: "Salvando…", saved: "Salvo", error: errorText }[status];
 
   return (
     <View className="gap-2">
@@ -34,9 +41,13 @@ export function TariffField({ value, onSave, status, errorText }: TariffFieldPro
         <InputField
           aria-label={LABEL}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => {
+            setDraft(text);
+            setIsTyping(true);
+          }}
           onBlur={() => {
-            if (draft !== value) onSave(draft);
+            setIsTyping(false);
+            if (draft !== value || status === "error") onSave(draft);
           }}
           inputMode="decimal"
           returnKeyType="done"
