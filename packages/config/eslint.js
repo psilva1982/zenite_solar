@@ -3,6 +3,12 @@ const expo = require("eslint-config-expo/flat");
 
 const fileName = require("./eslint-rules/file-name");
 
+/** @param {string[]} imports */
+const forbidImports = (imports) => [
+  "error",
+  { patterns: imports.map((group) => ({ group: [group], message: "This package must not depend on it." })) },
+];
+
 /** @param {{ forbiddenImports?: string[], ignores?: string[] }} [options] */
 const createEslintConfig = ({ forbiddenImports = [], ignores = [] } = {}) =>
   defineConfig([
@@ -26,10 +32,7 @@ const createEslintConfig = ({ forbiddenImports = [], ignores = [] } = {}) =>
             alphabetize: { order: "asc", caseInsensitive: true },
           },
         ],
-        "no-restricted-imports": [
-          "error",
-          { patterns: forbiddenImports.map((group) => ({ group: [group], message: "This package must not depend on it." })) },
-        ],
+        "no-restricted-imports": forbidImports(forbiddenImports),
         "no-console": "error",
       },
     },
@@ -52,4 +55,4 @@ const createEslintConfig = ({ forbiddenImports = [], ignores = [] } = {}) =>
     },
   ]);
 
-module.exports = { createEslintConfig };
+module.exports = { createEslintConfig, forbidImports };

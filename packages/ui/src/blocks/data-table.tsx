@@ -42,7 +42,7 @@ export function DataTable<T>({ label, columns, rows, strongCell, initialRows = 5
         ))}
       </View>
       {visibleRows.length < rows.length && (
-        <Button variant="canvas" onPress={() => setIsExpanded(true)} className="self-start">
+        <Button variant="canvas" align="start" onPress={() => setIsExpanded(true)}>
           <ButtonText>Ver todos</ButtonText>
         </Button>
       )}

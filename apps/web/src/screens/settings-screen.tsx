@@ -50,7 +50,7 @@ export function SettingsScreen() {
           <Text className="font-normal text-[13px] leading-[18px] text-ink-muted">
             Este navegador fica conectado ao painel até você sair.
           </Text>
-          <Button variant="plain" onPress={leave} isDisabled={isLeaving} className="self-start border border-ink">
+          <Button variant="plain" align="start" onPress={leave} isDisabled={isLeaving} className="border border-ink">
             <ButtonText>Sair</ButtonText>
           </Button>
           {errorText && (

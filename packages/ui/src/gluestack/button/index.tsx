@@ -2,20 +2,31 @@
 import { createButton } from "@gluestack-ui/core/button/creator";
 import { tva, useStyleContext, withStyleContext, type VariantProps } from "@gluestack-ui/utils/nativewind-utils";
 import { forwardRef, type ComponentPropsWithoutRef, type ComponentRef } from "react";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
+
+import { Touch } from "../../motion/touch";
 
 const SCOPE = "BUTTON";
 
 const UIButton = createButton({
-  Root: withStyleContext(Pressable, SCOPE),
+  Root: withStyleContext(Touch, SCOPE),
   Text,
   Group: View,
   Spinner: ActivityIndicator,
   Icon: View,
 });
 
+/** What answers to the press, and does not shrink. */
+const areaStyle = tva({
+  base: "rounded-full data-[active=true]:opacity-80 data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline data-[focus-visible=true]:web:outline-2 data-[focus-visible=true]:web:outline-offset-2 data-[focus-visible=true]:web:outline-accent",
+  variants: {
+    align: { stretch: "", start: "self-start", center: "self-center" },
+    size: { md: "", lg: "", icon: "h-11 w-11" },
+  },
+});
+
 const buttonStyle = tva({
-  base: "flex-row items-center justify-center gap-2 rounded-full data-[active=true]:opacity-80 data-[disabled=true]:opacity-50 data-[focus-visible=true]:web:outline data-[focus-visible=true]:web:outline-2 data-[focus-visible=true]:web:outline-offset-2 data-[focus-visible=true]:web:outline-accent",
+  base: "flex-row items-center justify-center gap-2 rounded-full",
   variants: {
     variant: {
       primary: "bg-ink",
@@ -62,18 +73,24 @@ const buttonSpinnerStyle = tva({
   },
 });
 
-type ButtonProps = Omit<ComponentPropsWithoutRef<typeof UIButton>, "context"> &
-  VariantProps<typeof buttonStyle> & { className?: string };
+type ButtonProps = Omit<ComponentPropsWithoutRef<typeof UIButton>, "context" | "faceClassName"> &
+  VariantProps<typeof buttonStyle> & {
+    /** Place in a column. */
+    align?: "stretch" | "start" | "center";
+    /** Of what is seen. */
+    className?: string;
+  };
 
 const Button = forwardRef<ComponentRef<typeof UIButton>, ButtonProps>(function Button(
-  { className, variant = "primary", size = "md", ...props },
+  { className, variant = "primary", size = "md", align = "stretch", ...props },
   ref,
 ) {
   return (
     <UIButton
       ref={ref}
       {...props}
-      className={buttonStyle({ variant, size, class: className })}
+      className={areaStyle({ align, size })}
+      faceClassName={buttonStyle({ variant, size, class: className })}
       context={{ variant, size }}
     />
   );

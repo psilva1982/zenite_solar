@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 
+import { HOVER_FADE } from "../motion/hover-fade";
 import { FOCUS_RING } from "../theme/focus-ring";
 
 interface DataTableRowProps {
@@ -44,7 +45,7 @@ export function DataTableRow({ label, cells, strongCell, isLast, onPress }: Data
     );
   }
   return (
-    <Pressable role="row" accessible={false} tabIndex={-1} onPress={onPress} className={`${row} web:hover:bg-canvas`}>
+    <Pressable role="row" accessible={false} tabIndex={-1} onPress={onPress} className={`${row} web:hover:bg-canvas ${HOVER_FADE}`}>
       {contents}
     </Pressable>
   );

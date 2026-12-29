@@ -61,7 +61,7 @@ export function SettingsScreen() {
           </Card>
         </>
       )}
-      <Button variant="plain" onPress={confirmSignOut} className="self-center">
+      <Button variant="plain" align="center" onPress={confirmSignOut}>
         <ButtonText>Sair deste aparelho</ButtonText>
       </Button>
       <SlowHint visible={isSlow} />

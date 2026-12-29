@@ -16,9 +16,16 @@ const transformIgnorePatterns = [`/node_modules/(?!\\.pnpm/)(?!(${compiled.join(
 /** Jest does not compile the classes of Tailwind. */
 const styles = { "\\.css$": require.resolve("./style-mock.js") };
 
+/** Animations run in the tests, with the clock of Jest. */
+const motion = {
+  resolver: require.resolve("./jest-resolver.js"),
+  setupFilesAfterEnv: [require.resolve("./jest-motion.js")],
+};
+
 /** The aliases are the ones of the app, as in its tsconfig.json. */
 const androidProject = (aliases = {}) => ({
   preset: "jest-expo/android",
+  ...motion,
   moduleNameMapper: { ...require("jest-expo/android/jest-preset").moduleNameMapper, ...styles, ...aliases },
   transformIgnorePatterns,
   testPathIgnorePatterns: ["/node_modules/", "\\.web\\.test\\."],
@@ -26,6 +33,8 @@ const androidProject = (aliases = {}) => ({
 
 const webProject = (testMatch = ["**/*.web.test.ts?(x)"], aliases = {}) => ({
   preset: "jest-expo/web",
+  ...motion,
+  setupFiles: [...require("jest-expo/web/jest-preset").setupFiles, require.resolve("./jest-match-media.js")],
   testMatch,
   transformIgnorePatterns,
   moduleNameMapper: {
