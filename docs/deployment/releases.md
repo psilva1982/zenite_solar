@@ -35,13 +35,13 @@ Traefik takes about 2 seconds to notice the new ones. A tab that was open during
 
 Prepare the [server](server.md), [Cloudflare](cloudflare.md) and [GitHub](github.md) before.
 
-1. Merge `develop` into `main`. The jobs until **Images** must pass.
-2. **Deploy** fails with `Cannot download the images. Are they public?`. This is expected: GitHub creates the
-   images as private.
-3. On your GitHub profile, in **Packages**, open `zenite-api` and then `zenite-web`. In each one, go to **Package
+1. Merge `develop` into `main`.
+2. If **Images** fails with `denied`, choose **Re-run failed jobs**. It can happen
+   [the first time an image is sent](troubleshooting.md#in-the-workflow).
+3. If **Deploy** fails with `Cannot download the images. Are they public?`, GitHub created them as private. On your
+   GitHub profile, in **Packages**, open `zenite-api` and then `zenite-web`. In each one, go to **Package
    settings** > **Change visibility** > **Public**. They cannot be private again, and have nothing secret: the
-   code is already public.
-4. Back in the workflow, choose **Re-run failed jobs**.
+   code is already public. Then choose **Re-run failed jobs** in the workflow.
 
 Then check what only the real server proves:
 
@@ -62,5 +62,5 @@ Then check what only the real server proves:
 
 - the log of the workflow has no address of the server.
 
-**Not checked yet**, because there was no real release until 2026-12-30: SSH from GitHub, the rule of Cloudflare
-and the certificate. Everything else ran in a rehearsal, with the same version and configuration of Traefik.
+The first real release was on 2026-12-30. It confirmed SSH from GitHub, the rule of Cloudflare, the 404 for whoever
+calls the server directly, the certificates and the log without the address.

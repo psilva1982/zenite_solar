@@ -5,13 +5,14 @@
 | Message | Cause and solution |
 |---|---|
 | `Nothing was deployed: this commit does not come from a pull request of develop into main` | A commit went straight to `main`, or came from another branch. Merge `develop` through a pull request |
+| `denied`, in **Images** | Run the failed jobs again. The first time an image is sent, GitHub can refuse it while it creates the package. If it happens again, open the package on your profile and, in **Package settings** > **Manage Actions access**, give this repository the role **Write** |
 | `has no secret DEPLOY_…` | The [environment](github.md#the-secrets) lacks it, or it was created in the repository with another name |
-| `SSH failed: the server is not the one in DEPLOY_KNOWN_HOSTS` | The key of the server changed. If you did not reinstall it, find out why before storing the new one |
+| `SSH failed: the server is not the one in DEPLOY_KNOWN_HOSTS` | `DEPLOY_HOST` is not written [as in that secret](github.md#the-secrets), or something else was stored in it. If both are right, the key of the server changed: if you did not reinstall it, find out why before storing the new one |
 | `SSH failed: the server refused DEPLOY_SSH_KEY for the user deploy` | Compare the line of [`authorized_keys`](server.md#the-user-and-the-folder) and the permissions with the guide |
 | `SSH failed: the server did not answer` | Wrong address or port, or a firewall. It must accept any address |
 | `The files on the server are not the ones of this version` | [Update them](operations.md#update-the-files-of-the-server) and run the failed jobs again |
 | `The server has no .env` | [Create it](server.md#the-files) |
-| `Cannot download the images. Are they public?` | Expected [in the first release](releases.md#the-first-one). Later, `deploy.log` has the reason. A required variable missing in `.env` also stops here |
+| `Cannot download the images. Are they public?` | In [the first release](releases.md#the-first-one), they may be private. Later, `deploy.log` has the reason. A required variable missing in `.env` also stops here |
 | `The migration failed` | The version of before is still running. `deploy.log` has the error. An invalid value in `.env` also stops here |
 | `did not become healthy` | See `deploy.log` and the [logs of the API](operations.md#read-the-logs) |
 | `Another deploy is running` | Wait for it, and run the failed jobs again |

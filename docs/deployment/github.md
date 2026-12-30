@@ -30,6 +30,9 @@ ssh-keyscan -t ed25519 -p 22 <server> 2>/dev/null > ~/.ssh/zenite-known-hosts
 ssh-keygen -lf ~/.ssh/zenite-known-hosts
 ```
 
+Write `<server>` exactly as in `DEPLOY_HOST`, and use the port of `DEPLOY_PORT`. SSH looks for that same text in the
+file: with a name in one and the IP in the other, it refuses the server.
+
 The last command shows a fingerprint. On the server, this one must show the same:
 
 ```sh
