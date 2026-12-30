@@ -18,6 +18,11 @@ interface FakePhone {
   refusals: number;
   channels: Map<string, Notifications.NotificationChannelInput>;
   tokenListeners: Set<Notifications.PushTokenListener>;
+  isOnline: boolean;
+  /** What Firebase gave to the app. Null before the first one, and after it is erased. */
+  deviceToken: string | null;
+  /** The device token that Expo sends the notices to. */
+  linkedToken: string | null;
   expoToken: string;
   /** Saved in the phone. With it, the package links the phone to Expo again by itself at the next start. */
   isAutoRegistered: boolean;
@@ -30,6 +35,9 @@ const createPhone = (): FakePhone => ({
   refusals: 0,
   channels: new Map(),
   tokenListeners: new Set(),
+  isOnline: true,
+  deviceToken: null,
+  linkedToken: null,
   expoToken: "ExponentPushToken[test]",
   isAutoRegistered: false,
 });
@@ -44,7 +52,23 @@ export function resetPhone(): void {
   Object.assign(phone, createPhone());
 }
 
-/** Firebase tells the app the token of the phone, new or not. */
+/** Whether a notice of the API gets to the phone. An erased token gets nothing. */
+export const getsNotices = (): boolean => phone.deviceToken !== null && phone.deviceToken === phone.linkedToken;
+
+const tellListeners = (data: string) => phone.tokenListeners.forEach((listener) => listener({ type: "android", data }));
+
+/** Firebase gives the app a token by itself. */
 export function emitDeviceToken(data: string): void {
-  phone.tokenListeners.forEach((listener) => listener({ type: "android", data }));
+  phone.deviceToken = data;
+  tellListeners(data);
+}
+
+let tokensGiven = 0;
+
+/** The app asks for the token. Firebase answers with the one it has, or a new one, and tells the listeners either way. */
+export function readDeviceToken(): string {
+  if (!phone.deviceToken && !phone.isOnline) throw new Error("SERVICE_NOT_AVAILABLE");
+  const token = (phone.deviceToken ??= `device-token-${(tokensGiven += 1)}`);
+  setTimeout(() => tellListeners(token));
+  return token;
 }

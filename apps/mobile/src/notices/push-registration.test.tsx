@@ -13,7 +13,7 @@ import { act, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { Alert, type AlertButton } from "react-native";
 
-import { emitDeviceToken, foreground, permissions, phone } from "@/testing/fake-phone";
+import { emitDeviceToken, foreground, getsNotices, permissions, phone } from "@/testing/fake-phone";
 import { openApp, pass, press } from "@/testing/open-app";
 
 const PROJECT_ID = "test-project";
@@ -39,7 +39,7 @@ async function open(options?: Options) {
 /** Closes the app and opens it again. What is in the phone stays. */
 async function reopen(options?: Options) {
   await screen.unmount();
-  jest.mocked(requestPermissionsAsync).mockClear();
+  jest.clearAllMocks();
   return open(options);
 }
 
@@ -56,6 +56,9 @@ async function confirmSignOut() {
   const [, , buttons] = alert.mock.lastCall as [string, string, AlertButton[]];
   await act(async () => buttons.find(({ text }) => text === "Sair")?.onPress?.());
 }
+
+/** Whether the app still has to stop the notices of a person who left. */
+const hasToStop = async () => (await SecureStore.getItemAsync("zenite.notices-to-stop")) !== null;
 
 const registrations = (api: Awaited<ReturnType<typeof openApp>>) =>
   api.calls.filter(({ operation }) => operation === "registerPushDevice");
@@ -257,7 +260,19 @@ describe("a failure is silent", () => {
 });
 
 describe("leaving", () => {
-  test("stops the notices even if the API and Firebase never answer", async () => {
+  test("stops the notices", async () => {
+    phone.permission = permissions.granted;
+    await open({ url: "/settings" });
+    expect(getsNotices()).toBe(true);
+
+    await confirmSignOut();
+    await pass(0);
+
+    expect(getsNotices()).toBe(false);
+    expect(await hasToStop()).toBe(false);
+  });
+
+  test("the login appears even if the API and Firebase never answer", async () => {
     phone.permission = permissions.granted;
     jest.mocked(unregisterForNotificationsAsync).mockReturnValueOnce(new Promise(() => {}));
     await open({ url: "/settings", replies: { deleteCurrentSession: "pending", registerPushDevice: "pending" } });
@@ -316,6 +331,114 @@ describe("leaving", () => {
     expect(screen).toHavePathname("/sign-in");
     expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
     expect(phone.tokenListeners.size).toBe(0);
+    expect(await hasToStop()).toBe(false);
+
+    await reopen({ token: null });
+
+    expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
+    expect(getsNotices()).toBe(true);
+  });
+
+  test("stops the notices even if it cannot save that it has to", async () => {
+    phone.permission = permissions.granted;
+    await open({ url: "/settings" });
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error("keystore"));
+
+    await confirmSignOut();
+    await pass(0);
+
+    expect(getsNotices()).toBe(false);
+    expect(screen).toHavePathname("/sign-in");
+  });
+});
+
+describe("leaving without network", () => {
+  /** The API keeps the session, and Firebase keeps the token. */
+  async function signOutOffline() {
+    phone.permission = permissions.granted;
+    const api = await open({ url: "/settings", replies: { deleteCurrentSession: "offline" } });
+    phone.isOnline = false;
+    await confirmSignOut();
+    await pass(5000);
+    expect(screen).toHavePathname("/sign-in");
+    return api;
+  }
+
+  test("the notices stop at the next opening with network", async () => {
+    await signOutOffline();
+    expect(unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(getsNotices()).toBe(true);
+
+    phone.isOnline = true;
+    await reopen({ token: null });
+
+    expect(unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(getsNotices()).toBe(false);
+    expect(await hasToStop()).toBe(false);
+
+    await reopen({ token: null });
+
+    expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
+  });
+
+  test("still without network, the next opening leaves it for later, and shows nothing", async () => {
+    await signOutOffline();
+
+    await reopen({ token: null });
+
+    expect(unregisterForNotificationsAsync).toHaveBeenCalledTimes(1);
+    expect(await hasToStop()).toBe(true);
+    expect(screen).toHavePathname("/sign-in");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("a new login registers the phone, and the next openings keep it", async () => {
+    const api = await signOutOffline();
+    phone.isOnline = true;
+
+    await signIn();
+
+    expect(registrations(api).at(-1)?.authorization).toBe("Bearer new-token");
+    expect(getsNotices()).toBe(true);
+    expect(await hasToStop()).toBe(false);
+
+    await reopen({ token: "new-token" });
+
+    expect(unregisterForNotificationsAsync).not.toHaveBeenCalled();
+    expect(getsNotices()).toBe(true);
+  });
+
+  test("a new login does not wait for a Firebase that never answers", async () => {
+    jest.mocked(unregisterForNotificationsAsync).mockReturnValueOnce(new Promise(() => {}));
+    const api = await signOutOffline();
+    phone.isOnline = true;
+
+    await signIn();
+
+    expect(registrations(api).at(-1)?.authorization).toBe("Bearer new-token");
+    expect(getsNotices()).toBe(true);
+    expect(await hasToStop()).toBe(false);
+  });
+
+  test("Firebase that erases the token only after a new login does not leave the phone without notices", async () => {
+    const unregister = jest.mocked(unregisterForNotificationsAsync).getMockImplementation()!;
+    jest.mocked(unregisterForNotificationsAsync).mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+      return unregister();
+    });
+    const api = await signOutOffline();
+    phone.isOnline = true;
+    await signIn();
+    const { deviceToken } = phone;
+    const before = registrations(api).length;
+
+    await pass(60_000);
+
+    expect(phone.deviceToken).not.toBe(deviceToken);
+    expect(getsNotices()).toBe(true);
+    expect(registrations(api).length).toBeGreaterThan(before);
+    expect(registrations(api).at(-1)?.authorization).toBe("Bearer new-token");
+    expect(await hasToStop()).toBe(false);
   });
 });
 
@@ -332,6 +455,7 @@ test("the other platforms have the same functions, which do nothing", async () =
 
   await others.registerPhone();
   await others.forgetPhone();
+  await others.finishForgettingPhone();
   others.watchDeviceToken()();
   others.showNoticesWithAppOpen();
 

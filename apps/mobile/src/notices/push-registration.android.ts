@@ -11,7 +11,7 @@ import {
   unregisterForNotificationsAsync,
   type DevicePushToken,
 } from "expo-notifications";
-import { getItemAsync, setItemAsync } from "expo-secure-store";
+import { deleteItemAsync, getItemAsync, setItemAsync } from "expo-secure-store";
 
 import { savePushDevice } from "@zenite/core";
 
@@ -20,9 +20,17 @@ const CHANNELS = { daily: "Produção do dia", monthly: "Resumo do mês", access
 
 const ANSWERED_KEY = "zenite.notices-answered";
 
+/** Saved from the moment the person leaves until Firebase erases the token. */
+const TO_STOP_KEY = "zenite.notices-to-stop";
+
+/** Whether the phone should get notices now. Firebase may finish erasing the token only after the next login. */
+let isWanted = false;
+
 /** Asks for permission, only once, and tells the API where to send the notices of this session. */
 export function registerPhone(): Promise<void> {
+  isWanted = true;
   return ignoreFailure(async () => {
+    await ignoreFailure(() => deleteItemAsync(TO_STOP_KEY));
     // Before the question: Android 13 only shows it to an app with channels.
     for (const [id, name] of Object.entries(CHANNELS)) {
       await setNotificationChannelAsync(id, { name, importance: AndroidImportance.DEFAULT });
@@ -31,22 +39,34 @@ export function registerPhone(): Promise<void> {
   });
 }
 
-/** Stops the notices in the phone itself, because the server may not answer. */
+/**
+ * Stops the notices when the API does not answer. Firebase needs the network for that too: without it, the notices go on
+ * until the app opens with network, and finishForgettingPhone tries again.
+ */
 export async function forgetPhone(): Promise<void> {
+  isWanted = false;
+  await ignoreFailure(() => setItemAsync(TO_STOP_KEY, "true"));
   await Promise.all([
     // Otherwise the package links the phone to Expo again at the next start, even without a session.
     ignoreFailure(() => setAutoServerRegistrationEnabledAsync(false)),
-    ignoreFailure(unregisterForNotificationsAsync),
+    ignoreFailure(eraseDeviceToken),
   ]);
+}
+
+/**
+ * For an opening without a session. It does nothing if the session ended by itself, because that phone still has to get the
+ * notice to sign in again.
+ */
+export function finishForgettingPhone(): Promise<void> {
+  return ignoreFailure(async () => {
+    if (await getItemAsync(TO_STOP_KEY)) await forgetPhone();
+  });
 }
 
 /** Registers the phone again when Firebase changes its token. Returns how to stop. */
 export function watchDeviceToken(): () => void {
   const subscription = addPushTokenListener((deviceToken) => {
-    void ignoreFailure(async () => {
-      // Firebase gives the first token by itself, maybe before the person answers.
-      if ((await getPermissionsAsync()).granted) await savePhone(deviceToken);
-    });
+    void ignoreFailure(() => savePhoneIfAllowed(deviceToken));
   });
   return () => subscription.remove();
 }
@@ -74,6 +94,17 @@ async function getPermission(): Promise<boolean> {
   // If it cannot be saved, the app asks once more, and Android does not show a third question.
   await ignoreFailure(() => setItemAsync(ANSWERED_KEY, "true"));
   return answer.granted;
+}
+
+async function eraseDeviceToken(): Promise<void> {
+  await unregisterForNotificationsAsync();
+  // While Firebase erases a token, it still gives it to who asks. A login in the meantime registered the one now erased.
+  await (isWanted ? savePhoneIfAllowed() : deleteItemAsync(TO_STOP_KEY));
+}
+
+/** For when nobody asked the person: Firebase may give a token before the answer about the permission. */
+async function savePhoneIfAllowed(devicePushToken?: DevicePushToken): Promise<void> {
+  if ((await getPermissionsAsync()).granted) await savePhone(devicePushToken);
 }
 
 /** Inside the listener, the token has to come from it: without one, the package asks Firebase, which calls the listener again. */

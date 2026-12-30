@@ -1,6 +1,6 @@
 import type * as Notifications from "expo-notifications";
 
-import { emitDeviceToken, foreground, permissions, phone } from "../src/testing/fake-phone";
+import { foreground, permissions, phone, readDeviceToken } from "../src/testing/fake-phone";
 
 export const AndroidImportance = { DEFAULT: 5 };
 
@@ -37,8 +37,10 @@ export const addPushTokenListener = jest.fn((listener: Notifications.PushTokenLi
 export const getExpoPushTokenAsync = jest.fn(
   async ({ projectId, devicePushToken }: Notifications.ExpoPushTokenOptions = {}) => {
     // Without the token of the device, the package asks Firebase for it, and that alone calls the listeners.
-    if (!devicePushToken) setTimeout(() => emitDeviceToken("device-token"));
+    const deviceToken = devicePushToken?.data ?? readDeviceToken();
     if (!projectId) throw new Error('No "projectId" found.');
+    if (!phone.isOnline) throw new Error("Error encountered while fetching Expo token");
+    phone.linkedToken = deviceToken;
     phone.isAutoRegistered = true;
     return { type: "expo", data: phone.expoToken };
   },
@@ -48,4 +50,9 @@ export const setAutoServerRegistrationEnabledAsync = jest.fn(async (isEnabled: b
   phone.isAutoRegistered = isEnabled;
 });
 
-export const unregisterForNotificationsAsync = jest.fn(async () => {});
+export const unregisterForNotificationsAsync = jest.fn(async () => {
+  if (phone.deviceToken === null) return;
+  // Firebase erases the token in its server, and only then in the phone.
+  if (!phone.isOnline) throw new Error("SERVICE_NOT_AVAILABLE");
+  phone.deviceToken = null;
+});

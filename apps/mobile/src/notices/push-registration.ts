@@ -4,6 +4,8 @@ export async function registerPhone(): Promise<void> {}
 
 export async function forgetPhone(): Promise<void> {}
 
+export async function finishForgettingPhone(): Promise<void> {}
+
 export function watchDeviceToken(): () => void {
   return () => {};
 }

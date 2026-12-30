@@ -10,7 +10,11 @@ import { resetPhone } from "./fake-phone";
 
 type Replies = Parameters<typeof installFakeApi>[0];
 
-const KEYS = { token: "zenite.session", noticesAnswered: "zenite.notices-answered" };
+const KEYS = {
+  token: "zenite.session",
+  noticesAnswered: "zenite.notices-answered",
+  noticesToStop: "zenite.notices-to-stop",
+};
 const ROUTES = "./src/app";
 
 interface OpenOptions {
