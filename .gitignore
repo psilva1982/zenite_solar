@@ -4,8 +4,9 @@
 node_modules/
 .turbo/
 dist/
-.env
-.env*.local
+# Only the examples, which have no values, go to Git.
+.env*
+!.env.example
 .expo/
 expo-env.d.ts
 apps/mobile/android/
