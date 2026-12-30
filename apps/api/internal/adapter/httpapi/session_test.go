@@ -3,6 +3,8 @@ package httpapi
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -222,6 +224,118 @@ func TestLoginRateLimitPerVisitorBehindProxy(t *testing.T) {
 
 		requireProblem(t, login("203.0.113.7"), http.StatusTooManyRequests, "too_many_attempts")
 		assert.Equal(t, http.StatusCreated, login("203.0.113.8").Code)
+	})
+}
+
+// visitor sends requests through a proxy, always from the same address and never over the limit per minute.
+type visitor struct {
+	address string
+	router  http.Handler
+}
+
+func (v visitor) send(r *http.Request) *httptest.ResponseRecorder {
+	time.Sleep(20 * time.Second) // of the fake clock
+	r.RemoteAddr = "172.18.0.2:1000"
+	r.Header.Set(visitorHeader, v.address)
+	response := httptest.NewRecorder()
+	v.router.ServeHTTP(response, r)
+	return response
+}
+
+func (v visitor) login() *httptest.ResponseRecorder {
+	return v.send(newRequest("POST", "/v1/sessions", loginBody("mobile")))
+}
+
+func newVisitors(t *testing.T, a *app) (first, second visitor) {
+	a.clientIPHeader = visitorHeader
+	router := a.router(t)
+	return visitor{guesser, router}, visitor{owner, router}
+}
+
+func TestTenWrongPasswordsBlockTheLogin(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		wrong, other := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 10 {
+			requireProblem(t, wrong.login(), http.StatusUnauthorized, "invalid_credentials")
+		}
+
+		*a.login = fakeLogin{} // from here on, the password is right
+		response := wrong.login()
+		requireProblem(t, response, http.StatusTooManyRequests, "login_blocked")
+		assert.Empty(t, a.login.email, "a blocked login must not reach Solarman")
+		seconds, err := strconv.Atoi(response.Header().Get("Retry-After"))
+		require.NoError(t, err)
+		assert.Equal(t, 3600-20, seconds)
+
+		assert.Equal(t, http.StatusCreated, other.login().Code)
+
+		time.Sleep(time.Hour)
+		assert.Equal(t, http.StatusCreated, wrong.login().Code)
+	})
+}
+
+func TestBlockedAddressKeepsItsSessions(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 10 {
+			home.login()
+		}
+		requireProblem(t, home.login(), http.StatusTooManyRequests, "login_blocked")
+
+		assert.Equal(t, http.StatusOK, home.send(authorized("GET", "/v1/settings", "")).Code)
+	})
+}
+
+func TestOnlyWrongCredentialsCount(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		for _, cause := range []error{domain.ErrSolarmanUnavailable, domain.ErrSessionExpired} {
+			a.login.err = cause
+			for range 10 {
+				home.login()
+			}
+		}
+		for range 10 {
+			home.send(newRequest("POST", "/v1/sessions", `{"email":"me@example.com"}`))
+		}
+
+		a.login.err = nil
+		assert.Equal(t, http.StatusCreated, home.login().Code)
+	})
+}
+
+func TestLoginClearsTheFailures(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		for range 2 {
+			a.login.err = domain.ErrInvalidCredentials
+			for range 9 {
+				require.Equal(t, http.StatusUnauthorized, home.login().Code)
+			}
+			a.login.err = nil
+			require.Equal(t, http.StatusCreated, home.login().Code)
+		}
+	})
+}
+
+func TestBlockIsLoggedWithoutCredentials(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		wrong, _ := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 12 {
+			wrong.login()
+		}
+
+		assert.Equal(t, 1, strings.Count(a.log.String(), `"level":"WARN","msg":"Login blocked"`))
+		assert.NotContains(t, a.log.String(), "me@example.com")
+		assert.NotContains(t, a.log.String(), "hunter2")
 	})
 }
 

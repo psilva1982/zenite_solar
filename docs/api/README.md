@@ -29,6 +29,7 @@ Errors use `application/problem+json` (RFC 9457). The apps choose the message fr
 | `not_found` | 404 | Unknown route or method |
 | `origin_not_allowed` | 403 | Change requested by an unknown site |
 | `too_many_attempts` | 429 | More than 5 logins per minute from the same address |
+| `login_blocked` | 429 | 10 wrong passwords in an hour from the same address. `Retry-After` has the seconds left |
 | `solarman_unavailable` | 502 | Solarman failed and there is nothing stored |
 | `quota_exhausted` | 503 | Call limit reached and there is nothing stored |
 | `internal_error` | 500 | Unexpected failure |

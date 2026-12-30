@@ -11,6 +11,7 @@ import (
 // server implements the operations of the contract.
 type server struct {
 	Deps
+	guard *loginGuard
 }
 
 var _ gen.StrictServerInterface = (*server)(nil)

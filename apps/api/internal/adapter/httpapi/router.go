@@ -83,7 +83,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 		ErrorHandlerWithOpts: rejectInvalidRequest,
 	})
 
-	s := &server{Deps: d}
+	s := &server{Deps: d, guard: newLoginGuard()}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, s.logRequests, s.recoverPanics, s.allowOrigins(), s.rejectUnknownOrigins)
 	r.NotFound(notFound)
@@ -93,6 +93,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 		r.Use(
 			middleware.SetHeader("Cache-Control", "no-store"),
 			middleware.RequestSize(maxRequestBody),
+			s.refuseBlockedLogins,
 			s.limitLogins(),
 			s.authenticate,
 			validate,

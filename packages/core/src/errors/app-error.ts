@@ -7,6 +7,7 @@ export type AppErrorCode =
   | "invalid_request"
   | "invalid_credentials"
   | "too_many_attempts"
+  | "login_blocked"
   | "server_error";
 
 /** The only error that leaves the repositories. It never carries the request, which may have the password. */
@@ -29,6 +30,7 @@ const texts: Record<AppErrorCode, string> = {
   invalid_request: "Confira o que você digitou.",
   invalid_credentials: "E-mail ou senha incorretos.",
   too_many_attempts: "Muitas tentativas. Espere um minuto.",
+  login_blocked: "Muitas senhas erradas. Tente de novo em uma hora.",
   server_error: "Algo deu errado no servidor. Tente de novo.",
 };
 
