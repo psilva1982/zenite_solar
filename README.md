@@ -78,3 +78,7 @@ yes, the solar panels are mandatory. Got everything? The [setup guide](docs/deve
 ## 👋 Made by
 
 [psilva1982](https://github.com/psilva1982), who also writes at [psilva1982.dev](https://psilva1982.dev). The curious can keep digging in the [documentation](docs/README.md).
+
+The design is based on two Dribbble shots: [HELION Smart Solar Energy Monitoring App](https://dribbble.com/shots/27908507-HELION-Smart-Solar-Energy-Monitoring-App),
+for the phone, and [HELION Solar Energy Monitoring Management Dashboard](https://dribbble.com/shots/27913019-HELION-Solar-Energy-Monitoring-Management-Dashboard),
+for the web panel. The credit for the good taste goes there.

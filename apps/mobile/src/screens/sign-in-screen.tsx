@@ -10,9 +10,11 @@ export function SignInScreen() {
 
   return (
     <Screen isFullBleed>
-      <RoofHeader />
-      <Logo />
-      <View className="mt-auto gap-2 pt-[260px]">
+      <View className="grow pb-[260px]">
+        <RoofHeader />
+        <Logo />
+      </View>
+      <View className="gap-2">
         <Text role="heading" aria-level={1} className="font-light text-[32px] leading-[37px] text-ink">
           {"Quanto o seu telhado\n"}
           <Text className="font-normal text-accent-text">gera hoje.</Text>
