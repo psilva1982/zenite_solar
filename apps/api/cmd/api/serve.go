@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/expo"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/httpapi"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/postgres"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/solarman"
@@ -43,11 +44,12 @@ func runServe(ctx context.Context, getenv func(string) string, stdout, stderr io
 		return fail(stderr, err)
 	}
 	defer pool.Close()
-	handler, err := newHandler(cfg, pool, time.Now, logger)
+	push := expo.NewClient(expo.BaseURL, &http.Client{}, time.Now)
+	app, err := newApplication(cfg, pool, time.Now, push, logger)
 	if err != nil {
 		return fail(stderr, err)
 	}
-	if err := listen(ctx, cfg.HTTPAddr, handler, logger); err != nil {
+	if err := listen(ctx, cfg.HTTPAddr, app.handler, app.notifier.Run, logger); err != nil {
 		return fail(stderr, err)
 	}
 	return 0
@@ -67,8 +69,16 @@ func connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// newHandler builds the API and connects its parts.
-func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logger *slog.Logger) (http.Handler, error) {
+type application struct {
+	handler  http.Handler
+	notifier *usecase.Notifier
+}
+
+// newApplication builds the API and connects its parts. The routes and the notices share the readers, and so the
+// waits after a failure.
+func newApplication(
+	cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, push usecase.PushSender, logger *slog.Logger,
+) (application, error) {
 	client := solarman.NewClient(cfg.SolarmanBaseURL, cfg.SolarmanAppID, cfg.SolarmanAppSecret, &http.Client{},
 		countCalls(postgres.NewCallCounter(pool), clock, cfg.DailyCallLimit))
 	gateway := solarman.NewGateway(client, clock)
@@ -77,6 +87,7 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 	sessions := postgres.NewSessionStore(pool)
 	settings := postgres.NewSettingsStore(pool)
 	plants := postgres.NewPlantStore(pool)
+	devices := postgres.NewPushDeviceStore(pool)
 	snapshots := postgres.NewSnapshotStore(pool)
 
 	refresher := usecase.NewRefresher(clock, logger)
@@ -86,9 +97,9 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 	inverter := usecase.NewInverterReader(connector, gateway, plant, settings, snapshots, refresher, clock)
 	energies := usecase.NewEnergyReader(connector, gateway, postgres.NewEnergyStore(pool), plant, refresher, clock)
 
-	return httpapi.NewRouter(httpapi.Deps{
+	handler, err := httpapi.NewRouter(httpapi.Deps{
 		Login:          usecase.NewLogin(gateway, accounts, sessions, plants, clock, cfg.AllowedEmail, cfg.SolarmanStationID),
-		Sessions:       usecase.NewSessions(sessions, accounts, postgres.NewPushDeviceStore(pool), clock),
+		Sessions:       usecase.NewSessions(sessions, accounts, devices, clock),
 		Settings:       usecase.NewSettings(settings),
 		Overview:       usecase.NewGetOverview(connector, plant, curves, energies, inverter, settings, clock),
 		Generation:     usecase.NewGetGeneration(connector, curves, energies, inverter, settings, clock),
@@ -101,6 +112,20 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 		ClientIPHeader: cfg.ClientIPHeader,
 		Logger:         logger,
 	})
+	if err != nil {
+		return application{}, err
+	}
+	notifier := usecase.NewNotifier(usecase.NotifierDeps{
+		Plants:   plants,
+		Sessions: sessions,
+		Devices:  devices,
+		Notices:  postgres.NewNoticeStore(pool),
+		Sender:   push,
+		Writer:   usecase.NewNoticeWriter(connector, plant, energies, clock),
+		Clock:    clock,
+		Logger:   logger,
+	})
+	return application{handler: handler, notifier: notifier}, nil
 }
 
 // countCalls enforces the daily limit. Logins stay out of it: whoever knows the e-mail could otherwise
@@ -114,12 +139,25 @@ func countCalls(counter *postgres.CallCounter, clock usecase.Clock, limit int) s
 	}
 }
 
-// listen serves until ctx ends and then lets the running requests finish.
-func listen(ctx context.Context, address string, handler http.Handler, logger *slog.Logger) error {
+// listen serves and looks for notices until ctx ends. Without the address there are no notices either: the API that
+// has it may be the one that already sends them.
+func listen(
+	ctx context.Context, address string, handler http.Handler, pass func(context.Context) error, logger *slog.Logger,
+) error {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", address)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
+	return serve(ctx, listener, handler, pass, logger)
+}
+
+// serve lets the running requests and the running pass finish when ctx ends.
+func serve(
+	ctx context.Context, listener net.Listener, handler http.Handler, pass func(context.Context) error,
+	logger *slog.Logger,
+) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	server := &http.Server{
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -132,17 +170,24 @@ func listen(ctx context.Context, address string, handler http.Handler, logger *s
 
 	stopped := make(chan error, 1)
 	go func() { stopped <- server.Serve(listener) }()
+	waitForPass := startNotices(ctx, pass, logger)
+	var failure error
 	select {
 	case err := <-stopped:
-		return fmt.Errorf("serve: %w", err)
+		failure = fmt.Errorf("serve: %w", err)
+		stop()
 	case <-ctx.Done():
+		logger.InfoContext(ctx, "Stopping")
 	}
 
-	logger.InfoContext(ctx, "Stopping")
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	// The requests and the pass share one limit, because Docker kills the container 10 seconds after asking it to stop.
+	limit, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
-	if err := server.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return fmt.Errorf("stop: %w", err)
+	if failure == nil {
+		if err := server.Shutdown(limit); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			failure = fmt.Errorf("stop: %w", err)
+		}
 	}
-	return nil
+	waitForPass(limit)
+	return failure
 }
