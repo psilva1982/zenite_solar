@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"crypto/sha256"
+	"errors"
 	"testing"
 	"time"
 
@@ -30,7 +31,9 @@ func (f *loginFixture) login() *Login {
 	return NewLogin(f.gateway, f.accounts, f.sessions, f.plants, f.clock.Now, "me@example.com", f.stationID)
 }
 
-func (f *loginFixture) auth() *Sessions { return NewSessions(f.sessions, f.accounts, f.clock.Now) }
+func (f *loginFixture) auth() *Sessions {
+	return NewSessions(f.sessions, f.accounts, f.phones, f.clock.Now)
+}
 
 func TestLoginRejectsOtherEmailWithoutCallingSolarman(t *testing.T) {
 	f := newLoginFixture(t)
@@ -194,6 +197,61 @@ func TestRevokeAllAfterPasswordChange(t *testing.T) {
 		_, err := f.auth().Authenticate(t.Context(), session.Token)
 		require.ErrorIs(t, err, domain.ErrSessionExpired)
 	}
+}
+
+func TestRegisterPushDevice(t *testing.T) {
+	f := newLoginFixture(t)
+	issued, err := f.login().Execute(t.Context(), "me@example.com", "secret")
+	require.NoError(t, err)
+
+	require.NoError(t, f.auth().RegisterPushDevice(t.Context(), issued.Token, "ExponentPushToken[a]"))
+
+	hash := sha256.Sum256([]byte(issued.Token))
+	assert.Equal(t, []memoryDevice{
+		{pushToken: "ExponentPushToken[a]", session: string(hash[:]), registeredAt: f.clock.now},
+	}, f.phones.rows)
+}
+
+// loginWithPhone opens a session and registers a phone for it.
+func (f *loginFixture) loginWithPhone(t *testing.T, pushToken string) IssuedSession {
+	t.Helper()
+	issued, err := f.login().Execute(t.Context(), "me@example.com", "secret")
+	require.NoError(t, err)
+	require.NoError(t, f.auth().RegisterPushDevice(t.Context(), issued.Token, pushToken))
+	return issued
+}
+
+func (f *loginFixture) phoneList(t *testing.T) []PushDevice {
+	t.Helper()
+	devices, err := f.phones.List(t.Context(), f.clock.now)
+	require.NoError(t, err)
+	return devices
+}
+
+func TestLogoutForgetsThePhone(t *testing.T) {
+	f := newLoginFixture(t)
+	phone := f.loginWithPhone(t, "ExponentPushToken[a]")
+	f.loginWithPhone(t, "ExponentPushToken[b]")
+
+	require.NoError(t, f.auth().Logout(t.Context(), phone.Token))
+
+	assert.Equal(t, []PushDevice{{PushToken: "ExponentPushToken[b]", SessionValid: true}}, f.phoneList(t))
+
+	// The phones are still there to be told that the access ended.
+	require.NoError(t, f.auth().RevokeAll(t.Context()))
+
+	assert.Equal(t, []PushDevice{{PushToken: "ExponentPushToken[b]"}}, f.phoneList(t))
+}
+
+func TestLogoutKeepsTheSessionWhileThePhoneCannotBeRemoved(t *testing.T) {
+	f := newLoginFixture(t)
+	phone := f.loginWithPhone(t, "ExponentPushToken[a]")
+	f.phones.removeErr = errors.New("database is down")
+
+	require.ErrorIs(t, f.auth().Logout(t.Context(), phone.Token), f.phones.removeErr)
+
+	_, err := f.auth().Authenticate(t.Context(), phone.Token)
+	require.NoError(t, err)
 }
 
 func TestSettingsUpdate(t *testing.T) {

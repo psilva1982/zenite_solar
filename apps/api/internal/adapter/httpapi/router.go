@@ -30,6 +30,7 @@ type LoginService interface {
 type SessionService interface {
 	Authenticate(ctx context.Context, token string) (domain.Session, error)
 	Logout(ctx context.Context, token string) error
+	RegisterPushDevice(ctx context.Context, token, pushToken string) error
 	RevokeAll(ctx context.Context) error
 }
 

@@ -84,6 +84,10 @@ func TestContract(t *testing.T) {
 		},
 		{name: "logout", request: authorized("DELETE", "/v1/sessions/current", ""), status: 204},
 		{
+			name: "register phone", status: 204,
+			request: authorized("PUT", "/v1/sessions/current/push-device", `{"pushToken":"ExponentPushToken[a]"}`),
+		},
+		{
 			name: "overview",
 			prepare: func(a *app) {
 				a.inverterName = ptr("Inversor 3 kW")
@@ -260,6 +264,9 @@ func TestInputReachesTheUseCase(t *testing.T) {
 	a.do(t, newRequest("POST", "/v1/sessions", loginBody("web")))
 	assert.Equal(t, "me@example.com", a.login.email)
 	assert.Equal(t, "hunter2", a.login.password)
+
+	a.do(t, authorized("PUT", "/v1/sessions/current/push-device", `{"pushToken":"ExpoPushToken[a]"}`))
+	assert.Equal(t, map[string]string{validToken: "ExpoPushToken[a]"}, a.sessions.phones)
 
 	a.do(t, authorized("GET", "/v1/generation?period=year&date=2025", ""))
 	assert.Equal(t, domain.PeriodYear, a.generation.period)

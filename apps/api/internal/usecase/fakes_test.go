@@ -425,6 +425,9 @@ func (m *memoryDevices) Remove(_ context.Context, pushToken string) error {
 }
 
 func (m *memoryDevices) RemoveOfSession(_ context.Context, sessionHash []byte) error {
+	if m.removeErr != nil {
+		return m.removeErr
+	}
 	m.rows = slices.DeleteFunc(m.rows, func(d memoryDevice) bool { return d.session == string(sessionHash) })
 	return nil
 }

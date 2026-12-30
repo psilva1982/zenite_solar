@@ -91,6 +91,7 @@ func TestMissingSession(t *testing.T) {
 	for _, r := range []*http.Request{
 		newRequest("GET", "/v1/sessions/current", ""),
 		newRequest("DELETE", "/v1/sessions/current", ""),
+		newRequest("PUT", "/v1/sessions/current/push-device", `{"pushToken":"ExponentPushToken[a]"}`),
 		newRequest("GET", "/v1/overview", ""),
 		newRequest("GET", "/v1/generation?period=day", ""),
 		newRequest("GET", "/v1/inverter", ""),

@@ -88,7 +88,7 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 
 	return httpapi.NewRouter(httpapi.Deps{
 		Login:          usecase.NewLogin(gateway, accounts, sessions, plants, clock, cfg.AllowedEmail, cfg.SolarmanStationID),
-		Sessions:       usecase.NewSessions(sessions, accounts, clock),
+		Sessions:       usecase.NewSessions(sessions, accounts, postgres.NewPushDeviceStore(pool), clock),
 		Settings:       usecase.NewSettings(settings),
 		Overview:       usecase.NewGetOverview(connector, plant, curves, energies, inverter, settings, clock),
 		Generation:     usecase.NewGetGeneration(connector, curves, energies, inverter, settings, clock),

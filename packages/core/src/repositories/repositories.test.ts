@@ -2,6 +2,7 @@ import { AppError } from "../errors/app-error";
 import { buildOverview, installFakeApi, type FakeApi, type FakeReply } from "../testing";
 
 import * as plant from "./plant-repository";
+import * as pushDevice from "./push-device-repository";
 import * as sessions from "./session-repository";
 import * as settings from "./settings-repository";
 
@@ -73,6 +74,18 @@ test("a cancelled request is not a failure of the server", async () => {
   controller.abort();
 
   await expect(request).rejects.not.toBeInstanceOf(AppError);
+});
+
+test("sends the push token of the phone", async () => {
+  await expect(pushDevice.savePushDevice("ExponentPushToken[a]")).resolves.toBeUndefined();
+
+  expect(api.calls).toMatchObject([{ operation: "registerPushDevice", body: { pushToken: "ExponentPushToken[a]" } }]);
+});
+
+test("a server without notices is an error of the app", async () => {
+  api.set("registerPushDevice", { status: 404, problem: "not_found" });
+
+  expect(await failure(pushDevice.savePushDevice("ExponentPushToken[a]"))).toMatchObject({ code: "server_error", status: 404 });
 });
 
 test("the login says which kind of app it is", async () => {
