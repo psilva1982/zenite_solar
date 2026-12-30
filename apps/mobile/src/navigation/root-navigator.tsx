@@ -4,11 +4,14 @@ import { useEffect } from "react";
 import { useSession } from "@zenite/core";
 import { colors } from "@zenite/ui";
 
+import { usePushRegistration } from "@/notices/use-push-registration";
+
 /** Without a session, only the login exists. The opening screen stays until it is known whether there is one. */
 export function RootNavigator() {
   const { status } = useSession();
   const isLoading = status === "loading";
   const isSignedIn = status === "signed_in";
+  usePushRegistration();
 
   useEffect(() => {
     if (!isLoading) SplashScreen.hide();

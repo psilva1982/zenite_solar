@@ -8,11 +8,13 @@ import { readApiUrl, SessionProvider } from "@zenite/core";
 import { useAppFonts } from "@zenite/ui";
 
 import { RootNavigator } from "@/navigation/root-navigator";
+import { forgetPhone, showNoticesWithAppOpen } from "@/notices/push-registration";
 import { InvalidServerScreen } from "@/screens/invalid-server-screen";
 import { secureTokenStore } from "@/session/secure-token-store";
 import { useAppFocus } from "@/setup/use-app-focus";
 
 SplashScreen.preventAutoHideAsync();
+showNoticesWithAppOpen();
 
 export const unstable_settings = { anchor: "(tabs)" };
 
@@ -28,7 +30,7 @@ export default function RootLayout() {
       {apiUrl === null ? (
         <InvalidServerScreen />
       ) : (
-        <SessionProvider apiUrl={apiUrl} client="mobile" tokenStore={secureTokenStore}>
+        <SessionProvider apiUrl={apiUrl} client="mobile" tokenStore={secureTokenStore} onSignOut={forgetPhone}>
           <RootNavigator />
         </SessionProvider>
       )}

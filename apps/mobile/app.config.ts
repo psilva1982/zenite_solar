@@ -5,6 +5,10 @@ const isDevelopment = process.env.APP_VARIANT === "development";
 
 const id = isDevelopment ? "dev.psilva1982.zenite.dev" : "dev.psilva1982.zenite";
 const canvas = "#F1EFEA";
+const accent = "#F08A1C";
+
+/** Public. Without it, the phone does not register to get the notices. */
+const EXPO_PROJECT_ID: string | undefined = undefined;
 
 const config: ExpoConfig = {
   name: isDevelopment ? "Zênite Dev" : "Zênite",
@@ -18,6 +22,7 @@ const config: ExpoConfig = {
   android: {
     package: id,
     adaptiveIcon: { foregroundImage: "./assets/adaptive-icon.png", backgroundColor: canvas },
+    googleServicesFile: "./google-services.json",
   },
   ios: { bundleIdentifier: id, supportsTablet: false },
   plugins: [
@@ -25,8 +30,19 @@ const config: ExpoConfig = {
     "expo-font",
     "expo-secure-store",
     ["expo-dev-client", { addGeneratedScheme: isDevelopment }],
+    [
+      "expo-notifications",
+      {
+        icon: "./assets/notification-icon.png",
+        color: accent,
+        defaultChannel: "daily",
+        // The entitlement of iOS needs a paid account, and iOS gets no notices.
+        enableRemoteNotifications: false,
+      },
+    ],
     ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: canvas }],
   ],
+  extra: { eas: { projectId: EXPO_PROJECT_ID } },
   experiments: { typedRoutes: true },
 };
 

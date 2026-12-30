@@ -10,8 +10,8 @@ import { createSessionController, type SessionOptions } from "./session-controll
 export type SessionProviderProps = PropsWithChildren<SessionOptions>;
 
 /** The options are read once, when the app starts. */
-export function SessionProvider({ apiUrl, client, tokenStore, children }: SessionProviderProps) {
-  const [controller] = useState(() => createSessionController({ apiUrl, client, tokenStore }));
+export function SessionProvider({ apiUrl, client, tokenStore, onSignOut, children }: SessionProviderProps) {
+  const [controller] = useState(() => createSessionController({ apiUrl, client, tokenStore, onSignOut }));
   const { status, error, endedMessage, queryClient } = useSyncExternalStore(
     controller.subscribe,
     controller.getState,
