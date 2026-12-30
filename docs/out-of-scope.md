@@ -2,12 +2,12 @@
 
 Remove an item when it is delivered.
 
-## Next stage: publication
+## Next stage
 
-- A VPS on the internet, with a domain, HTTPS and the web app on the same domain as the API. Development
-  keeps using the API of the computer, through its address in the local network.
-- Backup of the database, a login limit for each client behind the proxy, and the signing and delivery of
-  the Android app.
+- The signing and delivery of the Android app.
+- Backup of the database. The readings come again from Solarman: only the tariff and the refresh interval would be
+  lost.
+- Running `actionlint` and `shellcheck` in GitHub Actions.
 
 ## Waiting for something else
 
@@ -36,6 +36,12 @@ Remove an item when it is delivered.
 
 ## Known limits
 
+- The general limit of requests of Traefik adds up all the visitors, because it does not trust the headers of
+  Cloudflare. It belongs to [traefik-router](https://github.com/psilva1982/traefik-router).
+- Another container in the network of Traefik could [forge the address of a visitor](architecture/decisions/0009-trust-the-edge-for-the-visitor-address.md#consequences).
+- The site is out for a few seconds in each release, and a tab that was open may need a reload.
+- The API at home and the one on the server count their calls separately, but use the same quota of Solarman. Do not
+  leave both with an app open all day.
 - In a chart, a reading with more than 30 minutes of silence before and after it has no line of its own.
 - In the web panel at the width of a phone, some titles of the tables break in the middle of the word, and one
   caption of the history may be cut. On the phone, use the app.

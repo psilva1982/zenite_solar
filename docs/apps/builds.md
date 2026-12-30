@@ -3,17 +3,19 @@
 `EXPO_PUBLIC_API_URL` goes inside each build. A production build refuses an address without HTTPS: the app opens
 and says "Endereço do servidor inválido neste aplicativo."
 
-Production still has no server. See [what is missing](../out-of-scope.md#next-stage-publication).
+The address of production is `https://solar-api.rstec.dev.br`.
 
 ## Web
 
 ```sh
-EXPO_PUBLIC_API_URL=https://<domain> pnpm turbo build --filter=@zenite/web
+EXPO_PUBLIC_API_URL=https://solar-api.rstec.dev.br pnpm turbo build --filter=@zenite/web
 ```
 
 The result is in `apps/web/dist`: static files, with a single `index.html`. The server must answer with it for
-any address that is not a file, such as `/history`. The web app and the API must be on the same site, because of
-the cookie.
+any address that is not a file, such as `/history`, but not for a missing script or picture. The web app and the API
+must be on the same site, because of the cookie.
+
+`apps/web/Dockerfile` puts these files behind nginx. GitHub Actions does both in each [release](../deployment/releases.md).
 
 ## Android
 

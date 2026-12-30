@@ -60,6 +60,7 @@ Android app ─┘     │
 | API | Go, chi, PostgreSQL, sqlc, sql-migrate |
 | Contract | OpenAPI, oapi-codegen, Orval, Zod |
 | Monorepo | Turborepo, pnpm, Docker Compose |
+| [Deploy](docs/deployment/README.md) | GitHub Actions, Docker, Traefik, Cloudflare |
 
 There is a [longer tour](docs/architecture/overview.md), and a record of [why it is like this](docs/architecture/decisions/README.md).
 
@@ -71,7 +72,7 @@ yes, the solar panels are mandatory. Got everything? The [setup guide](docs/deve
 ## 🚧 Not yet
 
 - **iOS:** the same code should run there, but it has never been built. It is waiting for a Mac.
-- **The internet:** Zênite still lives at home, on the local network, so there is no demo to click.
+- **A demo to click:** Zênite only lets in the owner of the roof. The pictures above are the whole tour.
 - **The rest:** [what was left out, and why](docs/out-of-scope.md).
 
 ## 👋 Made by

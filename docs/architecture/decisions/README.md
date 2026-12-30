@@ -9,6 +9,8 @@
 | [0005](0005-validate-responses-in-repositories.md) | The apps check the answers of the API |
 | [0006](0006-gluestack-with-nativewind-4.md) | gluestack 5 with NativeWind 4 |
 | [0007](0007-own-motion-pieces-with-reanimated.md) | Own motion pieces with Reanimated |
+| [0008](0008-ready-images-over-ssh.md) | Ready images, started over SSH |
+| [0009](0009-trust-the-edge-for-the-visitor-address.md) | Trust the edge for the address of the visitor |
 
 New decisions get the next number and the same sections. Do not rewrite an accepted decision: add another
 one that replaces it.
