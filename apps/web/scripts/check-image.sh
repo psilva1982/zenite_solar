@@ -82,6 +82,11 @@ expect_status /version.txt 200
 expect_header /version.txt Cache-Control no-store
 [ "$(cat "$body")" = "$version" ] || problem "/version.txt is not $version"
 
+# Docker asks for the version every 5 seconds, and it would hide everything else.
+log=$(docker logs "$container" 2>&1)
+[[ $log == *"GET /history "* ]] || problem "the log does not have the requests"
+[[ $log != *"/version.txt"* ]] || problem "the log has the health checks"
+
 if [ "$problems" -gt 0 ]; then
   echo "$problems problems in $image"
   exit 1

@@ -70,7 +70,7 @@ push na main ─> confere a origem ─> lint, tipos, testes ─> monta e envia a
 - **Conferências:** `pnpm lint`, `pnpm typecheck`, `pnpm test` e o build da web. As mesmas rodam no pull request para a `main`, sem publicar nada, para a falha aparecer antes do merge.
 - **Imagens:** `ghcr.io/psilva1982/zenite-api` e `ghcr.io/psilva1982/zenite-web`, com o SHA do commit como única tag, para `linux/amd64`. Só este job tem permissão de escrita em pacotes.
 - **Uma por vez:** um deploy nunca é cancelado no meio. O seguinte espera.
-- **Segredos do GitHub:** ficam no ambiente `production`, limitado à branch `main`: endereço, porta e usuário do VPS, chave SSH e chave do host. O host é sempre conferido.
+- **Segredos do GitHub:** ficam no ambiente `production`, limitado à branch `main`: endereço e porta do VPS, chave SSH e chave do host. O host é sempre conferido. O usuário é sempre `deploy` e não é segredo: o GitHub apagaria essa palavra de todas as mensagens.
 - **Actions de terceiros** são fixadas pelo SHA do commit.
 - **Endereços públicos:** depois do deploy, o runner confere se a API responde e se a web entrega a versão nova. Uma falha aqui deixa o workflow vermelho, mas não volta a versão: a causa costuma ser DNS, Cloudflare ou Traefik, e a versão anterior falharia igual.
 

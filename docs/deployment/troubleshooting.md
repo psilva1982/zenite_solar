@@ -7,7 +7,7 @@
 | `Nothing was deployed: this commit does not come from a pull request of develop into main` | A commit went straight to `main`, or came from another branch. Merge `develop` through a pull request |
 | `has no secret DEPLOY_…` | The [environment](github.md#the-secrets) lacks it, or it was created in the repository with another name |
 | `SSH failed: the server is not the one in DEPLOY_KNOWN_HOSTS` | The key of the server changed. If you did not reinstall it, find out why before storing the new one |
-| `SSH failed: the server refused DEPLOY_USER or DEPLOY_SSH_KEY` | Compare the line of [`authorized_keys`](server.md#the-user-and-the-folder) and the permissions with the guide |
+| `SSH failed: the server refused DEPLOY_SSH_KEY for the user deploy` | Compare the line of [`authorized_keys`](server.md#the-user-and-the-folder) and the permissions with the guide |
 | `SSH failed: the server did not answer` | Wrong address or port, or a firewall. It must accept any address |
 | `The files on the server are not the ones of this version` | [Update them](operations.md#update-the-files-of-the-server) and run the failed jobs again |
 | `The server has no .env` | [Create it](server.md#the-files) |

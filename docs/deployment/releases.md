@@ -1,6 +1,7 @@
 # Releases
 
-Open a pull request from `develop` into `main` and merge it. The checks already run in the pull request, without
+Open a pull request from `develop` into `main` and merge it with **Create a merge commit**. With the other two
+methods the branches stop having the same commits, and the next pull requests repeat old changes. The checks already run in the pull request, without
 deploying anything. After the merge, follow the workflow **Deploy** in the **Actions** tab, or with `gh run watch`.
 
 ## What the workflow does

@@ -16,20 +16,18 @@ They go in the environment, not in the repository:
 |---|---|
 | `DEPLOY_HOST` | Address of the server, as an IP. GitHub hides it in the logs only in the exact form it has here |
 | `DEPLOY_PORT` | Port of SSH. Leave it out if it is 22 |
-| `DEPLOY_USER` | `deploy` |
-| `DEPLOY_SSH_KEY` | The whole content of `zenite-deploy`, the private key |
+| `DEPLOY_SSH_KEY` | The whole content of `~/.ssh/zenite-deploy`, the private key |
 | `DEPLOY_KNOWN_HOSTS` | The key of the server, so that nobody takes its place |
 
-With the GitHub CLI, on your computer. The first and the third ask for the value, so it does not stay in the
-history of the terminal:
+With the GitHub CLI, on your computer, from the root of the repository. The first two ask for the value, so it does
+not stay in the history of the terminal:
 
 ```sh
 gh secret set DEPLOY_HOST --env production
-gh secret set DEPLOY_USER --env production --body deploy
 gh secret set DEPLOY_PORT --env production   # only if it is not 22
-gh secret set DEPLOY_SSH_KEY --env production < zenite-deploy
-ssh-keyscan -t ed25519 -p 22 <server> 2>/dev/null > known-hosts
-ssh-keygen -lf known-hosts
+gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/zenite-deploy
+ssh-keyscan -t ed25519 -p 22 <server> 2>/dev/null > ~/.ssh/zenite-known-hosts
+ssh-keygen -lf ~/.ssh/zenite-known-hosts
 ```
 
 The last command shows a fingerprint. On the server, this one must show the same:
@@ -41,9 +39,12 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 If they are equal, store it and delete the files. The server and GitHub have the only copies then:
 
 ```sh
-gh secret set DEPLOY_KNOWN_HOSTS --env production < known-hosts
-rm known-hosts zenite-deploy zenite-deploy.pub
+gh secret set DEPLOY_KNOWN_HOSTS --env production < ~/.ssh/zenite-known-hosts
+rm ~/.ssh/zenite-known-hosts ~/.ssh/zenite-deploy ~/.ssh/zenite-deploy.pub
 ```
+
+GitHub hides the value of a secret everywhere in the logs. This is why the user, which is always `deploy`, is not one:
+the messages would lose that word.
 
 ## The rule of `main`
 

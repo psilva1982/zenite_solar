@@ -138,6 +138,18 @@ func TestHealth(t *testing.T) {
 	assert.Contains(t, a.log.String(), "connection refused")
 }
 
+// Docker asks for the health every 5 seconds. Its answers would hide everything else.
+func TestLogSkipsHealthyChecks(t *testing.T) {
+	a := newApp()
+
+	a.do(t, newRequest("GET", "/healthz", ""))
+	assert.Empty(t, a.log.String())
+
+	a.pingErr = errors.New("connection refused")
+	a.do(t, newRequest("GET", "/healthz", ""))
+	assert.Contains(t, a.log.String(), `"route":"/healthz","status":503`)
+}
+
 func TestLogDescribesTheRequestWithoutSecrets(t *testing.T) {
 	a := newApp()
 	r := newRequest("POST", "/v1/sessions", loginBody("mobile"))

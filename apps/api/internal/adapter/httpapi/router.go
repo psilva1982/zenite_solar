@@ -20,6 +20,7 @@ import (
 const (
 	basePath       = "/v1"
 	maxRequestBody = 64 << 10
+	healthRoute    = "/healthz"
 )
 
 type LoginService interface {
@@ -88,7 +89,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 	r.Use(middleware.RequestID, s.logRequests, s.recoverPanics, s.allowOrigins(), s.rejectUnknownOrigins)
 	r.NotFound(notFound)
 	r.MethodNotAllowed(notFound)
-	r.Get("/healthz", s.health)
+	r.Get(healthRoute, s.health)
 	r.Route(basePath, func(r chi.Router) {
 		r.Use(
 			middleware.SetHeader("Cache-Control", "no-store"),

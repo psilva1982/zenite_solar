@@ -11,10 +11,10 @@ Done once. Replace `<server>` with the address of the server and `<admin>` with 
 
 ## The key of GitHub Actions
 
-On your computer. It must have no password, because nobody is there to type it:
+On your computer, outside the repository, which is public. It must have no password, because nobody is there to type it:
 
 ```sh
-ssh-keygen -t ed25519 -N '' -C github-actions -f zenite-deploy
+ssh-keygen -t ed25519 -N '' -C github-actions -f ~/.ssh/zenite-deploy
 ```
 
 ## The user and the folder
@@ -30,7 +30,7 @@ sudo -u deploy nano /home/deploy/.ssh/authorized_keys
 sudo chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
-The file has a single line, with the content of `zenite-deploy.pub` at the end:
+The file has a single line, with the content of `~/.ssh/zenite-deploy.pub` at the end:
 
 ```
 command="/opt/zenite/deploy.sh",restrict ssh-ed25519 AAAA... github-actions
@@ -67,7 +67,7 @@ each. A value with `$` goes between single quotes. The optional ones are in
 On your computer. The answer must be `This key can only deploy.`:
 
 ```sh
-ssh -i zenite-deploy deploy@<server> hello
+ssh -i ~/.ssh/zenite-deploy -o IdentitiesOnly=yes deploy@<server> hello
 ```
 
 Next: [Cloudflare](cloudflare.md).

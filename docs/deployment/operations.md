@@ -10,6 +10,8 @@ sudo -u deploy /opt/zenite/deploy.sh rollback               # the one before
 sudo -u deploy /opt/zenite/deploy.sh rollback <commit>      # another one of the list
 ```
 
+Using `rollback` twice returns to the version that you left. To go further back, choose the commit.
+
 It does not undo migrations, which is why they [must work with the previous version](../api/database.md#changing-the-schema).
 The next merge into `main` deploys the newest version again.
 
