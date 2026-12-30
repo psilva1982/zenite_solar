@@ -1,5 +1,5 @@
 import { userEvent } from "@testing-library/react-native";
-import { act, renderRouter, screen } from "expo-router/testing-library";
+import { act, getMockContext, renderRouter, screen } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import type { ReactElement } from "react";
 import type { RefreshControlProps } from "react-native";
@@ -9,6 +9,7 @@ import { installFakeApi, NOW, type FakeApi } from "@zenite/core/testing";
 type Replies = Parameters<typeof installFakeApi>[0];
 
 const TOKEN_KEY = "zenite.session";
+const ROUTES = "./src/app";
 
 interface OpenOptions {
   url?: string;
@@ -17,6 +18,13 @@ interface OpenOptions {
   replies?: Replies;
   now?: Date;
 }
+
+/**
+ * Without the cache of Jest, as in GitHub Actions, loading the routes compiles the whole app. It is done here, when
+ * the test file is imported, because inside a test or a hook it would count towards the time limit.
+ */
+const routes = getMockContext(ROUTES);
+routes.keys().forEach((route) => routes(route));
 
 let api: FakeApi | undefined;
 
@@ -32,7 +40,7 @@ export async function openApp({ url = "/", token = "saved", replies = {}, now = 
   jest.useFakeTimers({ now });
   api = installFakeApi(replies);
   if (token) await SecureStore.setItemAsync(TOKEN_KEY, token);
-  await renderRouter("./src/app", { initialUrl: url });
+  await renderRouter(ROUTES, { initialUrl: url });
   await pass(0);
   return api;
 }

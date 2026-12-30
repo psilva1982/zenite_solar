@@ -34,6 +34,10 @@ answers with its fixture. Use it instead of mocking axios or a repository.
 `packages/core` runs in UTC and again in the time zone of Tokyo, because the dates are of the plant, not of the
 device. Classes are not compiled in the tests: check sizes and colors in the browser and on the emulator.
 
+GitHub Actions starts without the cache of Jest, so the first import of the routes compiles the whole app. `openApp`
+and `openPanel` import them outside the tests, where no time limit applies. To see the same on your machine, run
+`pnpm jest --no-cache` in the app.
+
 ### Motion
 
 The configuration of Jest runs the real Reanimated with the fake clock. Its resolver is joined to the one of React
