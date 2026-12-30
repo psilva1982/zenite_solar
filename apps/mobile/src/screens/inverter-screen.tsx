@@ -1,8 +1,7 @@
 import { router } from "expo-router";
-import { View } from "react-native";
 
 import { useAlertsView, useInverterView, usePlantSituation } from "@zenite/core";
-import { Card, CardSkeleton, DetailList, Heading, MeasurementCard, StatusLine } from "@zenite/ui";
+import { Card, CardSkeleton, DetailList, Entrance, Heading, MeasurementCard, StatusLine } from "@zenite/ui";
 
 import { CardGrid } from "@/components/card-grid";
 import { LatestAlertCard } from "@/components/latest-alert-card";
@@ -18,14 +17,14 @@ export function InverterScreen() {
   const isLoading = !error && isWaiting;
 
   const header = (
-    <View className="gap-0.5">
+    <Entrance name="title" order={0} className="gap-0.5">
       <Heading size="screen">Inversor</Heading>
-      {view && situation && <StatusLine title={view.subtitle} detail={null} tone={situation.status.tone} />}
-    </View>
+      {view && situation && <StatusLine {...situation.status} title={view.subtitle} detail={null} />}
+    </Entrance>
   );
 
   return (
-    <PlantScreen plant={plant} header={header} isLoading={isLoading}>
+    <PlantScreen plant={plant} header={header} isLoading={isLoading} hasBackground={false}>
       {error && <RetryPanel error={error} />}
       {isLoading && (
         <>
@@ -38,18 +37,26 @@ export function InverterScreen() {
       )}
       {view && (
         <>
-          <CardGrid>
+          <CardGrid entrance={{ name: "string", firstOrder: 1 }}>
             {view.strings.map((string) => (
               <MeasurementCard key={string.title} {...string} />
             ))}
           </CardGrid>
-          <MeasurementCard {...view.output} tone="dark" />
-          <Card label="Equipamentos" className="py-1.5">
-            <DetailList rows={view.highlights} />
-          </Card>
+          <Entrance name="output" order={3}>
+            <MeasurementCard {...view.output} tone="dark" />
+          </Entrance>
+          <Entrance name="equipment" order={4}>
+            <Card label="Equipamentos" className="py-1.5">
+              <DetailList rows={view.highlights} />
+            </Card>
+          </Entrance>
         </>
       )}
-      {alerts.view && <LatestAlertCard alerts={alerts.view} error={alerts.error} onOpen={() => router.push("/alerts")} />}
+      {alerts.view && (
+        <Entrance name="alerts" order={5}>
+          <LatestAlertCard alerts={alerts.view} error={alerts.error} onOpen={() => router.push("/alerts")} />
+        </Entrance>
+      )}
     </PlantScreen>
   );
 }

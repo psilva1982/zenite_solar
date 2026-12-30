@@ -122,3 +122,20 @@ test("the generation that stopped updating says when it was read", async () => {
 
   expect(section("Geração").getByText("Dados de 13:52")).toBeTruthy();
 });
+
+test("the card Geração changes the period without closing", async () => {
+  const api = await openPanel();
+  const card = section("Geração");
+  const before = card.getAllByTestId("bar");
+  api.set("getGeneration", "pending");
+
+  await press("Mês");
+  expect(card.getAllByLabelText("Carregando")).toHaveLength(1);
+  expect(card.queryByText(whole("5.652 kWh no ano"))).toBeNull();
+  expect(card.getAllByTestId("bar")).toEqual(before);
+
+  await press("Ano");
+  expect(card.getByText(whole("5.652 kWh no ano"))).toBeTruthy();
+  expect(card.queryByLabelText("Carregando")).toBeNull();
+  expect(card.getAllByTestId("bar")).toEqual(before);
+});

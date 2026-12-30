@@ -1,5 +1,8 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { Extent } from "../motion/extent";
+import { HOVER_DIM } from "../motion/hover-fade";
+import { Touch } from "../motion/touch";
 import { FOCUS_RING } from "../theme/focus-ring";
 
 export type BarTone = "best" | "current" | "normal";
@@ -14,36 +17,49 @@ interface BarColumnProps {
   tag: string;
   /** Read by a screen reader. */
   description: string;
-  onPress: () => void;
+  /** When it starts to grow, in milliseconds, if it was not there before. */
+  growsAfter: number;
+  /** Another period is on its way. The bar goes down until it is gone, and does not answer. */
+  isWaiting: boolean;
+  /** Null when it does not answer. */
+  onPress: (() => void) | null;
 }
 
 /** A thin line shows a zero, which is not the same as no data. */
 const MIN_HEIGHT = 2;
 
 /** The whole column answers to the press, however short the bar is. */
-export function BarColumn({ ratio, radius, tone, tag, description, onPress }: BarColumnProps) {
+export function BarColumn({ ratio, radius, tone, tag, description, growsAfter, isWaiting, onPress }: BarColumnProps) {
+  const press = isWaiting ? null : onPress;
+
   return (
-    <Pressable
+    <Touch
       role="button"
       aria-label={description}
-      onPress={onPress}
-      className={`h-full flex-1 items-center active:opacity-70 web:hover:opacity-80 ${FOCUS_RING}`}
+      origin="bottom"
+      disabled={press === null}
+      onPress={press ?? undefined}
+      className={`h-full flex-1 ${FOCUS_RING} ${press ? HOVER_DIM : ""}`}
+      faceClassName="flex-1 items-center"
     >
       <View className="w-full max-w-[44px] flex-1 justify-end">
-        <View
+        <Extent
           testID="bar"
+          axis="height"
+          ratio={isWaiting ? 0 : ratio}
+          growsAfter={growsAfter}
           className={barBackgrounds[tone]}
-          style={{ height: `${ratio * 100}%`, minHeight: MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
+          style={{ minHeight: isWaiting ? 0 : MIN_HEIGHT, borderTopLeftRadius: radius, borderTopRightRadius: radius }}
         >
-          {tag !== "" && (
+          {tag !== "" && !isWaiting && (
             <View className="absolute -top-5 w-20 items-center self-center">
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} className="font-semibold text-[12px] text-ink">
                 {tag}
               </Text>
             </View>
           )}
-        </View>
+        </Extent>
       </View>
-    </Pressable>
+    </Touch>
   );
 }

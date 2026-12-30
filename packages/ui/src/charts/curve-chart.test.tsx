@@ -1,8 +1,20 @@
 import { render, screen } from "@testing-library/react-native";
 
+import { useIsStill } from "../motion/use-is-still";
+import { settle, styleOf } from "../testing/motion";
+
 import { CurveChart, type CurveChartProps } from "./curve-chart";
 
+jest.mock("../motion/use-is-still", () => ({ useIsStill: jest.fn(() => false) }));
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => {
+  jest.mocked(useIsStill).mockReturnValue(false);
+  jest.useRealTimers();
+});
+
 const curve: CurveChartProps["curve"] = {
+  day: "2026-12-29",
   segments: [
     [
       { x: 0, y: 0 },
@@ -53,4 +65,63 @@ test("without readings, says so", async () => {
 
   expect(screen.getByText("Sem dados neste período")).toBeOnTheScreen();
   expect(screen.queryByRole("img")).toBeNull();
+});
+
+/** How much of the line is seen, in pixels, and the size of the last reading. The chart is 400 wide, and 8 more on each side. */
+function drawing() {
+  const { width } = styleOf(screen.getByTestId("reveal", hidden));
+  const [, , grown] = styleOf(screen.getByTestId("curve-end", hidden)).transform as { scale?: number }[];
+  return { width, scale: grown?.scale };
+}
+const WHOLE = { width: 416, scale: 1 };
+
+test("draws from left to right, and the last reading comes at the end", async () => {
+  await render(<CurveChart curve={curve} />);
+  expect(drawing()).toEqual({ width: 0, scale: 0 });
+
+  // The last reading is at 300, 34 of the chart, and grows from there.
+  expect(screen.getByTestId("curve-end", hidden)).toHaveStyle({ transformOrigin: "308px 34px" });
+
+  await settle(500);
+  const { width, scale } = drawing();
+  expect(width).toBeGreaterThan(100);
+  expect(width).toBeLessThan(400);
+  expect(scale).toBe(0);
+
+  await settle();
+  expect(drawing()).toEqual(WHOLE);
+});
+
+test("a new reading of the same day only changes the end, and another day draws again", async () => {
+  await render(<CurveChart curve={curve} />);
+  await settle();
+  const [first = [], second = []] = curve.segments;
+  const last = { x: 0.8, y: 0.7 };
+  await screen.rerender(<CurveChart curve={{ ...curve, segments: [first, [...second, last]], last }} />);
+  expect(drawing()).toEqual(WHOLE);
+  expect(screen.getByTestId("curve-last", hidden)).toHaveProp("cx", 320);
+
+  await screen.rerender(<CurveChart curve={{ ...curve, day: "2026-12-28" }} />);
+  expect(drawing()).toEqual({ width: 0, scale: 0 });
+});
+
+test("while waiting there is only the grid, and nothing is read", async () => {
+  await render(<CurveChart curve={curve} isWaiting height={150} />);
+
+  expect(screen.queryByTestId("curve-line", hidden)).toBeNull();
+  expect(screen.queryByTestId("curve-last", hidden)).toBeNull();
+  expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.getByTestId("curve-grid", hidden)).toBeOnTheScreen();
+  expect(screen.getByLabelText(curve.description, hidden)).toHaveStyle({ height: 150 });
+
+  await screen.rerender(<CurveChart curve={{ ...curve, segments: [], last: null, isEmpty: true }} isWaiting height={150} />);
+  expect(screen.getByTestId("curve-grid", hidden)).toBeOnTheScreen();
+  expect(screen.queryByText("Sem dados neste período", hidden)).toBeNull();
+});
+
+test("with reduced motion the curve is whole at once", async () => {
+  jest.mocked(useIsStill).mockReturnValue(true);
+  await render(<CurveChart curve={curve} />);
+
+  expect(drawing()).toEqual(WHOLE);
 });

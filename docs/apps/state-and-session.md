@@ -17,6 +17,15 @@ screen, or the address of the page. Nothing is written to the device except the 
 None of this goes to Solarman more than the [cache of the API](../architecture/quota-and-cache.md) allows.
 In the history, only the current period is read again by itself.
 
+### Changing the period
+
+`useGenerationView` separates what is chosen from what is read. Only the period where the arrows stop is asked for,
+after half a second. The chosen one is only looked up in memory, so a period already seen shows at once.
+
+While the data of a period is on its way, the screen gets an outline (`generation-outline.ts`): the shape of the
+period before, without numbers, labels or anything to open. The bars go down to the line and the cards keep their
+size, but nothing of one period is ever under the title of another.
+
 ## Checking the answers
 
 Orval generates the calls, the types and the Zod schemas, but the calls do not check what arrives. The

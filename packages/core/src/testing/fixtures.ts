@@ -136,6 +136,18 @@ export function buildGeneration(period: Period, overrides: Partial<Generation> =
   return { ...generations[period], ...overrides };
 }
 
+/** The month before the one of the other fixtures. */
+export function buildNovember(): Generation {
+  const items = dayPoints.slice(0, 30).map(({ start, energyKwh }) => ({ start: start.replace("2026-12", "2026-11"), energyKwh }));
+  return buildGeneration("month", {
+    date: "2026-11-01",
+    energy: { items, freshness: buildFreshness() },
+    totalKwh: 560,
+    best: { start: "2026-11-14", energyKwh: 23.8 },
+    worst: { start: "2026-11-09", energyKwh: 6.2 },
+  });
+}
+
 export function buildInverter(overrides: Partial<Inverter> = {}): Inverter {
   return {
     status: "generating",

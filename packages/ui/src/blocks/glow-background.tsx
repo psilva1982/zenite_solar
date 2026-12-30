@@ -27,7 +27,7 @@ export function GlowBackground({ size = "phone" }: GlowBackgroundProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
 
   return (
-    <View aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-canvas">
+    <View testID="glow" aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-canvas">
       <Svg width="100%" height="100%">
         <Defs>
           {lights[size].map(({ color }, index) => (

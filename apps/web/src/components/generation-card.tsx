@@ -1,26 +1,26 @@
 import { useState } from "react";
-import { Text } from "react-native";
 
-import { buildGenerationView, currentSelection, isKept, useGeneration, useNow, usePlantToday } from "@zenite/core";
-import { CardSkeleton, PeriodChart, QuantityText, type PeriodOption } from "@zenite/ui";
+import { currentSelection, useGenerationView, usePlantToday } from "@zenite/core";
+import { CardSkeleton, type PeriodOption } from "@zenite/ui";
 
 import { openHistory } from "@/navigation/history-address";
-import { useIsWide } from "@/navigation/use-is-wide";
 
+import { GenerationChart } from "./generation-chart";
 import { PanelSection } from "./panel-section";
 import { PeriodChoice } from "./period-choice";
 import { RetryPanel } from "./retry-panel";
 
+interface GenerationCardProps {
+  /** Place in the sequence of the page. */
+  order: number;
+}
+
 /** The current day, month or year, or everything. The rest is in the history. */
-export function GenerationCard() {
+export function GenerationCard({ order }: GenerationCardProps) {
   const [period, setPeriod] = useState<PeriodOption>("year");
-  const now = useNow();
-  const isWide = useIsWide();
   const selection = currentSelection(period, usePlantToday());
-  const { data: generation, error, dataUpdatedAt } = useGeneration(selection);
-  const view =
-    generation &&
-    buildGenerationView({ generation, selection, tariffPerKwh: null, isKept: isKept({ dataUpdatedAt, error }, now), now });
+  const { view, outline, turn, error } = useGenerationView({ selection, tariffPerKwh: null });
+  const shown = view ?? outline;
 
   return (
     <PanelSection
@@ -29,13 +29,10 @@ export function GenerationCard() {
       aside={<PeriodChoice value={period} onChange={setPeriod} tone="canvas" />}
       basis={520}
       grow={3}
+      order={order}
     >
-      {view ? (
-        <>
-          <QuantityText quantity={view.total} caption={view.panelTotalCaption} size="output" />
-          <PeriodChart chart={view.chart} height={230} size={isWide ? "panel" : "phone"} onSelect={openHistory} />
-          {view.staleNote && <Text className="font-normal text-[13px] text-ink-muted">{view.staleNote}</Text>}
-        </>
+      {shown ? (
+        <GenerationChart view={shown} height={230} size="output" isWaiting={!view} turn={turn} onSelect={openHistory} />
       ) : error ? (
         <RetryPanel error={error} />
       ) : (

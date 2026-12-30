@@ -7,8 +7,10 @@ import {
   buildFreshness,
   buildInverter,
   buildOverview,
+  type FakeAnswer,
   type FakeReply,
 } from "@zenite/core/testing";
+import { styleOf } from "@zenite/ui/testing";
 
 import { openApp, pass, press, pullDown } from "@/testing/open-app";
 
@@ -89,6 +91,9 @@ describe("situations", () => {
     api.set("getOverview", { body: buildOverview() });
     await press("Tentar de novo");
     await expectScreen({ status: "Online · atualizado há 3 min", notice: null, card: "Potência agora" });
+
+    await pass(300);
+    expect(screen.queryByText(notice, { includeHiddenElements: true })).toBeNull();
   });
 
   test("server down and nothing in memory: only the error", async () => {
@@ -173,4 +178,55 @@ test("an old list of alerts says its age", async () => {
   await openApp({ replies: { getAlerts: { body: buildAlerts({ freshness }) } } });
 
   expect(screen.getByRole("button", { name: "Alertas: Nenhum ativo. Dados de 26 dez, 09:00" })).toBeOnTheScreen();
+});
+
+describe("the entrance of the cards", () => {
+  /** Of what is entering, how far down it still is. */
+  const heights = () =>
+    screen
+      .getAllByTestId("entrance")
+      .map((element) => (styleOf(element).transform as { translateY: number }[])[1]?.translateY);
+  const isAtRest = () => heights().every((height) => height === 0);
+
+  test("the cards enter with the first data, and three readings later nothing enters again", async () => {
+    let arrive = (_answer: FakeAnswer) => {};
+    const api = await openApp({ replies: { getOverview: () => new Promise((resolve) => (arrive = resolve)) } });
+    // Only the title: what waits does not enter.
+    expect(heights()).toHaveLength(1);
+
+    arrive({ body: buildOverview() });
+    await pass(0);
+    expect(heights()).toHaveLength(7);
+    expect(heights().slice(1)).toEqual([46, 46, 46, 46, 46, 46]);
+    await pass(2000);
+    expect(isAtRest()).toBe(true);
+
+    for (const powerKw of [3.5, 3.6, 3.7]) {
+      api.set("getOverview", { body: buildOverview({ power: { powerKw, collectorState: "online", freshness: buildFreshness() } }) });
+      await pullDown();
+      expect(isAtRest()).toBe(true);
+    }
+    expect(screen.getByText("3,70 kW")).toBeOnTheScreen();
+  });
+
+  test("cards that left with a failure come back in their places", async () => {
+    const api = await openApp({ url: "/history" });
+    await pass(2000);
+    api.set("getGeneration", { status: 502, problem: "solarman_unavailable" });
+    await press("Ano");
+    expect(screen.queryByText("Resumo do mês")).toBeNull();
+
+    await press("Mês");
+    expect(isAtRest()).toBe(true);
+  });
+
+  test("a tab already seen does not enter again", async () => {
+    await openApp();
+    await pass(2000);
+    await press("Histórico", "link");
+    await pass(2000);
+    await press("Início", "link");
+
+    expect(isAtRest()).toBe(true);
+  });
 });

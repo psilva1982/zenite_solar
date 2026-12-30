@@ -7,8 +7,13 @@ import { currentSelection, type PeriodSelection } from "../services/period-selec
 
 import { useLiveQuery } from "./use-live-query";
 
+interface GenerationOptions {
+  /** Shows what is in memory, and never asks for anything. */
+  isReadOnly?: boolean;
+}
+
 /** Generation of a period. The past does not change, so only the current period is read again by itself. */
-export function useGeneration(selection: PeriodSelection) {
+export function useGeneration(selection: PeriodSelection, { isReadOnly = false }: GenerationOptions = {}) {
   const { enabled, refetchInterval } = useLiveQuery();
   const { period, date } = selection;
 
@@ -17,7 +22,7 @@ export function useGeneration(selection: PeriodSelection) {
     {
       query: {
         queryFn: ({ signal }) => fetchGeneration(selection, signal),
-        enabled,
+        enabled: enabled && !isReadOnly,
         refetchInterval: ({ state }) => (isCurrent(selection, state.data) ? refetchInterval : false),
       },
     },

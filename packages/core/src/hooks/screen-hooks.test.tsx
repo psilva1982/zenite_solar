@@ -1,14 +1,26 @@
 import { act, renderHook } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
+import { useState, type PropsWithChildren } from "react";
 
+import type { BarChartView, GenerationView } from "../services/generation-view";
 import type { PeriodSelection } from "../services/period-selection";
 import { SessionProvider } from "../session/session-provider";
-import { buildAlerts, buildFreshness, buildInverter, buildOverview, installFakeApi, NOW, type FakeApi } from "../testing";
+import {
+  buildAlerts,
+  buildFreshness,
+  buildGeneration,
+  buildInverter,
+  buildNovember,
+  buildOverview,
+  installFakeApi,
+  NOW,
+  type FakeApi,
+} from "../testing";
 
 import { useAccount } from "./use-account";
 import { useAlertsView } from "./use-alerts-view";
 import { useHistory } from "./use-history";
 import { useInverterView } from "./use-inverter-view";
+import { usePeriodNavigation } from "./use-period-navigation";
 import { usePlantSituation } from "./use-plant-situation";
 import { usePlantToday } from "./use-plant-today";
 
@@ -97,6 +109,124 @@ describe("history", () => {
 
     expect(result.current.view).toMatchObject({ total: { value: "512" }, staleNote: "Dados de 13:52" });
     expect(result.current.error).toBeNull();
+  });
+});
+
+describe("going from a period to another", () => {
+  function useBrowsing() {
+    const [selection, setSelection] = useState<PeriodSelection>({ period: "month", date: "2026-12" });
+    const navigation = usePeriodNavigation({ selection, onOpen: setSelection });
+    return { ...useHistory(navigation), navigation };
+  }
+  const december = { period: "month", date: "2026-12" } as const;
+  const callsFor = (date: string) => api.calls.filter(({ params }) => params.date === date).length;
+  const ratiosOf = (view: GenerationView | null) => (view?.chart as BarChartView).bars.map(({ ratio }) => ratio);
+
+  /** The arrows stop, and what they ask for has time to arrive. */
+  async function settle() {
+    await pass(500);
+    await pass(0);
+  }
+
+  async function open() {
+    api.set("getGeneration", ({ params }) =>
+      ({ body: params.date === "2026-11" ? buildNovember() : buildGeneration(params.period as "month") }),
+    );
+    const { result } = render(useBrowsing);
+    await pass(0);
+    const { navigation } = result.current;
+    expect(navigation.selection).toEqual(december);
+    return { result, shift: (step: -1 | 1) => act(() => result.current.navigation.shift(step)) };
+  }
+
+  test("a period already seen shows up at once, and is not asked again", async () => {
+    const { result, shift } = await open();
+    shift(-1);
+    await settle();
+    expect(result.current.view?.total.value).toBe("560");
+
+    shift(1);
+    expect(result.current).toMatchObject({ view: { total: { value: "512" } }, outline: null, isLoading: false });
+
+    await settle();
+    expect(callsFor("2026-12")).toBe(1);
+  });
+
+  test("a period already seen, but old, is asked again half a second after the last arrow", async () => {
+    const { result, shift } = await open();
+    shift(-1);
+    await pass(2 * 60_000);
+
+    shift(1);
+    expect(result.current.view?.total.value).toBe("512");
+    await pass(499);
+    expect(callsFor("2026-12")).toBe(1);
+    await pass(1);
+    expect(callsFor("2026-12")).toBe(2);
+  });
+
+  test("a new period waits with the outline of the old one", async () => {
+    const { result, shift } = await open();
+    api.set("getGeneration", "pending");
+    shift(-1);
+
+    const waiting = { heading: { title: "Novembro de 2026" }, view: null, isLoading: true, error: null, outline: { total: { value: "" } } };
+    expect(result.current).toMatchObject(waiting);
+    expect(ratiosOf(result.current.outline)).toEqual([...Array<number>(29).fill(0), null, null]);
+
+    await settle();
+    expect(result.current).toMatchObject(waiting);
+    expect(callsFor("2026-11")).toBe(1);
+  });
+
+  test("going back before the answer shows the first period at once", async () => {
+    const { result, shift } = await open();
+    api.set("getGeneration", "pending");
+    shift(-1);
+    await settle();
+
+    shift(1);
+
+    expect(result.current).toMatchObject({ view: { total: { value: "512" } }, outline: null, isLoading: false });
+  });
+
+  test("an error has no outline, and is only of its period", async () => {
+    const { result, shift } = await open();
+    api.set("getGeneration", { status: 502, problem: "solarman_unavailable" });
+    shift(-1);
+    await settle();
+    expect(result.current).toMatchObject({ view: null, outline: null, isLoading: false, error: { code: "solarman_unavailable" } });
+
+    shift(1);
+    expect(result.current).toMatchObject({ view: { total: { value: "512" } }, error: null });
+    await settle();
+
+    shift(-1);
+    expect(result.current).toMatchObject({ view: null, outline: { total: { value: "" } }, isLoading: true, error: null });
+  });
+
+  test("the first load has no outline to show", () => {
+    api.set("getGeneration", "pending");
+    const { result } = render(useBrowsing);
+
+    expect(result.current).toMatchObject({ view: null, outline: null, isLoading: true });
+  });
+
+  test("each change comes from its side, and the same period does not move", async () => {
+    const { result, shift } = await open();
+    const first = result.current.turn;
+    await pass(6 * 60_000);
+    expect(result.current.turn).toEqual(first);
+
+    shift(-1);
+    expect(result.current.turn).toMatchObject({ side: "left" });
+    expect(result.current.turn.id).not.toBe(first.id);
+
+    shift(1);
+    expect(result.current.turn).toEqual({ id: first.id, side: "right" });
+
+    act(() => result.current.navigation.select({ period: "day", date: "2026-12-14" }));
+    expect(result.current.turn).toMatchObject({ side: "left" });
   });
 });
 

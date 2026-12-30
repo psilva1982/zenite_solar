@@ -8,6 +8,7 @@
 | [0004](0004-shared-blocks-per-app-screens.md) | The apps share blocks, and each one has its screens |
 | [0005](0005-validate-responses-in-repositories.md) | The apps check the answers of the API |
 | [0006](0006-gluestack-with-nativewind-4.md) | gluestack 5 with NativeWind 4 |
+| [0007](0007-own-motion-pieces-with-reanimated.md) | Own motion pieces with Reanimated |
 
 New decisions get the next number and the same sections. Do not rewrite an accepted decision: add another
 one that replaces it.

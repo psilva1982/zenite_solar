@@ -65,6 +65,13 @@ test("no readings", () => {
   });
 });
 
+test("the day of the curve is the one of the plant, wherever the device is", () => {
+  const samples = buildSamples(22 * 60, 23 * 60 + 30, "2026-12-28");
+
+  expect(buildCurveView(buildCurve({ samples }), live).day).toBe("2026-12-28");
+  expect(buildCurveView(buildCurve({ samples: [], peak: null }), live).day).toBe("");
+});
+
 test("describes the curve for a screen reader", () => {
   expect(buildCurveView(buildCurve(), live).description).toBe(
     "Curva de potência de hoje: pico de 4,10 kW às 12:05, 3,42 kW agora",

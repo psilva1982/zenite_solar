@@ -28,7 +28,7 @@ export function InverterScreen() {
         </CardGrid>
       )}
       {view && (
-        <CardGrid>
+        <CardGrid entrance={{ name: "measurement", firstOrder: 1 }}>
           {view.strings.map((string) => (
             <MeasurementCard key={string.title} {...string} size="panel" />
           ))}
@@ -39,11 +39,11 @@ export function InverterScreen() {
       {!plant.error && (
         <PanelRow>
           {view && (
-            <PanelSection title="Equipamentos" basis={320}>
+            <PanelSection title="Equipamentos" basis={320} order={5}>
               <FactList rows={view.equipment} />
             </PanelSection>
           )}
-          <AlertsTable alerts={alerts} />
+          <AlertsTable alerts={alerts} order={6} />
         </PanelRow>
       )}
     </PanelPage>

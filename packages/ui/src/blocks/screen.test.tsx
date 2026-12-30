@@ -22,6 +22,28 @@ test("keeps away from the edges of the device, and refreshes when pulled", async
   expect(onRefresh).toHaveBeenCalledTimes(1);
 });
 
+test("a screen has its background, unless it stays over one that does not move", async () => {
+  const wrap = (hasBackground?: boolean) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Screen hasBackground={hasBackground} />
+    </SafeAreaProvider>
+  );
+  await render(wrap());
+  expect(screen.getAllByTestId("glow", { includeHiddenElements: true })).toHaveLength(1);
+
+  await screen.rerender(wrap(false));
+  expect(screen.queryByTestId("glow", { includeHiddenElements: true })).toBeNull();
+});
+
+test.each([true, false])("only the tabs have no scroll bar, which Android would light in each one that comes in (%p)", async (hasBackground) => {
+  await render(
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Screen hasBackground={hasBackground} />
+    </SafeAreaProvider>,
+  );
+  expect(screen.getByTestId("screen")).toHaveProp("showsVerticalScrollIndicator", hasBackground);
+});
+
 test("what scrolls does not go under the clock, except for a picture that wants to", async () => {
   await render(
     <SafeAreaProvider initialMetrics={metrics}>

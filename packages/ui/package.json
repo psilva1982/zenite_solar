@@ -4,7 +4,8 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./tailwind-preset": "./tailwind-preset.js"
+    "./tailwind-preset": "./tailwind-preset.js",
+    "./testing": "./src/testing/motion.ts"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

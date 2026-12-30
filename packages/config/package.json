@@ -14,7 +14,9 @@
   "dependencies": {
     "eslint-config-expo": "catalog:",
     "expo": "catalog:",
-    "jest-expo": "catalog:"
+    "jest-expo": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-worklets": "catalog:"
   },
   "devDependencies": {
     "eslint": "catalog:",

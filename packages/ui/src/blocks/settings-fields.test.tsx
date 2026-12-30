@@ -61,12 +61,15 @@ describe("TariffField", () => {
     expect(screen.getByLabelText(LABEL)).toHaveDisplayValue("1,10");
   });
 
+  /** Between the message and its region there is only the piece that moves. */
+  const regionOf = (message: string) => screen.getByText(message).parent?.parent;
+
   test("announces the result", async () => {
     await render(<TariffField value="0,95" onSave={jest.fn()} status="saved" errorText={null} />);
-    expect(screen.getByText("Salvo").parent).toHaveProp("aria-live", "polite");
+    expect(regionOf("Salvo")).toHaveProp("aria-live", "polite");
 
     await screen.rerender(<TariffField value="0,95" onSave={jest.fn()} status="error" errorText="Use um número como 0,95." />);
-    expect(screen.getByText("Use um número como 0,95.").parent).toHaveProp("aria-live", "polite");
+    expect(regionOf("Use um número como 0,95.")).toHaveProp("aria-live", "polite");
     expect(screen.queryByText("Salvo")).toBeNull();
   });
 });

@@ -86,3 +86,27 @@ describe("DataTable", () => {
     expect(screen.queryByRole("button", { name: "dia 2" })).toBeNull();
   });
 });
+
+describe("the wait of another period", () => {
+  const rows = [1, 2].map(() => ({ label: "", value: "", cells: ["", ""], target: null }));
+  let errors: jest.SpyInstance;
+  beforeEach(() => {
+    errors = jest.spyOn(console, "error");
+  });
+  afterEach(() => errors.mockRestore());
+
+  test("the summary has empty lines, and no title", async () => {
+    await render(<SummaryList label="" showTitle isWaiting rows={rows} />);
+
+    expect(screen.queryByText(/\S/)).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  test("the table has empty lines, and nothing to press", async () => {
+    await render(<DataTable label="" columns={["", "", ""]} rows={rows} initialRows={1} isWaiting onSelect={jest.fn()} />);
+
+    expect(screen.queryByText(/\S/)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+  });
+});

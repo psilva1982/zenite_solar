@@ -34,6 +34,18 @@ answers with its fixture. Use it instead of mocking axios or a repository.
 `packages/core` runs in UTC and again in the time zone of Tokyo, because the dates are of the plant, not of the
 device. Classes are not compiled in the tests: check sizes and colors in the browser and on the emulator.
 
+### Motion
+
+The configuration of Jest runs the real Reanimated with the fake clock. Its resolver is joined to the one of React
+Native in `packages/config/jest-resolver.js`. The test tools of Expo Router would put in its place one that does not move, so
+`apps/mobile/jest.config.js` gives them the real one.
+
+- `settle(ms)` lets the time go by, and `styleOf(element)` reads the style at that moment. Both are in
+  `@zenite/ui/testing`. In the web app, read the `style` of the element.
+- `styleOf` does not see classes: what a test must see goes in `style`.
+- For "reduce motion", mock `use-is-still`.
+- The state dot and the waiting cards use CSS animations, which Reanimated turns off in Jest. Look at them running.
+
 ## Lint
 
 - API: `gofmt`, `go vet`, `golangci-lint` and a check that the generated code is up to date.
