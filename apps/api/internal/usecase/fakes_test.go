@@ -177,6 +177,7 @@ type fakeGateway struct {
 	failing      map[string]error // by the beginning of the call: "day", "day 2026-11"
 	refusedToken string           // ListPlants answers refusal to this token
 	refusal      error
+	during       map[string]func() // what happens while a call waits, by the beginning of the call
 }
 
 func (g *fakeGateway) record(format string, args ...any) error {
@@ -184,6 +185,11 @@ func (g *fakeGateway) record(format string, args ...any) error {
 	defer g.mu.Unlock()
 	call := fmt.Sprintf(format, args...)
 	g.calls = append(g.calls, call)
+	for beginning, happen := range g.during {
+		if strings.HasPrefix(call, beginning) {
+			happen()
+		}
+	}
 	for beginning, err := range g.failing {
 		if strings.HasPrefix(call, beginning) {
 			return err

@@ -61,7 +61,7 @@ func (n *Notifier) Run(ctx context.Context) error {
 	today := domain.DateOf(now, loc)
 	daily := n.dailySchedule(today, loc)
 
-	errs := []error{n.readReceipts(ctx, now)}
+	errs := []error{n.readReceipts(ctx, now, loc)}
 	if !now.Before(daily.opensAt) {
 		errs = append(errs, n.tellEndedSessions(ctx, now, today.AddDays(1).Start(loc)))
 	}
@@ -118,12 +118,17 @@ func (n *Notifier) sendOnce(ctx context.Context, now time.Time, s schedule, p *p
 	if err != nil || wasSent {
 		return err
 	}
-	pushTokens, err := n.phones(ctx, now, true)
+	pushTokens, err := n.phones(ctx, true)
 	if err != nil || len(pushTokens) == 0 {
 		return err
 	}
 	if p.notice == nil {
 		if err := n.write(ctx, now, s, p); err != nil || p.notice == nil {
+			return err
+		}
+		// Solarman may take long to answer, and a phone that lost access meanwhile must not get the numbers.
+		pushTokens, err = n.phones(ctx, true)
+		if err != nil || len(pushTokens) == 0 {
 			return err
 		}
 	}

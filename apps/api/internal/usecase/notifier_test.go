@@ -243,6 +243,53 @@ func TestWaitingNoticeGoesToThePhonesOfTheMoment(t *testing.T) {
 	assert.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 5)}, {phoneB, fullDay, at(30, 20, 5)}}, f.sender.deliveries)
 }
 
+// Solarman may take long to answer. A phone that lost access meanwhile must not get the numbers.
+func TestSessionThatEndsWhileTheFiguresAreRead(t *testing.T) {
+	const lastCall = "day 2026-12"
+
+	t.Run("for every phone", func(t *testing.T) {
+		f := newNotifierFixture(t, newDailyWorld(t))
+		f.addPhone(t, "b", phoneB)
+		f.gateway.during = map[string]func(){lastCall: func() { clear(f.sessions.rows) }}
+
+		f.runUntil(t, at(30, 20, 0), at(30, 20, 0))
+		assert.Empty(t, f.sender.deliveries)
+		assert.Empty(t, f.notices.sent)
+		assert.NotEmpty(t, f.gateway.takeCalls())
+
+		f.runUntil(t, at(30, 20, 1), at(30, 20, 59))
+		f.addPhone(t, "new", phoneA)
+		f.runUntil(t, at(30, 21, 0), at(30, 23, 59))
+		assert.Equal(t, []delivery{
+			{phoneA, accessEnded, at(30, 20, 1)}, {phoneB, accessEnded, at(30, 20, 1)}, {phoneA, fullDay, at(30, 21, 0)},
+		}, f.sender.deliveries)
+		assert.Len(t, f.notices.sent, 1)
+		assert.Empty(t, f.gateway.takeCalls(), "the notice was ready")
+	})
+	t.Run("for the phone that logs out", func(t *testing.T) {
+		f := newNotifierFixture(t, newDailyWorld(t))
+		f.addPhone(t, "b", phoneB)
+		f.gateway.during = map[string]func(){lastCall: func() {
+			_ = f.phones.RemoveOfSession(t.Context(), []byte("a"))
+			delete(f.sessions.rows, "a")
+		}}
+
+		f.runUntil(t, at(30, 20, 0), at(30, 23, 59))
+
+		assert.Equal(t, []delivery{{phoneB, fullDay, at(30, 20, 0)}}, f.sender.deliveries)
+	})
+	t.Run("because it expires", func(t *testing.T) {
+		f := newNotifierFixture(t, newDailyWorld(t))
+		f.sessions.rows["a"] = at(30, 20, 0).Add(10 * time.Second)
+		f.gateway.during = map[string]func(){lastCall: func() { f.clock.advance(20 * time.Second) }}
+
+		f.runUntil(t, at(30, 20, 0), at(30, 20, 0))
+
+		assert.Empty(t, f.sender.deliveries)
+		assert.Empty(t, f.notices.sent)
+	})
+}
+
 func TestMidnightDropsTheNotice(t *testing.T) {
 	f := newNotifierFixture(t, newDailyWorld(t))
 	f.sender.err = errExpoDown
@@ -442,9 +489,12 @@ func TestOtherProblemsOfAPhoneGoToTheLog(t *testing.T) {
 	})
 	t.Run("in the receipt", func(t *testing.T) {
 		f := newNotifierFixture(t, newDailyWorld(t))
-		f.sender.receipts["ticket-1"] = PushOutcome{Problem: "MessageRateExceeded"}
-		f.runUntil(t, at(30, 20, 0), at(30, 23, 59))
+		// The database does not keep the zone.
+		f.notices.tickets = []PushTicket{{ID: "ticket", PushToken: phoneA, SentAt: at(30, 7, 0).UTC()}}
+		f.sender.receipts["ticket"] = PushOutcome{Problem: "MessageRateExceeded"}
+		f.runUntil(t, at(30, 7, 15), at(30, 7, 20))
 		assertLogged(t, f, "MessageRateExceeded")
+		assert.Contains(t, f.log.String(), "sent_at=2026-12-30T07:00:00.000-03:00", "the time tells which notice it was")
 	})
 }
 

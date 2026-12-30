@@ -20,9 +20,10 @@ const (
 	maxReceipts = 1000
 )
 
-// phones returns the push tokens of the phones whose session is valid, or of the ones whose session ended.
-func (n *Notifier) phones(ctx context.Context, now time.Time, sessionValid bool) ([]string, error) {
-	devices, err := n.deps.Devices.List(ctx, now)
+// phones returns the push tokens of the phones whose session is valid at this moment, or of the
+// ones whose session ended.
+func (n *Notifier) phones(ctx context.Context, sessionValid bool) ([]string, error) {
+	devices, err := n.deps.Devices.List(ctx, n.deps.Clock())
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +39,7 @@ func (n *Notifier) phones(ctx context.Context, now time.Time, sessionValid bool)
 // tellEndedSessions asks for a new login on the phones without a session. Each one is told once,
 // because it is removed right after.
 func (n *Notifier) tellEndedSessions(ctx context.Context, now, midnight time.Time) error {
-	ended, err := n.phones(ctx, now, false)
+	ended, err := n.phones(ctx, false)
 	if err != nil {
 		return err
 	}
@@ -94,7 +95,7 @@ func (n *Notifier) heed(ctx context.Context, logger *slog.Logger, pushToken stri
 }
 
 // readReceipts asks whether the messages arrived, until there is an answer or it can no longer come.
-func (n *Notifier) readReceipts(ctx context.Context, now time.Time) error {
+func (n *Notifier) readReceipts(ctx context.Context, now time.Time, loc *time.Location) error {
 	tickets, err := n.deps.Notices.Tickets(ctx, now.Add(-receiptDelay))
 	if err != nil {
 		return err
@@ -119,7 +120,9 @@ func (n *Notifier) readReceipts(ctx context.Context, now time.Time) error {
 		if !isReady {
 			continue
 		}
-		if err := n.heed(ctx, n.deps.Logger, ticket.PushToken, receipt); err != nil {
+		// The ticket does not have the kind of the notice, but the time tells it.
+		logger := n.deps.Logger.With("sent_at", ticket.SentAt.In(loc))
+		if err := n.heed(ctx, logger, ticket.PushToken, receipt); err != nil {
 			errs = append(errs, err) // the ticket stays, to try again
 			continue
 		}
