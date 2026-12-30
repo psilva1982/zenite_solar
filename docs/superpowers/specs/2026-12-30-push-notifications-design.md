@@ -76,7 +76,7 @@ Também decidido **[usuário]**: envio pelo Expo Push Notifications e `expo-noti
 - A porcentagem é arredondada para inteiro, com `domain.ChangeRatio`.
 - As quantidades seguem a regra de `formatEnergy`, para o aviso e a tela mostrarem o mesmo: uma casa decimal abaixo de 100 kWh, nenhuma acima. **[proposta]**
 - **Zero não é um dia normal.** Não se sabe se a Solarman responde vazio ou 0 para um dia com o coletor desligado, e nem o pior dia de chuva de dezembro deu 0 (foram 0,5 kWh). Por isso, dias e meses sem dados ou com 0 ficam fora das médias. O 0 de hoje, com o coletor enviando dados, é verdadeiro e aparece: é sinal de defeito. **[proposta]**
-- **Leitura própria:** a rotina pede à Solarman os dias do mês do aviso, em uma chamada, sem se contentar com o que está guardado, e guarda a resposta. Uma resposta sem um dia que ainda pode chegar vale como falha e entra nas novas tentativas. As telas do app continuam como hoje. **[proposta]**
+- **Leitura própria:** a rotina pede à Solarman os dias do mês do aviso, em uma chamada, sem se contentar com o que está guardado, e guarda a resposta. No aviso do dia, uma resposta sem o dia de hoje vale como falha e entra nas novas tentativas. No resumo do mês, vale o mesmo para qualquer dia que ainda pode chegar. Os outros dias que faltam só ficam fora da média do aviso do dia: esperar por eles atrasaria os avisos de três dias depois de cada queda do Wi-Fi. As telas do app continuam como hoje. **[proposta]**
 - **A comparação também espera.** Se o número está pronto mas a média não pôde ser lida por inteiro, a rotina tenta até o limite do aviso. Depois, ele sai só com o número. Nunca sai uma média com parte dos anos ou dos dias que existem. **[proposta]**
 - Sem nada para comparar, o aviso sai logo, só com o número.
 
@@ -94,6 +94,7 @@ A API escreve os textos, em português, porque o Android mostra o aviso com o ap
 | Mês | **Janeiro: 372 kWh** — 6% acima da média dos janeiros de 2024 a 2026 (351 kWh) |
 | Mês, só um ano para comparar | **Janeiro: 372 kWh** — 6% acima de janeiro de 2026 (351 kWh) |
 | Mês, coletor parou antes do fim | **Janeiro, até 31/01 às 12:10: 350 kWh** — O coletor parou de enviar dados. Confira o Wi-Fi de casa. |
+| Mês, coletor parado o mês todo | **Sem o resumo de janeiro** — O coletor não envia dados desde 29/12 às 12:10. Confira o Wi-Fi de casa. |
 | Mês, faltam dias | **Janeiro: 350 kWh** — 2 dias sem dados ou sem produção, por isso não há comparação. |
 | Mês, sem resposta | **Sem o resumo de janeiro** — Não consegui ler os dados da Solarman. Veja mais tarde no app. |
 | Sessão terminada | **Entre de novo no Zênite** — Seu acesso venceu e os avisos estão parados. |
@@ -120,7 +121,7 @@ O limite do dia é 21h30, e não 21h, porque a cota esgotada volta às 21h e a t
 
 1. Fora do horário, não faz nada. Sem nenhum celular com sessão válida, não chama a Solarman nem envia números. O "Entre de novo" não depende disso e sai mesmo assim.
 2. Se o aviso daquele dia ou mês já está registrado, não faz nada.
-3. Lê os números: os dias do mês do aviso com a leitura própria, e o resto com os leitores que já existem. Se a Solarman falhou e o limite não chegou, termina sem registrar. Um valor guardado mais cedo nunca substitui a leitura que falhou. As esperas do `Refresher` já limitam as tentativas: umas 9 até as 21h30.
+3. Lê os números: os dias do mês do aviso com a leitura própria, e o resto com os leitores que já existem. Se a Solarman falhou e o limite não chegou, termina sem registrar. Um valor guardado mais cedo nunca substitui a leitura que falhou. Um aviso incompleto é tentado de novo a cada 5 minutos, e as esperas do `Refresher` limitam as falhas a umas 9 tentativas até as 21h30. Um aviso pronto que o Expo não aceitou fica guardado na memória, sem nova leitura.
 4. Envia ao Expo e só então registra.
 
 - **A API volta depois das 20h:** envia ao voltar. Se só voltar no outro dia, o aviso de ontem é descartado.
