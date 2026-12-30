@@ -132,6 +132,14 @@ func staleReason(err error) (domain.StaleReason, bool) {
 	}
 }
 
+// staleError is the failure that made data stale.
+func staleError(reason domain.StaleReason) error {
+	if reason == domain.StaleQuotaExhausted {
+		return domain.ErrQuotaExhausted
+	}
+	return domain.ErrSolarmanUnavailable
+}
+
 // orStale replaces a failure to get data, when nothing is stored, with an empty reading that
 // tells the reason. It is for data without which the rest is still useful.
 func orStale[T any](reading domain.Reading[T], err error) (domain.Reading[T], error) {

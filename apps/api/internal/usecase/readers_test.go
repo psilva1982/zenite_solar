@@ -410,3 +410,116 @@ func TestGapsOfThePastAreConfirmedOnce(t *testing.T) {
 	w.clock.advance(24 * time.Hour)
 	assert.Empty(t, read())
 }
+
+func TestAskDaysIgnoresTheValidity(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	today := date(2026, time.December, 29)
+	w.storeEnergy(t, domain.GranularityDay, false, at(29, 11, 59), daysOf(time.December, 1, 29)...)
+	w.gateway.energy[energyKey{domain.GranularityDay, today}] = 4.1
+
+	got, err := w.energyReader.AskDays(t.Context(), today)
+
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"state", "day 2026-12-01 to 2026-12-29"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 29)
+	assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+	stored, err := w.energies.List(t.Context(), domain.GranularityDay, today, today)
+	require.NoError(t, err)
+	require.Len(t, stored, 1)
+	assert.InDelta(t, 4.1, *stored[0].Point.EnergyKWh, 1e-9)
+	assert.Equal(t, at(29, 12, 0), stored[0].FetchedAt)
+}
+
+func TestAskDaysTellsWhatWasLeftOut(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	today := date(2026, time.December, 29)
+	w.storeEnergy(t, domain.GranularityDay, true, at(29, 6, 0), daysOf(time.December, 1, 28)...)
+	require.NoError(t, w.energies.Upsert(t.Context(), domain.GranularityDay,
+		[]domain.EnergyPoint{{Start: today, EnergyKWh: ptr(4.1)}}, at(29, 11, 0)))
+
+	got, err := w.energyReader.AskDays(t.Context(), today)
+
+	require.NoError(t, err)
+	assert.Equal(t, []domain.Date{today}, got.Omitted)
+	require.Len(t, got.Points, 29)
+	assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+}
+
+func TestAskDaysDoesNotReportAFinalGap(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	w.storeEnergy(t, domain.GranularityDay, true, at(20, 6, 0), daysOf(time.December, 1, 19)...)
+	w.storeEnergy(t, domain.GranularityDay, false, at(28, 6, 0), daysOf(time.December, 20, 28)...)
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2026, time.December, 1))
+
+	require.NoError(t, err)
+	assert.Equal(t, daysOf(time.December, 26, 29), got.Omitted)
+	assert.True(t, got.Points[19].Closed)
+}
+
+func TestAskDaysSkipsClosedDays(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	w.storeEnergy(t, domain.GranularityDay, true, at(2, 9, 0), daysOf(time.November, 1, 30)...)
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2026, time.November, 1))
+
+	require.NoError(t, err)
+	assert.Len(t, got.Points, 30)
+	assert.Empty(t, got.Omitted)
+	assert.Empty(t, w.gateway.takeCalls())
+}
+
+func TestAskDaysFailsInsteadOfOldData(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	today := date(2026, time.December, 29)
+	w.storeEnergy(t, domain.GranularityDay, false, at(29, 11, 59), daysOf(time.December, 1, 29)...)
+	w.gateway.failing = map[string]error{"day": domain.ErrSolarmanUnavailable}
+
+	_, err := w.energyReader.AskDays(t.Context(), today)
+	require.ErrorIs(t, err, domain.ErrSolarmanUnavailable)
+	w.gateway.takeCalls()
+
+	w.clock.advance(30 * time.Second)
+	_, err = w.energyReader.AskDays(t.Context(), today)
+
+	require.ErrorIs(t, err, domain.ErrSolarmanUnavailable)
+	assert.Empty(t, w.gateway.takeCalls())
+}
+
+func TestAskDaysNeedsAFreshState(t *testing.T) {
+	for _, failure := range []error{domain.ErrSolarmanUnavailable, domain.ErrQuotaExhausted} {
+		t.Run(failure.Error(), func(t *testing.T) {
+			w := newWorld(t, at(29, 12, 0))
+			_, err := w.plantReader.State(t.Context())
+			require.NoError(t, err)
+			w.gateway.takeCalls()
+			w.clock.advance(10 * time.Minute)
+			w.gateway.failing = map[string]error{"state": failure}
+
+			_, err = w.energyReader.AskDays(t.Context(), date(2026, time.December, 1))
+
+			require.ErrorIs(t, err, failure)
+			assert.Equal(t, []string{"state"}, w.gateway.takeCalls())
+		})
+	}
+}
+
+func TestAskDaysIgnoresTheDaysBeforeTheInstallation(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2024, time.March, 1))
+
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"state", "day 2024-03-10 to 2024-03-31"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 31)
+	assert.Equal(t, domain.EnergyPoint{Start: date(2024, time.March, 9), Closed: true}, got.Points[8])
+	require.Len(t, got.Omitted, 22)
+	assert.Equal(t, date(2024, time.March, 10), got.Omitted[0])
+
+	got, err = w.energyReader.AskDays(t.Context(), date(2024, time.February, 1))
+
+	require.NoError(t, err)
+	assert.Len(t, got.Points, 29)
+	assert.Empty(t, got.Omitted)
+	assert.Empty(t, w.gateway.takeCalls())
+}
