@@ -43,8 +43,8 @@ uses one more:
 ## Apps
 
 Each app has its own `.env.development.local`, which Git ignores. Start from its `.env.example`. In production, the
-address of the mobile app is in `apps/mobile/.env.production`, which is in Git, and the one of the web app comes from
-the [command of the build](../apps/builds.md#web).
+address of the mobile app is in `apps/mobile/.env.production`, which Git also ignores, and the one of the web app
+comes from the [command of the build](../apps/builds.md#web).
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
