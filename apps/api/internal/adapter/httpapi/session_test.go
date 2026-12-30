@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -13,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
+	"github.com/psilva1982/zenite_solar/apps/api/internal/usecase"
 )
 
 func sessionCookie(t *testing.T, response *httptest.ResponseRecorder) *http.Cookie {
@@ -321,6 +324,38 @@ func TestLoginClearsTheFailures(t *testing.T) {
 			a.login.err = nil
 			require.Equal(t, http.StatusCreated, home.login().Code)
 		}
+	})
+}
+
+// leavingLogin answers like Solarman to someone who closes the connection before the answer.
+type leavingLogin struct {
+	leave context.CancelFunc
+	calls int
+}
+
+func (l *leavingLogin) Execute(ctx context.Context, _, _ string) (usecase.IssuedSession, error) {
+	l.calls++
+	l.leave()
+	if ctx.Err() != nil {
+		return usecase.IssuedSession{}, ctx.Err()
+	}
+	return usecase.IssuedSession{}, domain.ErrInvalidCredentials
+}
+
+func TestLeavingDoesNotHideWrongPasswords(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		login := &leavingLogin{}
+		router, err := NewRouter(Deps{Login: login, ClientIPHeader: visitorHeader, Logger: slog.New(slog.DiscardHandler)})
+		require.NoError(t, err)
+		wrong := visitor{guesser, router}
+
+		for range 12 {
+			ctx, cancel := context.WithCancel(t.Context())
+			login.leave = cancel
+			wrong.send(newRequest("POST", "/v1/sessions", loginBody("mobile")).WithContext(ctx))
+		}
+
+		assert.Equal(t, 10, login.calls)
 	})
 }
 

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"math"
 	"net/http"
 	"strconv"
@@ -107,7 +108,8 @@ func (s *server) refuseBlockedLogins(next http.Handler) http.Handler {
 			return
 		}
 		wrapped := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
-		next.ServeHTTP(wrapped, r)
+		// A login goes on when the client leaves. Its wrong password would not count otherwise.
+		next.ServeHTTP(wrapped, r.WithContext(context.WithoutCancel(r.Context())))
 		if wrapped.Status() == http.StatusCreated {
 			s.guard.succeed(address)
 		}
