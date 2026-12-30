@@ -22,10 +22,17 @@ const motion = {
   setupFilesAfterEnv: [require.resolve("./jest-motion.js")],
 };
 
+/**
+ * The tests of the apps open the whole app, and GitHub Actions runs those of both at the same time. The clock of the
+ * tests is fake, so this limit only ends a test that hangs.
+ */
+const testTimeout = 30_000;
+
 /** The aliases are the ones of the app, as in its tsconfig.json. */
 const androidProject = (aliases = {}) => ({
   preset: "jest-expo/android",
   ...motion,
+  testTimeout,
   moduleNameMapper: { ...require("jest-expo/android/jest-preset").moduleNameMapper, ...styles, ...aliases },
   transformIgnorePatterns,
   testPathIgnorePatterns: ["/node_modules/", "\\.web\\.test\\."],
@@ -34,6 +41,7 @@ const androidProject = (aliases = {}) => ({
 const webProject = (testMatch = ["**/*.web.test.ts?(x)"], aliases = {}) => ({
   preset: "jest-expo/web",
   ...motion,
+  testTimeout,
   setupFiles: [...require("jest-expo/web/jest-preset").setupFiles, require.resolve("./jest-match-media.js")],
   testMatch,
   transformIgnorePatterns,
