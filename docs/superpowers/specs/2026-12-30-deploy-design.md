@@ -1,7 +1,7 @@
 # Deploy da API e da web no VPS: design
 
 **Data:** 2026-12-30
-**Status:** aguardando aprovação
+**Status:** aprovado em 2026-12-30
 
 ## Intenção
 
@@ -46,7 +46,7 @@ O nome pedido no início era `solar_api`. Ele mudou porque o Let's Encrypt não 
 - O login aceita só `ALLOWED_EMAIL` e permite 5 tentativas por minuto por endereço de conexão (`limitLogins`, em `session_middleware.go`). Atrás de um proxy, esse endereço é o do proxy.
 - Não há `.github/`. A `develop` é a branch padrão, e a `main` ainda está no commit inicial, sem proteção.
 - O Traefik é o v3.6, com a rede `traefik_public`, o entrypoint `websecure` e o resolver `letsencrypt` (desafio HTTP). Ele só expõe containers com `traefik.enable=true`.
-- O domínio passa pelo Cloudflare. `solar` já chega ao Traefik. Em 2026-12-30, `solar-api` ainda dava erro 1016: o registro existe, mas o destino não resolve.
+- O domínio passa pelo Cloudflare. Em 2026-12-30, os dois endereços já chegavam ao Traefik, que respondia 404 por não haver nada publicado.
 
 ## Caminhos considerados
 
@@ -141,11 +141,10 @@ O que só o deploy real prova (certificado, regra do Cloudflare e SSH de verdade
 
 ## Passos que só quem é dono faz
 
-1. Corrigir o destino de `solar-api` no DNS.
-2. Preparar o VPS e preencher o `.env`.
-3. Criar a regra do cabeçalho no Cloudflare.
-4. Criar o ambiente e os segredos no GitHub, e proteger a `main`.
-5. Juntar a `develop` à `main`. O primeiro deploy para ao baixar as imagens, que nascem privadas: torná-las públicas e rodar de novo.
+1. Preparar o VPS e preencher o `.env`.
+2. Criar a regra do cabeçalho no Cloudflare.
+3. Criar o ambiente e os segredos no GitHub, e proteger a `main`.
+4. Juntar a `develop` à `main`. O primeiro deploy para ao baixar as imagens, que nascem privadas: torná-las públicas e rodar de novo.
 
 ## Fica com quem constrói
 
