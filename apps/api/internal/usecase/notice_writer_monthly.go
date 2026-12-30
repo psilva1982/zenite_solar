@@ -27,32 +27,45 @@ func (w *NoticeWriter) Monthly(ctx context.Context, month domain.Date, isLastTry
 func (w *NoticeWriter) describeMonth(
 	ctx context.Context, plant domain.Plant, month domain.Date, isLastTry bool,
 ) (noticeText, error) {
-	state, err := fresh(w.plant.State(ctx))
+	state, err := w.plant.freshState(ctx)
 	if err != nil {
 		return noticeText{}, err
+	}
+	loc, measuredAt := plant.Location(), state.Value.MeasuredAt
+	if !measuredSince(state, month.Start(loc)) {
+		return silentCollectorText(missingMonthlyTitle(month), measuredAt, loc), nil
 	}
 	answer, err := w.energies.AskDays(ctx, month)
 	if err != nil {
 		return noticeText{}, err
 	}
 	figures := monthlyFigures{month: month, energy: domain.SumEnergy(answer.Points)}
-	loc, measuredAt := plant.Location(), state.Value.MeasuredAt
 	// DeriveStatus does not serve: in the morning, the inverter may not have started yet.
 	lastDay := nextPeriod(domain.GranularityMonth, month).AddDays(-1)
 	if _, end := plant.SolarWindow(lastDay); !measuredSince(state, end) {
-		if measuredAt == nil || !isProduction(figures.energy) {
-			return silentCollectorText(missingMonthlyTitle(month), measuredAt, loc), nil
-		}
 		figures.stoppedAt = measuredAt
-		return monthlyText(figures, loc), nil
+		return describeStoppedMonth(figures, answer, loc, isLastTry)
 	}
 	return w.describeWholeMonth(ctx, plant, figures, answer, isLastTry)
+}
+
+// describeStoppedMonth waits only for the days up to the last measurement: the collector sent
+// nothing about the others.
+func describeStoppedMonth(
+	figures monthlyFigures, answer EnergyAnswer, loc *time.Location, isLastTry bool,
+) (noticeText, error) {
+	stoppedOn := domain.DateOf(*figures.stoppedAt, loc)
+	mayCome := slices.ContainsFunc(answer.Omitted, func(day domain.Date) bool { return !stoppedOn.Before(day) })
+	if !isProduction(figures.energy) || mayCome && !isLastTry {
+		return noticeText{}, leftOut(figures.month)
+	}
+	return monthlyText(figures, loc), nil
 }
 
 // describeWholeMonth reads the earlier years only when no day is missing, because without the
 // whole month there is no comparison.
 func (w *NoticeWriter) describeWholeMonth(
-	ctx context.Context, plant domain.Plant, figures monthlyFigures, answer DaysAnswer, isLastTry bool,
+	ctx context.Context, plant domain.Plant, figures monthlyFigures, answer EnergyAnswer, isLastTry bool,
 ) (noticeText, error) {
 	if figures.energy == nil || len(answer.Omitted) > 0 && !isLastTry {
 		return noticeText{}, leftOut(figures.month)
@@ -87,19 +100,18 @@ func (w *NoticeWriter) monthInEarlierYears(
 		if beforeInstallation(plant, start) {
 			break // the plant did not work for the whole month
 		}
-		months, err := fresh(w.energies.Months(ctx, year))
+		answer, err := w.energies.AskMonths(ctx, year)
 		if err != nil {
 			return nil, err
 		}
-		if plant.StartedAt == nil && domain.SumEnergy(months.Value) == nil {
+		if plant.StartedAt == nil && domain.SumEnergy(answer.Points) == nil {
 			break // most likely, the plant did not exist yet
 		}
-		point := byStart(months.Value)[start]
-		if point.EnergyKWh == nil && !point.Closed {
+		if slices.Contains(answer.Omitted, start) {
 			return nil, leftOut(start)
 		}
-		if isProduction(point.EnergyKWh) {
-			points = append(points, point)
+		if energy := energyOf(answer.Points, start); isProduction(energy) {
+			points = append(points, domain.EnergyPoint{Start: start, EnergyKWh: energy})
 		}
 	}
 	slices.Reverse(points)
@@ -108,7 +120,7 @@ func (w *NoticeWriter) monthInEarlierYears(
 
 // missingDays counts the days without production. One that Solarman left out counts even if a
 // value was stored before, because it may not be the whole day.
-func missingDays(plant domain.Plant, answer DaysAnswer) int {
+func missingDays(plant domain.Plant, answer EnergyAnswer) int {
 	missing := 0
 	for _, day := range answer.Points {
 		isMissing := !isProduction(day.EnergyKWh) || slices.Contains(answer.Omitted, day.Start)

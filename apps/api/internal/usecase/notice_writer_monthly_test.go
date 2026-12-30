@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -64,6 +65,22 @@ func TestMonthlyNotice(t *testing.T) {
 	}, w.gateway.takeCalls())
 }
 
+func TestMonthlyWithTheYearsStored(t *testing.T) {
+	w := newMonthlyWorld(t)
+	for _, year := range []int{2024, 2025} {
+		_, err := w.energyReader.AskMonths(t.Context(), year)
+		require.NoError(t, err)
+	}
+	for key, row := range w.energies.rows {
+		row.Point.Closed = true
+		w.energies.rows[key] = row
+	}
+	w.gateway.takeCalls()
+
+	assert.Equal(t, &fullMonth, w.monthly(t, false))
+	assert.Equal(t, []string{"day 2026-12-01 to 2026-12-31"}, w.gateway.takeCalls())
+}
+
 func TestMonthlyPeriodIsTheFirstDay(t *testing.T) {
 	got, err := newMonthlyWorld(t).noticeWriter.Monthly(t.Context(), date(2026, time.December, 31), false)
 
@@ -93,38 +110,87 @@ func TestMonthlySleepingInverter(t *testing.T) {
 }
 
 func TestMonthlyCollectorStopped(t *testing.T) {
-	const silentBody = "O coletor não envia dados desde 28/11 às 14:00. Confira o Wi-Fi de casa."
-	lastDay := at(31, 12, 10)
-	november := time.Date(2026, time.November, 28, 14, 0, 0, 0, saoPaulo)
 	for name, c := range map[string]struct {
-		measuredAt *time.Time
-		prepare    func(w *world)
-		want       noticeText
+		measuredAt time.Time
+		title      string
 	}{
-		"on the last day, with days missing": {
-			&lastDay, func(w *world) { w.forget(daysOf(time.December, 30, 31)...) },
-			noticeText{"Dezembro, até 31/12 às 12:10: 348 kWh", collectorStoppedBody},
+		"on the last day": {at(31, 12, 10), "Dezembro, até 31/12 às 12:10: 372 kWh"},
+		// The days after the last measurement have nothing to send, so they are not waited for.
+		"days before the end": {at(29, 12, 10), "Dezembro, até 29/12 às 12:10: 348 kWh"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newMonthlyWorld(t)
+			w.measuredAt(c.measuredAt)
+			for day := domain.DateOf(c.measuredAt, saoPaulo).AddDays(1); day.Month == time.December; day = day.AddDays(1) {
+				w.forget(day)
+			}
+
+			assert.Equal(t, &noticeText{c.title, collectorStoppedBody}, w.monthly(t, false))
+			assert.Equal(t, []string{"state", "day 2026-12-01 to 2026-12-31"}, w.gateway.takeCalls(), "the years are not read")
+		})
+	}
+}
+
+func TestMonthlyCollectorStoppedWaitsForTheDaysBefore(t *testing.T) {
+	lastDay := date(2026, time.December, 31)
+	for name, c := range map[string]struct {
+		missing       []domain.Date
+		first, second string
+	}{
+		"days before the stop": {
+			daysOf(time.December, 10, 20), "Dezembro, até 31/12 às 12:10: 240 kWh", "Dezembro, até 31/12 às 12:10: 372 kWh",
 		},
-		"before the month, without data": {
-			&november, func(w *world) { w.forget(daysOf(time.December, 1, 31)...) },
-			noticeText{"Sem o resumo de dezembro", silentBody},
-		},
-		"before the month, with zeros": {
-			&november, func(w *world) { w.generate(december, date(2026, time.December, 31), 0) },
-			noticeText{"Sem o resumo de dezembro", silentBody},
-		},
-		"at an unknown time": {
-			nil, func(*world) {},
-			noticeText{"Sem o resumo de dezembro", "O coletor não envia dados. Confira o Wi-Fi de casa."},
+		"the day of the stop": {
+			[]domain.Date{lastDay}, "Dezembro, até 31/12 às 12:10: 360 kWh", "Dezembro, até 31/12 às 12:10: 372 kWh",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newMonthlyWorld(t)
-			w.gateway.states[0].MeasuredAt = c.measuredAt
-			c.prepare(w)
+			w.measuredAt(at(31, 12, 10))
+			w.forget(c.missing...)
 
-			assert.Equal(t, &c.want, w.monthly(t, false))
-			assert.Equal(t, []string{"state", "day 2026-12-01 to 2026-12-31"}, w.gateway.takeCalls())
+			assert.Nil(t, w.monthly(t, false))
+			assert.Equal(t, &noticeText{c.first, collectorStoppedBody}, w.monthly(t, true), "the last try takes what there is")
+
+			w.clock.advance(5 * time.Minute)
+			w.generate(december, lastDay, 12)
+			assert.Equal(t, &noticeText{c.second, collectorStoppedBody}, w.monthly(t, false))
+		})
+	}
+}
+
+// The collector sent data in the month, so an answer without any is a failure of Solarman.
+func TestMonthlyCollectorStoppedWithoutEnergy(t *testing.T) {
+	for name, prepare := range map[string]func(w *world){
+		"empty answer": func(w *world) { w.forget(daysOf(time.December, 1, 31)...) },
+		"only zeros":   func(w *world) { w.generate(december, date(2026, time.December, 31), 0) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newMonthlyWorld(t)
+			w.measuredAt(at(31, 12, 10))
+			prepare(w)
+
+			assert.Nil(t, w.monthly(t, false))
+			assert.Equal(t, &noMonth, w.monthly(t, true))
+		})
+	}
+}
+
+func TestMonthlyCollectorSilentSinceBefore(t *testing.T) {
+	november := time.Date(2026, time.November, 30, 23, 59, 0, 0, saoPaulo)
+	for name, c := range map[string]struct {
+		measuredAt *time.Time
+		body       string
+	}{
+		"the month before": {&november, "O coletor não envia dados desde 30/11 às 23:59. Confira o Wi-Fi de casa."},
+		"never":            {nil, "O coletor não envia dados. Confira o Wi-Fi de casa."},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newMonthlyWorld(t) // whatever the energy
+			w.gateway.states[0].MeasuredAt = c.measuredAt
+
+			assert.Equal(t, &noticeText{"Sem o resumo de dezembro", c.body}, w.monthly(t, false))
+			assert.Equal(t, []string{"state"}, w.gateway.takeCalls())
 		})
 	}
 }
@@ -145,6 +211,14 @@ func TestMonthlyWaitsForMissingDays(t *testing.T) {
 				w.storeDay(t, domain.EnergyPoint{Start: lastDay, EnergyKWh: ptr(4.1)}, at(31, 12, 0))
 			},
 			noticeText{"Dezembro: 364 kWh", "1 dia sem dados ou sem produção, por isso não há comparação."},
+		},
+		"one that was read in the morning, days ago": {
+			func(t *testing.T, w *world) {
+				day := date(2026, time.December, 28)
+				w.forget(day)
+				w.storeDay(t, domain.EnergyPoint{Start: day, EnergyKWh: ptr(1.0)}, at(28, 9, 0))
+			},
+			noticeText{"Dezembro: 361 kWh", "1 dia sem dados ou sem produção, por isso não há comparação."},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -196,6 +270,23 @@ func TestMonthlyWaitsForEveryYear(t *testing.T) {
 
 			assert.Nil(t, w.monthly(t, false))
 			assert.Equal(t, &monthOnly, w.monthly(t, true), "never the average of only one year")
+		})
+	}
+}
+
+func TestMonthlyAsksForTheYearsAgain(t *testing.T) {
+	for _, year := range []int{2024, 2025} {
+		t.Run(strconv.Itoa(year), func(t *testing.T) {
+			w := newMonthlyWorld(t)
+			december := date(year, time.December, 1)
+			energy := w.gateway.energy[energyKey{domain.GranularityMonth, december}]
+			w.forgetMonth(december)
+			require.Nil(t, w.monthly(t, false))
+
+			w.clock.advance(5 * time.Minute)
+			w.generateMonth(december, energy)
+
+			assert.Equal(t, &fullMonth, w.monthly(t, false))
 		})
 	}
 }

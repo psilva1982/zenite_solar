@@ -40,7 +40,7 @@ func (w *NoticeWriter) Daily(ctx context.Context, day domain.Date, isLastTry boo
 func (w *NoticeWriter) describeDay(
 	ctx context.Context, day domain.Date, loc *time.Location, isLastTry bool,
 ) (noticeText, error) {
-	state, err := fresh(w.plant.State(ctx))
+	state, err := w.plant.freshState(ctx)
 	if err != nil {
 		return noticeText{}, err
 	}
@@ -88,15 +88,15 @@ func (w *NoticeWriter) daysOfEarlierMonths(ctx context.Context, first, day domai
 	var days []domain.EnergyPoint
 	current := domain.Date{Year: day.Year, Month: day.Month, Day: 1}
 	for month := first; month.Before(current); month = nextPeriod(domain.GranularityMonth, month) {
-		reading, err := fresh(w.energies.Days(ctx, month))
+		answer, err := w.energies.AskDays(ctx, month)
 		if err != nil {
 			return nil, err
 		}
-		canChange := slices.ContainsFunc(reading.Value, func(p domain.EnergyPoint) bool { return !p.Closed })
-		if canChange && domain.SumEnergy(reading.Value) == nil {
+		sent := answer.sent()
+		if len(answer.Omitted) > 0 && domain.SumEnergy(sent) == nil {
 			return nil, leftOut(month)
 		}
-		days = append(days, reading.Value...)
+		days = append(days, sent...)
 	}
 	return days, nil
 }
@@ -108,13 +108,11 @@ func (w *NoticeWriter) askUntil(ctx context.Context, day domain.Date) ([]domain.
 	if err != nil {
 		return nil, err
 	}
-	days := slices.DeleteFunc(answer.Points, func(p domain.EnergyPoint) bool {
-		return slices.Contains(answer.Omitted, p.Start)
-	})
-	if energyOf(days, day) == nil {
+	sent := answer.sent()
+	if energyOf(sent, day) == nil {
 		return nil, leftOut(day)
 	}
-	return days, nil
+	return sent, nil
 }
 
 // finishNotice puts the text in the notice. When the figures were not read, there is no notice
@@ -133,15 +131,6 @@ func finishNotice(
 	}
 	notice.Title, notice.Body = text.title, text.body
 	return &notice, nil
-}
-
-// fresh turns an old reading into the failure that made it old, because a notice never shows
-// old figures.
-func fresh[T any](reading domain.Reading[T], err error) (domain.Reading[T], error) {
-	if err == nil && reading.Freshness.Stale {
-		err = staleError(reading.Freshness.StaleReason)
-	}
-	return reading, err
 }
 
 // isUnread tells a failure of Solarman, which may pass, from the ones that the caller must see.

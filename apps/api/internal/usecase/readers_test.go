@@ -584,6 +584,33 @@ func TestAskDaysNeedsAFreshState(t *testing.T) {
 	}
 }
 
+func TestAskMonths(t *testing.T) {
+	month := func(month time.Month) domain.Date { return date(2024, month, 1) }
+	w := newWorld(t, at(29, 12, 0)) // installed on 2024-03-10
+	w.storeEnergy(t, domain.GranularityMonth, true, at(1, 9, 0), month(time.March))
+	for m := time.April; m <= time.November; m++ {
+		w.gateway.energy[energyKey{domain.GranularityMonth, month(m)}] = 300
+	}
+
+	got, err := w.energyReader.AskMonths(t.Context(), 2024)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"state", "month 2024-04-01 to 2024-12-01"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 12)
+	assert.Equal(t, domain.EnergyPoint{Start: month(time.February), Closed: true}, got.Points[1])
+	assert.Equal(t, []domain.Date{month(time.December)}, got.Omitted)
+
+	w.gateway.energy[energyKey{domain.GranularityMonth, month(time.December)}] = 340
+	got, err = w.energyReader.AskMonths(t.Context(), 2024)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"month 2024-12-01 to 2024-12-01"}, w.gateway.takeCalls())
+	assert.Equal(t, domain.EnergyPoint{Start: month(time.December), EnergyKWh: ptr(340.0), Closed: true}, got.Points[11])
+
+	_, err = w.energyReader.AskMonths(t.Context(), 2024)
+	require.NoError(t, err)
+	assert.Empty(t, w.gateway.takeCalls(), "the year is closed")
+}
+
 func TestAskDaysIgnoresTheDaysBeforeTheInstallation(t *testing.T) {
 	w := newWorld(t, at(29, 12, 0))
 

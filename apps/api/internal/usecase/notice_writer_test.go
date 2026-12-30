@@ -89,6 +89,11 @@ func TestDailyAverageIgnoresEmptyDays(t *testing.T) {
 		"missing in a month that has others": func(_ *testing.T, w *world) {
 			w.forget(date(2026, time.November, 30))
 		},
+		"left out of a month that has others, with an old value stored": func(t *testing.T, w *world) {
+			last := date(2026, time.November, 30)
+			w.forget(last)
+			w.storeDay(t, domain.EnergyPoint{Start: last, EnergyKWh: ptr(0.5)}, at(0, 9, 0))
+		},
 		"a whole month that is empty and closed": func(t *testing.T, w *world) {
 			w.forget(daysOf(time.November, 1, 30)...)
 			for _, day := range daysOf(time.November, 1, 30) {
@@ -176,6 +181,30 @@ func TestDailyWaitsForTheComparison(t *testing.T) {
 			assert.Nil(t, w.daily(t, false))
 			assert.Equal(t, []string{"state", "day 2026-11-01 to 2026-11-30"}, w.gateway.takeCalls(), "December waits too")
 			assert.Equal(t, &dayOnly, w.daily(t, true))
+		})
+	}
+}
+
+func TestDailyAsksForTheComparisonAgain(t *testing.T) {
+	for name, prepare := range map[string]func(t *testing.T, w *world){
+		"never read": func(*testing.T, *world) {},
+		"with a part of each day stored": func(t *testing.T, w *world) {
+			for _, day := range daysOf(time.November, 1, 30) {
+				w.storeEnergy(t, domain.GranularityDay, false, day.Start(saoPaulo).Add(9*time.Hour), day)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newDailyWorld(t)
+			prepare(t, w)
+			w.forget(daysOf(time.November, 1, 30)...)
+			require.Nil(t, w.daily(t, false))
+
+			w.clock.advance(5 * time.Minute)
+			w.generate(date(2026, time.November, 1), date(2026, time.November, 29), 20)
+			w.generate(date(2026, time.November, 30), date(2026, time.November, 30), 8.4)
+
+			assert.Equal(t, &fullDay, w.daily(t, false))
 		})
 	}
 }
