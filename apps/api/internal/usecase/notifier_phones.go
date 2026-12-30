@@ -43,24 +43,36 @@ func (n *Notifier) tellEndedSessions(ctx context.Context, now, midnight time.Tim
 	if err != nil {
 		return err
 	}
-	var errs []error
 	untold := slices.DeleteFunc(slices.Clone(ended), func(token string) bool { return slices.Contains(n.told, token) })
-	if len(untold) > 0 {
-		text := accessText()
-		notice := domain.Notice{Kind: domain.NoticeAccess, Title: text.title, Body: text.body, ExpiresAt: midnight}
-		outcomes, err := n.deps.Sender.Send(ctx, notice, untold)
-		if err != nil {
-			return fmt.Errorf("send the %s notice: %w", notice.Kind, err)
-		}
-		errs = append(errs, n.followUp(ctx, now, notice.Kind, untold, outcomes))
+	if len(untold) == 0 {
+		return n.removeTold(ctx, ended)
 	}
-	n.told = nil
-	for _, token := range ended {
+	if now.Before(n.access.until) {
+		return nil
+	}
+	text := accessText()
+	notice := domain.Notice{Kind: domain.NoticeAccess, Title: text.title, Body: text.body, ExpiresAt: midnight}
+	outcomes, err := n.send(ctx, now, notice, untold, &n.access)
+	if err != nil {
+		return err
+	}
+	// The phones go before anything else that may fail, to not be told again.
+	err = n.removeTold(ctx, ended)
+	return errors.Join(err, n.followUp(ctx, now, notice.Kind, untold, outcomes))
+}
+
+// removeTold keeps in memory the phones that it could not remove.
+func (n *Notifier) removeTold(ctx context.Context, pushTokens []string) error {
+	n.told = pushTokens
+	var left []string
+	var errs []error
+	for _, token := range pushTokens {
 		if err := n.deps.Devices.Remove(ctx, token); err != nil {
-			n.told = append(n.told, token)
+			left = append(left, token)
 			errs = append(errs, err)
 		}
 	}
+	n.told = left
 	return errors.Join(errs...)
 }
 

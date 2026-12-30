@@ -27,7 +27,8 @@ type NotifierDeps struct {
 type Notifier struct {
 	deps           NotifierDeps
 	daily, monthly pendingNotice
-	told           []string // phones that got the access notice and could not be removed
+	access         sendingPause
+	told           []string // phones that got the access notice and were not removed yet
 }
 
 // pendingNotice is what is known about a notice that is not recorded yet.
@@ -35,7 +36,15 @@ type pendingNotice struct {
 	period     domain.Date
 	retryAt    time.Time      // when to read the figures again, after an incomplete answer
 	notice     *domain.Notice // ready, but not recorded
-	acceptedAt time.Time      // zero while the push service has not accepted it
+	sending    sendingPause
+	acceptedAt time.Time // zero while the push service has not accepted it
+}
+
+// sendingPause keeps a notice from being sent again right after a failure. The push service may
+// have taken the message and failed only to answer, so each new try may show it once more.
+type sendingPause struct {
+	failures int
+	until    time.Time
 }
 
 // schedule is when a notice may go out: today, from opensAt to midnight.
@@ -114,6 +123,9 @@ func (n *Notifier) sendOnce(ctx context.Context, now time.Time, s schedule, p *p
 	if !p.acceptedAt.IsZero() {
 		return n.record(ctx, p)
 	}
+	if now.Before(p.sending.until) {
+		return nil
+	}
 	wasSent, err := n.deps.Notices.WasSent(ctx, s.kind, s.period)
 	if err != nil || wasSent {
 		return err
@@ -132,16 +144,31 @@ func (n *Notifier) sendOnce(ctx context.Context, now time.Time, s schedule, p *p
 			return err
 		}
 	}
-	outcomes, err := n.deps.Sender.Send(ctx, *p.notice, pushTokens)
+	outcomes, err := n.send(ctx, now, *p.notice, pushTokens, &p.sending)
 	if err != nil {
-		return fmt.Errorf("send the %s notice: %w", s.kind, err)
+		return err
 	}
-	err = n.followUp(ctx, now, s.kind, pushTokens, outcomes)
-	if !slices.ContainsFunc(outcomes, func(o PushOutcome) bool { return !o.Unregistered }) {
-		return err // nobody could get it, so who registers before midnight still does
+	// It is recorded before anything else that may fail, to not go out again. If nobody could get
+	// it, who registers before midnight still does.
+	if slices.ContainsFunc(outcomes, func(o PushOutcome) bool { return !o.Unregistered }) {
+		p.acceptedAt = now
+		err = n.record(ctx, p)
 	}
-	p.acceptedAt = now
-	return errors.Join(err, n.record(ctx, p))
+	return errors.Join(err, n.followUp(ctx, now, s.kind, pushTokens, outcomes))
+}
+
+// send must not be called before the end of the pause.
+func (n *Notifier) send(
+	ctx context.Context, now time.Time, notice domain.Notice, pushTokens []string, pause *sendingPause,
+) ([]PushOutcome, error) {
+	outcomes, err := n.deps.Sender.Send(ctx, notice, pushTokens)
+	if err != nil {
+		pause.failures++
+		pause.until = now.Add(retryWait(pause.failures))
+		return nil, fmt.Errorf("send the %s notice: %w", notice.Kind, err)
+	}
+	*pause = sendingPause{}
+	return outcomes, nil
 }
 
 // write leaves the notice empty while something that may still come is missing.

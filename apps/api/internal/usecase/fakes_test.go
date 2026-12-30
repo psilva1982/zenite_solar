@@ -500,11 +500,13 @@ type fakeSender struct {
 	receiptErr error                  // of Receipts
 	outcomes   map[string]PushOutcome // refusals, by push token
 	receipts   map[string]PushOutcome // the ones that are ready, by ticket ID
+	tries      []time.Time            // when Send was called
 	deliveries []delivery
 	asked      [][]string // the ticket IDs of each call to Receipts
 }
 
 func (s *fakeSender) Send(_ context.Context, n domain.Notice, pushTokens []string) ([]PushOutcome, error) {
+	s.tries = append(s.tries, s.clock.now)
 	if s.err != nil {
 		return nil, s.err
 	}

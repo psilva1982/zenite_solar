@@ -142,6 +142,26 @@ func TestSendReadsTheTickets(t *testing.T) {
 	}, outcomes)
 }
 
+// Expo may have taken the messages, so a failure here would send them again.
+func TestSendTakesAMalformedTicketAsAProblemOfItsPhone(t *testing.T) {
+	client, _ := fakeExpo(t, http.StatusOK, `{"data":[
+		{"status":"ok"},
+		{"status":"ExponentPushToken[b]","id":"ticket-b"},
+		{},
+		{"status":"ok","id":"ticket-d"}
+	]}`)
+
+	outcomes, err := client.Send(t.Context(), dailyNotice(), []string{tokenA, tokenB, tokenC, tokenD})
+
+	require.NoError(t, err)
+	assert.Equal(t, []usecase.PushOutcome{
+		{Problem: "malformed_ticket"},
+		{Problem: "malformed_ticket"},
+		{Problem: "malformed_ticket"},
+		{TicketID: "ticket-d"},
+	}, outcomes)
+}
+
 func TestSendFails(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -159,9 +179,9 @@ func TestSendFails(t *testing.T) {
 		{"HTML page", http.StatusOK, "<html>ExponentPushToken[a]</html>", "unreadable"},
 		{"fewer tickets than phones", http.StatusOK, okTickets(1), "tickets"},
 		{"more tickets than phones", http.StatusOK, okTickets(3), "tickets"},
-		{"accepted without ID", http.StatusOK, `{"data":[{"status":"ok","id":"t"},{"status":"ok"}]}`, "malformed"},
-		{"unknown status", http.StatusOK,
-			`{"data":[{"status":"ok","id":"t"},{"status":"ExponentPushToken[a]"}]}`, "malformed"},
+		{"no data", http.StatusOK, `{}`, "unreadable"},
+		{"null data", http.StatusOK, `{"data":null}`, "tickets"},
+		{"data without a list", http.StatusOK, `{"data":{}}`, "unreadable"},
 		{"answer over the limit", http.StatusOK, okTickets(2) + strings.Repeat(" ", 1<<20), "too large"},
 	}
 	for _, c := range cases {

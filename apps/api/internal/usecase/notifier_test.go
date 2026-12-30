@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -67,6 +68,19 @@ func (f *notifierFixture) runUntil(t *testing.T, from, to time.Time) {
 func (f *notifierFixture) failUntil(t *testing.T, from, to time.Time, want error) {
 	t.Helper()
 	f.eachMinute(t, from, to, func(err error) { require.ErrorIs(t, err, want, "at %s", f.clock.now) })
+}
+
+// failures runs the routine at each minute and returns when it reported the failure.
+func (f *notifierFixture) failures(t *testing.T, from, to time.Time, want error) []time.Time {
+	t.Helper()
+	var times []time.Time
+	f.eachMinute(t, from, to, func(err error) {
+		if err != nil {
+			require.ErrorIs(t, err, want, "at %s", f.clock.now)
+			times = append(times, f.clock.now)
+		}
+	})
+	return times
 }
 
 func (f *notifierFixture) eachMinute(t *testing.T, from, to time.Time, check func(error)) {
@@ -281,26 +295,87 @@ func TestExpoDownKeepsTheNotice(t *testing.T) {
 	f.failUntil(t, at(30, 20, 0), at(30, 20, 0), errExpoDown)
 	assert.NotEmpty(t, f.gateway.takeCalls())
 
-	f.failUntil(t, at(30, 20, 1), at(30, 20, 9), errExpoDown)
+	assert.Equal(t, minutesOf(30, 20, 1, 3, 8), f.failures(t, at(30, 20, 1), at(30, 20, 10), errExpoDown))
 	assert.Empty(t, f.notices.sent)
 	f.sender.err = nil
-	f.runUntil(t, at(30, 20, 10), at(30, 23, 59))
+	f.runUntil(t, at(30, 20, 11), at(30, 23, 59))
 
-	assert.Equal(t, []delivery{{phoneA, fullDay, at(30, 20, 10)}}, f.sender.deliveries)
+	assert.Equal(t, []delivery{{phoneA, fullDay, at(30, 20, 23)}}, f.sender.deliveries)
 	assert.Empty(t, f.gateway.takeCalls())
+}
+
+// minutesOf returns the instants of an hour of December 2026.
+func minutesOf(day, hour int, minutes ...int) []time.Time {
+	times := make([]time.Time, len(minutes))
+	for i, minute := range minutes {
+		times[i] = at(day, hour, minute)
+	}
+	return times
+}
+
+// Expo may take a message and answer with an error, and then each new try shows the notice again.
+func TestExpoThatAlwaysFailsIsCalledAFewTimes(t *testing.T) {
+	endSession := func(t *testing.T, f *notifierFixture) { f.endSession(t, "a") }
+	for name, c := range map[string]struct {
+		newWorld     func(t *testing.T) *world
+		prepare      func(t *testing.T, f *notifierFixture)
+		opensAt, end time.Time
+		tries        int // the ones at 0, 1, 3 and 8 minutes, and then one each 15 minutes
+	}{
+		"daily":   {newDailyWorld, nil, at(30, 20, 0), at(30, 23, 59), 4 + (239-8)/15},
+		"access":  {newDailyWorld, endSession, at(30, 20, 0), at(30, 23, 59), 4 + (239-8)/15},
+		"monthly": {newMonthlyWorld, nil, at(32, 7, 0), at(32, 19, 59), 4 + (779-8)/15},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newNotifierFixture(t, c.newWorld(t))
+			if c.prepare != nil {
+				c.prepare(t, f)
+			}
+			f.sender.err = errExpoDown
+
+			failures := f.failures(t, c.opensAt, c.end, errExpoDown)
+
+			require.Len(t, f.sender.tries, c.tries)
+			for i, minutes := range []int{0, 1, 3, 8, 23, 38} {
+				assert.Equal(t, c.opensAt.Add(time.Duration(minutes)*time.Minute), f.sender.tries[i])
+			}
+			assert.Equal(t, f.sender.tries, failures, "each one goes to the log")
+		})
+	}
+}
+
+func TestExpoThatWorksAgainStartsTheWaitsOver(t *testing.T) {
+	f := newNotifierFixture(t, newDailyWorld(t))
+	f.phones.rows = nil
+	endAnotherSession := func(session, pushToken string) {
+		f.addPhone(t, session, pushToken)
+		f.endSession(t, session)
+	}
+	endAnotherSession("a", phoneA)
+	f.sender.err = errExpoDown
+	require.Equal(t, minutesOf(30, 20, 0, 1, 3), f.failures(t, at(30, 20, 0), at(30, 20, 7), errExpoDown))
+	f.sender.err = nil
+	f.runUntil(t, at(30, 20, 8), at(30, 20, 9))
+	require.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 8)}}, f.sender.deliveries)
+
+	endAnotherSession("b", phoneB)
+	f.sender.err = errExpoDown
+
+	assert.Equal(t, minutesOf(30, 20, 10, 11, 13), f.failures(t, at(30, 20, 10), at(30, 20, 17), errExpoDown))
 }
 
 func TestWaitingNoticeGoesToThePhonesOfTheMoment(t *testing.T) {
 	f := newNotifierFixture(t, newDailyWorld(t))
 	f.sender.err = errExpoDown
-	f.failUntil(t, at(30, 20, 0), at(30, 20, 4), errExpoDown)
+	require.Equal(t, minutesOf(30, 20, 0, 1, 3), f.failures(t, at(30, 20, 0), at(30, 20, 4), errExpoDown))
 
 	f.addPhone(t, "b", phoneB)
 	f.endSession(t, "a")
 	f.sender.err = nil
 	f.runUntil(t, at(30, 20, 5), at(30, 23, 59))
 
-	assert.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 5)}, {phoneB, fullDay, at(30, 20, 5)}}, f.sender.deliveries)
+	// Each notice has its own waits, so the access one does not wait for the other.
+	assert.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 5)}, {phoneB, fullDay, at(30, 20, 8)}}, f.sender.deliveries)
 }
 
 // Solarman may take long to answer. A phone that lost access meanwhile must not get the numbers.
@@ -353,7 +428,7 @@ func TestSessionThatEndsWhileTheFiguresAreRead(t *testing.T) {
 func TestMidnightDropsTheNotice(t *testing.T) {
 	f := newNotifierFixture(t, newDailyWorld(t))
 	f.sender.err = errExpoDown
-	f.failUntil(t, at(30, 20, 0), at(30, 23, 59), errExpoDown)
+	require.NotEmpty(t, f.failures(t, at(30, 20, 0), at(30, 23, 59), errExpoDown))
 	f.runUntil(t, at(31, 0, 0), at(31, 0, 5))
 
 	f.sender.err = nil
@@ -366,6 +441,7 @@ func TestMidnightDropsTheNotice(t *testing.T) {
 	f.runUntil(t, at(31, 20, 0), at(31, 23, 59))
 	require.Len(t, f.sender.deliveries, 1)
 	assert.Equal(t, "Hoje: 20,0 kWh", f.sender.deliveries[0].text.title, "not the one of the day before")
+	assert.Equal(t, at(31, 20, 0), f.sender.deliveries[0].at, "without the wait of the day before")
 }
 
 func TestWithoutPhonesNothingIsRead(t *testing.T) {
@@ -406,11 +482,11 @@ func TestEndedSessionIsToldOnce(t *testing.T) {
 	t.Run("after Expo comes back", func(t *testing.T) {
 		f := newFixture(t)
 		f.sender.err = errExpoDown
-		f.failUntil(t, at(30, 20, 0), at(30, 20, 3), errExpoDown)
+		require.NotEmpty(t, f.failures(t, at(30, 20, 0), at(30, 20, 7), errExpoDown))
 		assert.Equal(t, []string{phoneA}, f.phoneTokens())
 		f.sender.err = nil
-		f.runUntil(t, at(30, 20, 4), at(30, 23, 59))
-		assert.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 4)}}, f.sender.deliveries)
+		f.runUntil(t, at(30, 20, 8), at(30, 23, 59))
+		assert.Equal(t, []delivery{{phoneA, accessEnded, at(30, 20, 8)}}, f.sender.deliveries)
 	})
 	t.Run("while the database does not forget the phone", func(t *testing.T) {
 		f := newFixture(t)
@@ -631,6 +707,53 @@ func TestNoticeWithoutItsTicketsIsNotSentAgain(t *testing.T) {
 
 	assert.Equal(t, []delivery{{phoneA, fullDay, at(30, 20, 0)}}, f.sender.deliveries)
 	assert.Len(t, f.notices.sent, 1)
+}
+
+// panickyTickets panics after a sending, when its tickets are saved.
+type panickyTickets struct{ NoticeStore }
+
+func (panickyTickets) SaveTickets(context.Context, []PushTicket) error { panic("tickets") }
+
+func TestAcceptedNoticeIsNotSentAgainWhateverComesAfter(t *testing.T) {
+	notices := map[string]struct {
+		prepare func(t *testing.T, f *notifierFixture)
+		text    noticeText
+	}{
+		"daily":  {func(*testing.T, *notifierFixture) {}, fullDay},
+		"access": {func(t *testing.T, f *notifierFixture) { f.endSession(t, "a") }, accessEnded},
+	}
+	followUps := map[string]func(t *testing.T, f *notifierFixture){
+		"fails": func(t *testing.T, f *notifierFixture) {
+			f.notices.ticketErr = errDatabaseDown
+			require.ErrorIs(t, f.routine.Run(t.Context()), errDatabaseDown)
+			f.notices.ticketErr = nil
+		},
+		"panics": func(t *testing.T, f *notifierFixture) {
+			f.routine.deps.Notices = panickyTickets{f.notices}
+			require.Panics(t, func() { _ = f.routine.Run(t.Context()) })
+			f.routine.deps.Notices = f.notices
+		},
+	}
+	next := map[string]func(f *notifierFixture){
+		"the next minute": func(*notifierFixture) {},
+		"a restart":       func(f *notifierFixture) { f.routine = f.notifier() },
+	}
+	for name, notice := range notices {
+		for problem, followUp := range followUps {
+			for moment, comes := range next {
+				t.Run(name+" "+problem+", then "+moment, func(t *testing.T) {
+					f := newNotifierFixture(t, newDailyWorld(t))
+					notice.prepare(t, f)
+					followUp(t, f)
+					comes(f)
+
+					f.runUntil(t, at(30, 20, 1), at(30, 23, 59))
+
+					assert.Equal(t, []delivery{{phoneA, notice.text, at(30, 20, 0)}}, f.sender.deliveries)
+				})
+			}
+		}
+	}
 }
 
 // Only the failures of Solarman have to wait.

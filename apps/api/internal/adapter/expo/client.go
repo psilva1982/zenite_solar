@@ -94,17 +94,7 @@ func (c *Client) Send(ctx context.Context, n domain.Notice, pushTokens []string)
 
 	outcomes := make([]usecase.PushOutcome, len(tickets))
 	for i, ticket := range tickets {
-		outcome, err := ticket.outcome()
-		if err == nil && ticket.Status == "ok" {
-			if ticket.ID == "" {
-				err = errors.New("malformed answer: accepted message without ID")
-			}
-			outcome.TicketID = ticket.ID
-		}
-		if err != nil {
-			return nil, fmt.Errorf("expo: /send: %w", err)
-		}
-		outcomes[i] = outcome
+		outcomes[i] = ticket.sent()
 	}
 	return outcomes, nil
 }
@@ -146,6 +136,19 @@ func newMessage(n domain.Notice, ttl int64) message {
 		m.Tag += "-" + m.Data.Date
 	}
 	return m
+}
+
+// sent reads a push ticket. One that makes no sense is a problem of that phone only: Expo may have taken the messages, and
+// a failure would send them again to every phone.
+func (r result) sent() usecase.PushOutcome {
+	outcome, err := r.outcome()
+	if err != nil || r.Status == "ok" && r.ID == "" {
+		return usecase.PushOutcome{Problem: "malformed_ticket"}
+	}
+	if r.Status == "ok" {
+		outcome.TicketID = r.ID
+	}
+	return outcome
 }
 
 func (r result) outcome() (usecase.PushOutcome, error) {
