@@ -11,9 +11,10 @@ import (
 const usage = `Usage: api <command>
 
 Commands:
-  serve    start the HTTP server
-  migrate  apply the database migrations
-  probe    record sanitized Solarman responses
+  serve        start the HTTP server
+  migrate      apply the database migrations
+  healthcheck  ask the running server if it is healthy
+  probe        record sanitized Solarman responses
 `
 
 func main() {
@@ -30,6 +31,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return runServe(ctx, os.Getenv, stdout, stderr)
 	case "migrate":
 		return runMigrate(ctx, os.Getenv, stdout, stderr)
+	case "healthcheck":
+		return runHealthcheck(ctx, os.Getenv, stderr)
 	case "probe":
 		return runProbe(ctx, args[1:], os.Getenv, readTerminalPassword, stdout, stderr)
 	default:

@@ -6,6 +6,7 @@
 | [Apps](apps/README.md) | Web and mobile: layers, navigation, session, blocks, motion and builds |
 | [API](api/README.md) | Routes, errors, authentication and database |
 | [Development](development/README.md) | Setup, environment variables, tests and builds |
+| [Deployment](deployment/README.md) | Server, Cloudflare, GitHub Actions, releases, operations and problems |
 | [Images](images/README.md) | Pictures of the apps used in the README, with example data |
 | [Out of scope](out-of-scope.md) | What was deferred, and to when |
 

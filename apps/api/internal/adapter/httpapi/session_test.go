@@ -1,8 +1,12 @@
 package httpapi
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -11,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
+	"github.com/psilva1982/zenite_solar/apps/api/internal/usecase"
 )
 
 func sessionCookie(t *testing.T, response *httptest.ResponseRecorder) *http.Cookie {
@@ -200,6 +205,172 @@ func TestLoginRateLimit(t *testing.T) {
 
 		time.Sleep(2 * time.Minute)
 		assert.Equal(t, http.StatusCreated, login("192.0.2.1:1000").Code)
+	})
+}
+
+func TestLoginRateLimitPerVisitorBehindProxy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		a.clientIPHeader = visitorHeader
+		router := a.router(t)
+		login := func(visitor string) *httptest.ResponseRecorder {
+			r := newRequest("POST", "/v1/sessions", loginBody("mobile"))
+			r.RemoteAddr = "172.18.0.2:1000" // the proxy, the same for everybody
+			r.Header.Set(visitorHeader, visitor)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, r)
+			return response
+		}
+		for range 5 {
+			require.Equal(t, http.StatusCreated, login("203.0.113.7").Code)
+		}
+
+		requireProblem(t, login("203.0.113.7"), http.StatusTooManyRequests, "too_many_attempts")
+		assert.Equal(t, http.StatusCreated, login("203.0.113.8").Code)
+	})
+}
+
+// visitor sends requests through a proxy, always from the same address and never over the limit per minute.
+type visitor struct {
+	address string
+	router  http.Handler
+}
+
+func (v visitor) send(r *http.Request) *httptest.ResponseRecorder {
+	time.Sleep(20 * time.Second) // of the fake clock
+	r.RemoteAddr = "172.18.0.2:1000"
+	r.Header.Set(visitorHeader, v.address)
+	response := httptest.NewRecorder()
+	v.router.ServeHTTP(response, r)
+	return response
+}
+
+func (v visitor) login() *httptest.ResponseRecorder {
+	return v.send(newRequest("POST", "/v1/sessions", loginBody("mobile")))
+}
+
+func newVisitors(t *testing.T, a *app) (first, second visitor) {
+	a.clientIPHeader = visitorHeader
+	router := a.router(t)
+	return visitor{guesser, router}, visitor{owner, router}
+}
+
+func TestTenWrongPasswordsBlockTheLogin(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		wrong, other := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 10 {
+			requireProblem(t, wrong.login(), http.StatusUnauthorized, "invalid_credentials")
+		}
+
+		*a.login = fakeLogin{} // from here on, the password is right
+		response := wrong.login()
+		requireProblem(t, response, http.StatusTooManyRequests, "login_blocked")
+		assert.Empty(t, a.login.email, "a blocked login must not reach Solarman")
+		seconds, err := strconv.Atoi(response.Header().Get("Retry-After"))
+		require.NoError(t, err)
+		assert.Equal(t, 3600-20, seconds)
+
+		assert.Equal(t, http.StatusCreated, other.login().Code)
+
+		time.Sleep(time.Hour)
+		assert.Equal(t, http.StatusCreated, wrong.login().Code)
+	})
+}
+
+func TestBlockedAddressKeepsItsSessions(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 10 {
+			home.login()
+		}
+		requireProblem(t, home.login(), http.StatusTooManyRequests, "login_blocked")
+
+		assert.Equal(t, http.StatusOK, home.send(authorized("GET", "/v1/settings", "")).Code)
+	})
+}
+
+func TestOnlyWrongCredentialsCount(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		for _, cause := range []error{domain.ErrSolarmanUnavailable, domain.ErrSessionExpired} {
+			a.login.err = cause
+			for range 10 {
+				home.login()
+			}
+		}
+		for range 10 {
+			home.send(newRequest("POST", "/v1/sessions", `{"email":"me@example.com"}`))
+		}
+
+		a.login.err = nil
+		assert.Equal(t, http.StatusCreated, home.login().Code)
+	})
+}
+
+func TestLoginClearsTheFailures(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		home, _ := newVisitors(t, a)
+		for range 2 {
+			a.login.err = domain.ErrInvalidCredentials
+			for range 9 {
+				require.Equal(t, http.StatusUnauthorized, home.login().Code)
+			}
+			a.login.err = nil
+			require.Equal(t, http.StatusCreated, home.login().Code)
+		}
+	})
+}
+
+// leavingLogin answers like Solarman to someone who closes the connection before the answer.
+type leavingLogin struct {
+	leave context.CancelFunc
+	calls int
+}
+
+func (l *leavingLogin) Execute(ctx context.Context, _, _ string) (usecase.IssuedSession, error) {
+	l.calls++
+	l.leave()
+	if ctx.Err() != nil {
+		return usecase.IssuedSession{}, ctx.Err()
+	}
+	return usecase.IssuedSession{}, domain.ErrInvalidCredentials
+}
+
+func TestLeavingDoesNotHideWrongPasswords(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		login := &leavingLogin{}
+		router, err := NewRouter(Deps{Login: login, ClientIPHeader: visitorHeader, Logger: slog.New(slog.DiscardHandler)})
+		require.NoError(t, err)
+		wrong := visitor{guesser, router}
+
+		for range 12 {
+			ctx, cancel := context.WithCancel(t.Context())
+			login.leave = cancel
+			wrong.send(newRequest("POST", "/v1/sessions", loginBody("mobile")).WithContext(ctx))
+		}
+
+		assert.Equal(t, 10, login.calls)
+	})
+}
+
+func TestBlockIsLoggedWithoutCredentials(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		wrong, _ := newVisitors(t, a)
+		a.login.err = domain.ErrInvalidCredentials
+		for range 12 {
+			wrong.login()
+		}
+
+		assert.Equal(t, 1, strings.Count(a.log.String(), `"level":"WARN","msg":"Login blocked"`))
+		assert.NotContains(t, a.log.String(), "me@example.com")
+		assert.NotContains(t, a.log.String(), "hunter2")
 	})
 }
 

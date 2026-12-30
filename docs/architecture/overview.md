@@ -22,7 +22,9 @@ in the app bundle. The API holds the credentials, keeps the history and controls
 | `packages/core` | Rules, texts, data and session of the apps, without anything visual |
 | `packages/ui` | Theme, components and charts of the apps |
 | `packages/config` | Common configuration of ESLint, TypeScript and Jest |
-| `compose.yaml` | Runs the database, the migrations and the API |
+| `compose.yaml` | Runs the database, the migrations and the API on the computer of who develops |
+| `deploy` | Services of production, and the script that changes the version on the server |
+| `.github/workflows` | Checks, and the deploy after a merge into `main` |
 | `docs` | This documentation |
 
 Turborepo sees the API through the scripts in `apps/api/package.json`, which call the Go commands. Go
@@ -40,6 +42,8 @@ repositories. Each one assembles its own screens, because the design has differe
 
 On the side of the app, a repository checks the answer against the same contract, and a service turns it into
 the texts that the screen shows.
+
+In production, Cloudflare and Traefik come before the router. See [Deployment](../deployment/README.md).
 
 Data is only fetched when an app asks for it. There is no background job, so nothing is spent while
 nobody is looking.

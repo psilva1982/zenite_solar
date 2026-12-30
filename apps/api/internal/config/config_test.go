@@ -58,6 +58,7 @@ func TestLoadReadsEveryVariable(t *testing.T) {
 	values["COOKIE_SECURE"] = "false"
 	values["HTTP_ADDR"] = ":9000"
 	values["LOG_LEVEL"] = "debug"
+	values["CLIENT_IP_HEADER"] = "CF-Connecting-IP"
 
 	cfg, err := Load(env(values))
 
@@ -70,6 +71,7 @@ func TestLoadReadsEveryVariable(t *testing.T) {
 	assert.False(t, cfg.CookieSecure)
 	assert.Equal(t, ":9000", cfg.HTTPAddr)
 	assert.Equal(t, slog.LevelDebug, cfg.LogLevel)
+	assert.Equal(t, "CF-Connecting-IP", cfg.ClientIPHeader)
 }
 
 func TestLoadListsInvalidValuesWithoutEchoingThem(t *testing.T) {

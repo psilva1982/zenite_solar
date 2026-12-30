@@ -46,10 +46,18 @@ Native in `packages/config/jest-resolver.js`. The test tools of Expo Router woul
 - For "reduce motion", mock `use-is-still`.
 - The state dot and the waiting cards use CSS animations, which Reanimated turns off in Jest. Look at them running.
 
+## Deploy
+
+| File | What it proves |
+|---|---|
+| `deploy/deploy.test.sh` | Every path of `deploy.sh`, with a fake `docker`. `pnpm test` runs it |
+| `apps/web/scripts/check-image.sh` | What the web image serves: files, headers, cache and version. GitHub Actions runs it before sending the image |
+
 ## Lint
 
 - API: `gofmt`, `go vet`, `golangci-lint` and a check that the generated code is up to date.
 - Contract: Redocly.
+- Workflows and scripts: by hand, with `actionlint` and `shellcheck`.
 - Apps and packages: ESLint 9, with the names of the files, the order of the imports, one component per file and
   what each package may import. The generated client must be up to date.
 

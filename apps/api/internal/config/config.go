@@ -22,6 +22,7 @@ type Config struct {
 	CORSAllowedOrigins []string
 	CookieSecure       bool
 	HTTPAddr           string
+	ClientIPHeader     string
 	LogLevel           slog.Level
 }
 
@@ -49,6 +50,7 @@ func load(getenv func(string) string, needsDatabase bool) (Config, error) {
 		CORSAllowedOrigins: r.origins("CORS_ALLOWED_ORIGINS", "http://localhost:8081"),
 		CookieSecure:       r.boolean("COOKIE_SECURE", true),
 		HTTPAddr:           r.optional("HTTP_ADDR", ":8080"),
+		ClientIPHeader:     r.optional("CLIENT_IP_HEADER", ""),
 		LogLevel:           r.logLevel("LOG_LEVEL", slog.LevelInfo),
 	}
 	if name := r.optional("INVERTER_NAME", ""); name != "" {

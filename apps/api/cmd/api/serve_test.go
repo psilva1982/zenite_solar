@@ -24,6 +24,7 @@ import (
 
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/postgres"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/config"
+	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/testdb"
 )
 
@@ -117,13 +118,14 @@ type testAPI struct {
 	t        *testing.T
 	handler  http.Handler
 	solarman *fakeSolarman
-	now      time.Time
+	now      atomic.Pointer[time.Time] // refreshes in the background also read it
 	token    string
 	log      bytes.Buffer
 }
 
 func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
-	api := &testAPI{t: t, solarman: newFakeSolarman(t), now: plantNow}
+	api := &testAPI{t: t, solarman: newFakeSolarman(t)}
+	api.setNow(plantNow)
 	values := map[string]string{
 		"DATABASE_URL": newDatabase(t), "SOLARMAN_BASE_URL": api.solarman.URL,
 		"SOLARMAN_APP_ID": "the-app-id", "SOLARMAN_APP_SECRET": "the-app-secret", "ALLOWED_EMAIL": "me@example.com",
@@ -136,10 +138,12 @@ func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
 	pool, err := pgxpool.New(t.Context(), cfg.DatabaseURL)
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
-	api.handler, err = newHandler(cfg, pool, func() time.Time { return api.now }, slog.New(slog.NewJSONHandler(&api.log, nil)))
+	api.handler, err = newHandler(cfg, pool, func() time.Time { return *api.now.Load() }, slog.New(slog.NewJSONHandler(&api.log, nil)))
 	require.NoError(t, err)
 	return api
 }
+
+func (a *testAPI) setNow(now time.Time) { a.now.Store(&now) }
 
 func (a *testAPI) do(method, target, body string) (int, string) {
 	r := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -183,13 +187,13 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 	assert.Contains(t, overview, `"measuredAt":"2026-12-29T10:58:00-03:00"`)
 
 	api.solarman.down.Store(true)
-	api.now = plantNow.Add(time.Hour)
+	api.setNow(plantNow.Add(time.Hour))
 	for _, route := range routes {
 		code, body := api.do("GET", route, "")
 		require.Equal(t, http.StatusOK, code, "%s: %s", route, body)
 		assert.Contains(t, body, `"stale":true,"staleReason":"solarman_unavailable"`, route)
 	}
-	api.now = plantNow.Add(19 * time.Hour) // 06:00 of the next day, which has nothing stored
+	api.setNow(plantNow.Add(19 * time.Hour)) // 06:00 of the next day, which has nothing stored
 	code, body := api.do("GET", "/v1/overview", "")
 	assert.Equal(t, http.StatusOK, code, body)
 	assert.Contains(t, body, `"curve":{"freshness":{"fetchedAt":null,"measuredAt":null,"stale":true`)
@@ -205,7 +209,7 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 }
 
 func TestDailyLimitNeverBlocksTheLogin(t *testing.T) {
-	api := newTestAPI(t, map[string]string{"SOLARMAN_DAILY_CALL_LIMIT": "3"}) // token, plant and devices
+	api := newTestAPI(t, map[string]string{"SOLARMAN_DAILY_CALL_LIMIT": "2"}) // plant and devices
 	api.login()
 
 	code, body := api.do("GET", "/v1/overview", "")
@@ -216,10 +220,25 @@ func TestDailyLimitNeverBlocksTheLogin(t *testing.T) {
 	api.login()
 	assert.EqualValues(t, 4, api.solarman.calls.Load())
 
-	api.now = plantNow.Add(24 * time.Hour)
+	api.setNow(plantNow.Add(24 * time.Hour))
 	code, _ = api.do("GET", "/v1/overview", "")
 	assert.NotEqual(t, http.StatusUnauthorized, code)
 	assert.Greater(t, api.solarman.calls.Load(), int32(4), "the count restarts each day")
+}
+
+// Someone who knows the e-mail could otherwise stop the readings of the day with wrong passwords.
+func TestLoginsDoNotUseTheDailyLimit(t *testing.T) {
+	pool, err := pgxpool.New(t.Context(), newDatabase(t))
+	require.NoError(t, err)
+	defer pool.Close()
+	before := countCalls(postgres.NewCallCounter(pool), func() time.Time { return plantNow }, 1)
+
+	for range 10 {
+		require.NoError(t, before(t.Context(), true))
+	}
+
+	require.NoError(t, before(t.Context(), false))
+	assert.ErrorIs(t, before(t.Context(), false), domain.ErrQuotaExhausted)
 }
 
 func TestServeListensUntilInterrupted(t *testing.T) {

@@ -89,6 +89,14 @@ test("a mobile login without a token is out of the contract", async () => {
   await expect(sessions.openSession({ email: "me@example.com", password: "x", client: "web" })).resolves.toBeDefined();
 });
 
+test("tells a blocked login from too many attempts in a minute", async () => {
+  api.set("createSession", { status: 429, problem: "login_blocked" });
+
+  const error = await failure(sessions.openSession({ email: "me@example.com", password: "x", client: "web" }));
+
+  expect([error.code, error.status]).toEqual(["login_blocked", 429]);
+});
+
 test("the error of a login does not carry the password", async () => {
   api.set("createSession", { status: 401, problem: "invalid_credentials" });
 

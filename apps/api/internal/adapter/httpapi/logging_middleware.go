@@ -10,16 +10,21 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-// logRequests never logs bodies, headers or query strings, because they may hold secrets.
+// logRequests never logs bodies, headers or query strings, because they may hold secrets. It skips the health
+// checks that go well: Docker makes one every 5 seconds.
 func (s *server) logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		wrapped := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		next.ServeHTTP(wrapped, r)
+		route := chi.RouteContext(r.Context()).RoutePattern()
+		if route == healthRoute && wrapped.Status() == http.StatusOK {
+			return
+		}
 		s.Logger.InfoContext(r.Context(), "Request",
 			"request_id", middleware.GetReqID(r.Context()),
 			"method", r.Method,
-			"route", chi.RouteContext(r.Context()).RoutePattern(),
+			"route", route,
 			"status", wrapped.Status(),
 			"duration_ms", time.Since(start).Milliseconds(),
 		)

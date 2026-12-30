@@ -98,18 +98,19 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 		AllowedOrigins: cfg.CORSAllowedOrigins,
 		CookieSecure:   cfg.CookieSecure,
 		InverterName:   cfg.InverterName,
+		ClientIPHeader: cfg.ClientIPHeader,
 		Logger:         logger,
 	})
 }
 
-// countCalls enforces the daily limit. The login counts too, but is never refused.
+// countCalls enforces the daily limit. Logins stay out of it: whoever knows the e-mail could otherwise
+// stop the readings of the day with wrong passwords.
 func countCalls(counter *postgres.CallCounter, clock usecase.Clock, limit int) solarman.BeforeRequest {
 	return func(ctx context.Context, login bool) error {
-		day := domain.DateOf(clock(), time.UTC)
 		if login {
-			return counter.Record(ctx, day)
+			return nil
 		}
-		return counter.Reserve(ctx, day, limit)
+		return counter.Reserve(ctx, domain.DateOf(clock(), time.UTC), limit)
 	}
 }
 

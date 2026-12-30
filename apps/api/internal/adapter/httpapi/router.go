@@ -20,6 +20,7 @@ import (
 const (
 	basePath       = "/v1"
 	maxRequestBody = 64 << 10
+	healthRoute    = "/healthz"
 )
 
 type LoginService interface {
@@ -66,6 +67,7 @@ type Deps struct {
 	AllowedOrigins []string // origins of the web app, even when it shares the host with the API
 	CookieSecure   bool
 	InverterName   *string
+	ClientIPHeader string // header with the address of the visitor, when a proxy always fills it
 	Logger         *slog.Logger
 }
 
@@ -82,17 +84,18 @@ func NewRouter(d Deps) (http.Handler, error) {
 		ErrorHandlerWithOpts: rejectInvalidRequest,
 	})
 
-	s := &server{Deps: d}
+	s := &server{Deps: d, guard: newLoginGuard()}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, s.logRequests, s.recoverPanics, s.allowOrigins(), s.rejectUnknownOrigins)
 	r.NotFound(notFound)
 	r.MethodNotAllowed(notFound)
-	r.Get("/healthz", s.health)
+	r.Get(healthRoute, s.health)
 	r.Route(basePath, func(r chi.Router) {
 		r.Use(
 			middleware.SetHeader("Cache-Control", "no-store"),
 			middleware.RequestSize(maxRequestBody),
-			limitLogins(),
+			s.refuseBlockedLogins,
+			s.limitLogins(),
 			s.authenticate,
 			validate,
 		)

@@ -12,9 +12,10 @@ They go in `apps/api/.env`, which Git ignores. Start from [`.env.example`](../..
 | `DATABASE_URL` | yes | | PostgreSQL address. `compose.yaml` sets its own |
 | `SOLARMAN_BASE_URL` | no | `https://globalapi.solarmanpv.com` | Solarman address |
 | `SOLARMAN_STATION_ID` | no | first plant | For accounts with more than one plant |
-| `SOLARMAN_DAILY_CALL_LIMIT` | no | `540` | Where the API stops calling Solarman each day |
+| `SOLARMAN_DAILY_CALL_LIMIT` | no | `540` | Where the API stops calling Solarman each day. Logins do not count |
 | `INVERTER_NAME` | no | `null` | Name to show, because Solarman does not report the model |
 | `CORS_ALLOWED_ORIGINS` | no | `http://localhost:8081` | Addresses of the web app, separated by commas |
+| `CLIENT_IP_HEADER` | no | | Header with the address of the visitor. Only behind a proxy that [always fills it](../api/authentication.md#protections) |
 | `COOKIE_SECURE` | no | `true` | `false` only for tests without HTTPS outside `localhost` |
 | `HTTP_ADDR` | no | `:8080` | Where the API listens. Fixed in Docker |
 | `LOG_LEVEL` | no | `info` | `debug`, `info`, `warn` or `error` |
@@ -30,6 +31,14 @@ problems, without the values.
 | `API_BIND_ADDRESS` | no | `127.0.0.1` | Address of this computer where the API port is open |
 
 To use the API from other devices of the house, see [Setup](setup.md#home-network).
+
+In production, the variables are in `/opt/zenite/.env`, on the server. Start from
+[`deploy/.env.example`](../../deploy/.env.example). `deploy/compose.yaml` sets the addresses and `CLIENT_IP_HEADER`, and
+uses one more:
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `EDGE_SECRET` | yes | What [Cloudflare sends](../deployment/cloudflare.md#the-secret-header) and Traefik demands. Letters and digits only |
 
 ## Apps
 

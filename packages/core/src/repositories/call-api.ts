@@ -13,6 +13,7 @@ const KNOWN_CODES: readonly AppErrorCode[] = [
   "invalid_request",
   "invalid_credentials",
   "too_many_attempts",
+  "login_blocked",
 ];
 
 /** Calls the API and checks the answer, because the generated client trusts it. */

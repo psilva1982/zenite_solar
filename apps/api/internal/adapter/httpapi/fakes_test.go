@@ -121,6 +121,8 @@ type app struct {
 	insecure     bool
 	inverterName *string
 	log          bytes.Buffer
+
+	clientIPHeader string
 }
 
 func newApp() *app {
@@ -141,6 +143,7 @@ func (a *app) router(t *testing.T) http.Handler {
 		AllowedOrigins: []string{webOrigin},
 		CookieSecure:   !a.insecure,
 		InverterName:   a.inverterName,
+		ClientIPHeader: a.clientIPHeader,
 		Logger:         slog.New(slog.NewJSONHandler(&a.log, nil)),
 	})
 	require.NoError(t, err)

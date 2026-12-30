@@ -14,7 +14,7 @@ func TestRunWithoutValidCommandPrintsUsage(t *testing.T) {
 		if code != 2 {
 			t.Errorf("run(%q) = %d, want 2", args, code)
 		}
-		for _, name := range []string{"serve", "migrate", "probe"} {
+		for _, name := range []string{"serve", "migrate", "probe", "healthcheck"} {
 			if !bytes.Contains(stderr.Bytes(), []byte(name)) {
 				t.Errorf("usage for %q does not list %s: %s", args, name, stderr.String())
 			}

@@ -22,6 +22,7 @@ const (
 	codeNotFound            = "not_found"
 	codeOriginNotAllowed    = "origin_not_allowed"
 	codeTooManyAttempts     = "too_many_attempts"
+	codeLoginBlocked        = "login_blocked"
 	codeSolarmanUnavailable = "solarman_unavailable"
 	codeQuotaExhausted      = "quota_exhausted"
 	codeInternalError       = "internal_error"
@@ -66,6 +67,9 @@ func (s *server) fail(w http.ResponseWriter, r *http.Request, err error) {
 			level = slog.LevelError
 		}
 		s.Logger.Log(ctx, level, "Request failed", "request_id", middleware.GetReqID(ctx), "code", code, "error", err)
+	}
+	if code == codeInvalidCredentials && isLogin(r) {
+		s.countWrongPassword(r)
 	}
 	if code == codeSessionExpired {
 		// Solarman refused the token that every session depends on.

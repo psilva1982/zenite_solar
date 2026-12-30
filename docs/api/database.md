@@ -24,6 +24,10 @@ The columns are in `apps/api/internal/adapter/postgres/migrations`.
 
 `migrate` applies what is missing. Docker Compose runs it before the API starts.
 
+Each migration must work with the previous version of the code. Going back to an earlier version
+[does not undo it](../deployment/operations.md#go-back-to-an-earlier-version), and the previous version still answers
+while it runs. To remove or rename a column, first release the code that no longer uses it.
+
 ## Changing the plant or the inverter
 
 The first login stores the plant and its devices, and the history belongs to them. Later logins only look
@@ -35,4 +39,5 @@ docker compose exec db psql -U zenite -c \
   'TRUNCATE plant, devices, generation, power_curves, power_samples, snapshots'
 ```
 
-The API fetches the history again from Solarman as the apps ask for it. Settings are kept.
+On the server, replace `docker compose exec db` with `sudo docker exec zenite-production-zenite-db-1`. The API fetches
+the history again from Solarman as the apps ask for it. Settings are kept.

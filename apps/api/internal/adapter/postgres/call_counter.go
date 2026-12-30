@@ -13,7 +13,7 @@ import (
 	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 )
 
-// CallCounter counts the calls to Solarman per day.
+// CallCounter counts the calls to Solarman per day, except the logins.
 type CallCounter struct{ queries *gen.Queries }
 
 func NewCallCounter(pool *pgxpool.Pool) *CallCounter {
@@ -30,14 +30,6 @@ func (c *CallCounter) Reserve(ctx context.Context, day domain.Date, limit int) e
 	}
 	if err != nil {
 		return fmt.Errorf("reserve a Solarman call: %w", err)
-	}
-	return nil
-}
-
-// Record counts a call that must not be refused.
-func (c *CallCounter) Record(ctx context.Context, day domain.Date) error {
-	if err := c.queries.RecordCall(ctx, fromDate(day)); err != nil {
-		return fmt.Errorf("record a Solarman call: %w", err)
 	}
 	return nil
 }

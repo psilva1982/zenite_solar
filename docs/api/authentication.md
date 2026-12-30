@@ -35,8 +35,14 @@ the same answer as for a wrong password. The log has its code. Without a Solarma
   the address of the web app even when it shares the host with the API.
 - The web app and the API must be on the same site, such as `zenite.example.com` and `api.example.com`, or
   `localhost` with different ports. Browsers do not send the cookie otherwise.
-- There are at most 5 logins per minute for each address. Behind a proxy, all clients share the limit,
-  because the API ignores forwarding headers, which can be forged.
-- The log has the method, route, status and duration, never bodies, headers or query strings.
+- There are at most 5 logins per minute for each address.
+- Ten wrong passwords in an hour block the logins of that address for an hour, with `login_blocked`. The password
+  does not reach Solarman then, not even the right one. A login that works clears the count. Sessions that already
+  exist keep working. The count is in memory: starting the API again clears it.
+- The address is the one of the connection. In production it comes from the header in `CLIENT_IP_HEADER`, which
+  [can be trusted there](../architecture/decisions/0009-trust-the-edge-for-the-visitor-address.md). Never set it
+  where a visitor can reach the API without passing through the proxy.
+- The log has the method, route, status and duration, never bodies, headers or query strings. A block of the login
+  is a warning with the address.
 - The Solarman token is stored as plain text. The database has no published port, and an encryption key
   would sit right next to it.
