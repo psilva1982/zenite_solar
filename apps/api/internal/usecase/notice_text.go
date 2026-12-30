@@ -166,14 +166,21 @@ func energyText(kwh float64) string {
 	}
 }
 
-// numberText writes a non-negative number in pt-BR, rounding halves up like the app.
+// numberText writes a non-negative number in pt-BR. Like Intl.NumberFormat in the app, it rounds
+// halves up on the shortest decimal form of the number, not on its binary value.
 func numberText(value float64, decimals int) string {
-	scale := math.Pow10(decimals)
-	whole, fraction, hasFraction := strings.Cut(strconv.FormatFloat(math.Round(value*scale)/scale, 'f', decimals, 64), ".")
+	whole, fraction, _ := strings.Cut(strconv.FormatFloat(value, 'f', -1, 64), ".")
+	fraction += strings.Repeat("0", decimals+1)
+	units, _ := strconv.ParseInt(whole+fraction[:decimals], 10, 64) // digits only
+	if fraction[decimals] >= '5' {
+		units++
+	}
+	digits := fmt.Sprintf("%0*d", decimals+1, units)
+	whole, fraction = digits[:len(digits)-decimals], digits[len(digits)-decimals:]
 	for i := len(whole) - 3; i > 0; i -= 3 {
 		whole = whole[:i] + "." + whole[i:]
 	}
-	if hasFraction {
+	if decimals > 0 {
 		return whole + "," + fraction
 	}
 	return whole
