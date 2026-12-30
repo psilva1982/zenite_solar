@@ -116,6 +116,7 @@ func TestNoticeEnergyMatchesTheApp(t *testing.T) {
 	for kwh, want := range map[float64]string{
 		0:     "0,0 kWh",
 		0.25:  "0,3 kWh",
+		9.96:  "10,0 kWh",
 		99.94: "99,9 kWh",
 		99.96: "100 kWh",
 		// Just below a half: scaling by ten would lift them onto it.
@@ -123,6 +124,7 @@ func TestNoticeEnergyMatchesTheApp(t *testing.T) {
 		6.949999999999999:  "6,9 kWh",
 		1234.4:             "1.234 kWh",
 		1234.5:             "1.235 kWh",
+		9999.5:             "10,0 MWh",
 		12345:              "12,3 MWh",
 		1234567:            "1.234,6 MWh",
 	} {

@@ -511,18 +511,23 @@ func TestAskDaysIgnoresTheValidity(t *testing.T) {
 }
 
 func TestAskDaysTellsWhatWasLeftOut(t *testing.T) {
-	w := newWorld(t, at(29, 12, 0))
 	today := date(2026, time.December, 29)
-	w.storeEnergy(t, domain.GranularityDay, true, at(29, 6, 0), daysOf(time.December, 1, 28)...)
-	require.NoError(t, w.energies.Upsert(t.Context(), domain.GranularityDay,
-		[]domain.EnergyPoint{{Start: today, EnergyKWh: ptr(4.1)}}, at(29, 11, 0)))
+	for name, empty := range map[string][]domain.Date{"not in the answer": nil, "without energy in the answer": {today}} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, at(29, 12, 0))
+			w.storeEnergy(t, domain.GranularityDay, true, at(29, 6, 0), daysOf(time.December, 1, 28)...)
+			w.storeDay(t, domain.EnergyPoint{Start: today, EnergyKWh: ptr(4.1)}, at(29, 11, 0))
+			w.gateway.empty = empty
 
-	got, err := w.energyReader.AskDays(t.Context(), today)
+			got, err := w.energyReader.AskDays(t.Context(), today)
 
-	require.NoError(t, err)
-	assert.Equal(t, []domain.Date{today}, got.Omitted)
-	require.Len(t, got.Points, 29)
-	assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"state", "day 2026-12-29 to 2026-12-29"}, w.gateway.takeCalls(), "from the first open day")
+			assert.Equal(t, []domain.Date{today}, got.Omitted)
+			require.Len(t, got.Points, 29)
+			assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+		})
+	}
 }
 
 func TestAskDaysDoesNotReportAFinalGap(t *testing.T) {

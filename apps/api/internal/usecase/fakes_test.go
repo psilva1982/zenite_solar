@@ -170,6 +170,7 @@ type fakeGateway struct {
 	devices  []domain.Device
 	samples  map[domain.Date][]domain.PowerSample
 	energy   map[energyKey]float64
+	empty    []domain.Date // days or months that come without energy
 	inverter domain.InverterReading
 	alerts   []domain.Alert
 	alertErr error
@@ -235,6 +236,8 @@ func (g *fakeGateway) Energy(
 	for day := from; !to.Before(day); day = day.AddDays(1) {
 		if value, ok := g.energy[energyKey{granularity, day}]; ok {
 			points = append(points, domain.EnergyPoint{Start: day, EnergyKWh: &value})
+		} else if slices.Contains(g.empty, day) {
+			points = append(points, domain.EnergyPoint{Start: day})
 		}
 	}
 	return points, g.record("%s %s to %s", granularity, from, to)
