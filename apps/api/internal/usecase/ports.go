@@ -106,3 +106,17 @@ type SolarmanGateway interface {
 	// Alerts returns domain.ErrCapabilityLocked while the App ID has no access to the alert list.
 	Alerts(ctx context.Context, token string, plant domain.Plant, from, to domain.Date) ([]domain.Alert, error)
 }
+
+// PushOutcome is what the push service says about the message of one phone.
+type PushOutcome struct {
+	TicketID     string // empty when the message was refused
+	Unregistered bool   // the app is no longer on the phone
+	Problem      string // code of any other refusal, such as "MismatchSenderId"
+}
+
+type PushSender interface {
+	// Send returns one outcome per phone, in the same order.
+	Send(ctx context.Context, n domain.Notice, pushTokens []string) ([]PushOutcome, error)
+	// Receipts returns only the ones that are ready.
+	Receipts(ctx context.Context, ticketIDs []string) (map[string]PushOutcome, error)
+}
