@@ -24,6 +24,7 @@ import (
 
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/postgres"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/config"
+	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/testdb"
 )
 
@@ -205,7 +206,7 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 }
 
 func TestDailyLimitNeverBlocksTheLogin(t *testing.T) {
-	api := newTestAPI(t, map[string]string{"SOLARMAN_DAILY_CALL_LIMIT": "3"}) // token, plant and devices
+	api := newTestAPI(t, map[string]string{"SOLARMAN_DAILY_CALL_LIMIT": "2"}) // plant and devices
 	api.login()
 
 	code, body := api.do("GET", "/v1/overview", "")
@@ -220,6 +221,21 @@ func TestDailyLimitNeverBlocksTheLogin(t *testing.T) {
 	code, _ = api.do("GET", "/v1/overview", "")
 	assert.NotEqual(t, http.StatusUnauthorized, code)
 	assert.Greater(t, api.solarman.calls.Load(), int32(4), "the count restarts each day")
+}
+
+// Someone who knows the e-mail could otherwise stop the readings of the day with wrong passwords.
+func TestLoginsDoNotUseTheDailyLimit(t *testing.T) {
+	pool, err := pgxpool.New(t.Context(), newDatabase(t))
+	require.NoError(t, err)
+	defer pool.Close()
+	before := countCalls(postgres.NewCallCounter(pool), func() time.Time { return plantNow }, 1)
+
+	for range 10 {
+		require.NoError(t, before(t.Context(), true))
+	}
+
+	require.NoError(t, before(t.Context(), false))
+	assert.ErrorIs(t, before(t.Context(), false), domain.ErrQuotaExhausted)
 }
 
 func TestServeListensUntilInterrupted(t *testing.T) {

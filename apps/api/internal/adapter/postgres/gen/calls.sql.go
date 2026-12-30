@@ -10,16 +10,6 @@ import (
 	"time"
 )
 
-const recordCall = `-- name: RecordCall :exec
-INSERT INTO solarman_calls (day, calls) VALUES ($1, 1)
-ON CONFLICT (day) DO UPDATE SET calls = solarman_calls.calls + 1
-`
-
-func (q *Queries) RecordCall(ctx context.Context, day time.Time) error {
-	_, err := q.db.Exec(ctx, recordCall, day)
-	return err
-}
-
 const reserveCall = `-- name: ReserveCall :one
 INSERT INTO solarman_calls (day, calls) VALUES ($1, 1)
 ON CONFLICT (day) DO UPDATE SET calls = solarman_calls.calls + 1

@@ -35,7 +35,5 @@ func TestReserveStopsAtLimit(t *testing.T) {
 
 	assert.EqualValues(t, 10, reserved.Load())
 	assert.EqualValues(t, 10, refused.Load())
-	require.NoError(t, counter.Record(t.Context(), today), "a login is counted but never refused")
-	require.ErrorIs(t, counter.Reserve(t.Context(), today, 11), domain.ErrQuotaExhausted, "the login must have been counted")
 	require.NoError(t, counter.Reserve(t.Context(), today.AddDays(1), 10), "each day has its own limit")
 }

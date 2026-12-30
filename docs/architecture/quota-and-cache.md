@@ -23,8 +23,8 @@ With an app open all day, the API makes at most 494, 326 or 270 calls for interv
 minutes. `estimatedDailyCalls` returns this number, and `TestDailyBudget` simulates the whole day.
 Logins, new attempts and older periods come on top of it.
 
-- **Daily limit:** the API stops at `SOLARMAN_DAILY_CALL_LIMIT` calls per day (UTC). Logins count but are
-  never blocked.
+- **Daily limit:** the API stops at `SOLARMAN_DAILY_CALL_LIMIT` calls per day (UTC). Logins do not count, so
+  that wrong passwords cannot stop the readings.
 - **Wait after a failure:** 1, 2, 5 and then 15 minutes for each kind of data.
 
 ## When Solarman fails
