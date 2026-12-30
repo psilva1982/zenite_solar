@@ -40,6 +40,7 @@ const config: ExpoConfig = {
         enableRemoteNotifications: false,
       },
     ],
+    "./plugins/with-notice-opened-once",
     ["expo-splash-screen", { image: "./assets/splash.png", imageWidth: 120, backgroundColor: canvas }],
   ],
   extra: { eas: { projectId: EXPO_PROJECT_ID } },
