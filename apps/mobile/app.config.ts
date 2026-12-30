@@ -8,7 +8,7 @@ const canvas = "#F1EFEA";
 const accent = "#F08A1C";
 
 /** Public. Without it, the phone does not register to get the notices. */
-const EXPO_PROJECT_ID: string | undefined = undefined;
+const EXPO_PROJECT_ID = "0bbab442-b83e-459f-be64-749f03cdc0c4";
 
 const config: ExpoConfig = {
   name: isDevelopment ? "Zênite Dev" : "Zênite",
