@@ -79,9 +79,10 @@ export function readDeviceToken(): string {
 }
 
 /**
- * The person taps a notice. The package keeps the tap and only then tells the listeners, if the app is already open. The
- * identifier is the same when the API sends a notice again. An activity that Android recreates, which gives an old tap to
- * the package again, is not here: it happens before JavaScript, and only a device shows it.
+ * The person taps a notice. The package keeps the tap and only then tells the listeners, if the app is already open.
+ * Nothing guarantees that two notices have different identifiers, so here they are the same unless the test says otherwise.
+ * An activity that Android recreates, which gives an old tap to the package again, is not here: it happens before
+ * JavaScript, and only a device shows it.
  */
 export function tapNotice(data: Record<string, unknown>, identifier = "notice"): Notifications.NotificationResponse {
   const empty = { title: null, subtitle: null, body: null, categoryIdentifier: null, sound: null, image: null, threadIdentifier: null };

@@ -15,7 +15,8 @@ const (
 )
 
 // startNotices repeats the pass in the background until ctx ends. The function that it returns waits for the running
-// pass, and cancels it when the limit ends first: nothing may use the database after that.
+// pass, and cancels it when the limit ends first. Even so, a fetch from Solarman that the pass began may outlive it, and
+// then fail to store the answer, because the database is already closed.
 func startNotices(
 	ctx context.Context, pass func(context.Context) error, logger *slog.Logger,
 ) (wait func(limit context.Context)) {

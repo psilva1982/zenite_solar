@@ -25,7 +25,7 @@ func (s *PushDeviceStore) Register(ctx context.Context, sessionHash []byte, push
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
 		// Registrations wait for each other: the delete does not see a row that another one has not committed yet,
-		// and the insert would then give the session a second phone. Reads are not blocked.
+		// and the insert would then fail, because each session has one phone. Reads are not blocked.
 		if err := queries.LockPushDevices(ctx); err != nil {
 			return err
 		}

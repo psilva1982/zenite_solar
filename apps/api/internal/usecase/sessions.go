@@ -47,7 +47,7 @@ func (u *Sessions) RegisterPushDevice(ctx context.Context, token, pushToken stri
 }
 
 // Logout ends only the session of the token. The phone goes first: if that fails, the session
-// stays and the person can try again.
+// stays, and the web can try again. The mobile app ignores the failure and drops its token.
 func (u *Sessions) Logout(ctx context.Context, token string) error {
 	hash := hashToken(token)
 	if err := u.phones.RemoveOfSession(ctx, hash); err != nil {

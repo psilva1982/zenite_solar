@@ -15,7 +15,10 @@ import { deleteItemAsync, getItemAsync, setItemAsync } from "expo-secure-store";
 
 import { savePushDevice } from "@zenite/core";
 
-/** The API sends each notice to one of these. Android hides a notice of a channel that does not exist. */
+/**
+ * The API sends each notice to one of these. Without them the notices would still appear, in another channel: these exist so
+ * that each kind has its own name and its own switch in the settings of the phone.
+ */
 const CHANNELS = { daily: "Produção do dia", monthly: "Resumo do mês", access: "Acesso ao Zênite" };
 
 const ANSWERED_KEY = "zenite.notices-answered";

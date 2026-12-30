@@ -7,7 +7,7 @@ import { readText } from "@/navigation/read-text";
 
 import { watchNoticeTaps } from "./notice-tap";
 
-/** Names each tap. The identifier of a notice does not: it is the same when the API sends the notice again. */
+/** Names each tap. The identifier of a notice does not serve: nothing guarantees that two of them are different. */
 let taps = 0;
 
 /** A tap on a notice opens the history in its period. */
