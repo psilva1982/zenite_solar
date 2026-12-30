@@ -60,8 +60,13 @@ func ttlOfPeriod(end, fetchedAt time.Time) time.Duration {
 // the data to arrive and a previous fetch, hours earlier, to confirm it. One from before the
 // end of the period confirms nothing. previousFetch is zero when there was none.
 func gapIsFinal(state domain.Reading[domain.PlantState], end, previousFetch, now time.Time) bool {
-	return !previousFetch.Before(end) && now.Sub(previousFetch) >= gapTTL &&
-		measuredSince(state, end.AddDate(0, 0, gapGraceDays))
+	return !previousFetch.Before(end) && now.Sub(previousFetch) >= gapTTL && gapGraceIsOver(state, end)
+}
+
+// gapGraceIsOver tells whether the data of a period that ended at the given time already had
+// its days to arrive.
+func gapGraceIsOver(state domain.Reading[domain.PlantState], end time.Time) bool {
+	return measuredSince(state, end.AddDate(0, 0, gapGraceDays))
 }
 
 // beforeInstallation tells whether the plant did not exist yet on the day.

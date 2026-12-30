@@ -537,6 +537,31 @@ func TestAskDaysDoesNotReportAFinalGap(t *testing.T) {
 	assert.True(t, got.Points[19].Closed)
 }
 
+// A gap that may still be filled is not stored, so two answers after its 3 days have to confirm it.
+func TestAskDaysStoresAGapOnlyAfterItsDaysToArrive(t *testing.T) {
+	december, gap := date(2026, time.December, 1), date(2026, time.December, 28)
+	w := newWorld(t, at(29, 20, 0))
+	w.generate(december, date(2026, time.December, 31), 12)
+	w.forget(gap)
+	rowAfterAsking := func(now time.Time) *StoredEnergy {
+		w.clock.now = now
+		w.measuredAt(now.Add(-time.Minute))
+		askedDays["AskDays"](t, w, december)
+		assert.Equal(t, now, w.energies.rows[energyKey{domain.GranularityDay, domain.DateOf(now, saoPaulo).AddDays(-1)}].FetchedAt)
+		if row, isStored := w.energies.rows[energyKey{domain.GranularityDay, gap}]; isStored {
+			return &row
+		}
+		return nil
+	}
+
+	for day := 30; day <= 31; day++ {
+		assert.Nil(t, rowAfterAsking(at(day, 20, 0)))
+	}
+	first, second := at(32, 7, 0), at(32, 13, 0)
+	assert.Equal(t, &StoredEnergy{Point: domain.EnergyPoint{Start: gap}, FetchedAt: first}, rowAfterAsking(first))
+	assert.Equal(t, &StoredEnergy{Point: domain.EnergyPoint{Start: gap, Closed: true}, FetchedAt: second}, rowAfterAsking(second))
+}
+
 func TestAskDaysSkipsClosedDays(t *testing.T) {
 	w := newWorld(t, at(29, 12, 0))
 	w.storeEnergy(t, domain.GranularityDay, true, at(2, 9, 0), daysOf(time.November, 1, 30)...)

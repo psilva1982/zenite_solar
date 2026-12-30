@@ -184,6 +184,66 @@ func TestIncompleteDailyNoticeIsTriedEachFiveMinutes(t *testing.T) {
 	assert.Equal(t, 19, f.countCalls("day 2026-12"))
 }
 
+// A notice that was not written must not look, to the app, like an answer of that time: no measurement comes after it
+// until the morning, so the History would not ask again.
+func TestHistoryAfterANoticeWithoutToday(t *testing.T) {
+	for name, isAppOpened := range map[string]bool{"app opened at 15:00": true, "app not opened that day": false} {
+		t.Run(name, func(t *testing.T) {
+			f := newNotifierFixture(t, newDailyWorld(t))
+			if isAppOpened {
+				f.clock.now = at(30, 15, 0)
+				f.measuredAt(at(30, 14, 58))
+				f.generate(december30, december30, 6)
+				f.assertHistoryTotal(t, domain.PeriodDay, "2026-12-30", 6)
+				f.measuredAt(at(30, 18, 40))
+			}
+			f.forget(december30)
+			f.runUntil(t, at(30, 20, 0), at(30, 21, 44))
+			require.Equal(t, []delivery{{phoneA, noDay, at(30, 21, 30)}}, f.sender.deliveries)
+			f.generate(december30, december30, 9.4)
+
+			for _, now := range []time.Time{at(30, 22, 0), at(30, 23, 30)} {
+				f.clock.now = now
+				f.assertHistoryTotal(t, domain.PeriodDay, "2026-12-30", 9.4)
+			}
+		})
+	}
+}
+
+func TestHistoryAfterAMonthlyNoticeWithoutTheLastDay(t *testing.T) {
+	lastDay := date(2026, time.December, 31)
+	f := newNotifierFixture(t, newMonthlyWorld(t))
+	f.generate(december, lastDay.AddDays(-1), 10)
+	f.generate(lastDay, lastDay, 6)
+	f.clock.now = at(31, 15, 0)
+	f.measuredAt(at(31, 14, 58))
+	f.assertHistoryTotal(t, domain.PeriodMonth, "2026-12", 306)
+	f.forget(lastDay)
+
+	f.measuredAt(at(32, 6, 50))
+	f.runUntil(t, at(32, 7, 0), at(32, 12, 9))
+	text := noticeText{"Dezembro: 306 kWh", "1 dia sem dados ou sem produção, por isso não há comparação."}
+	require.Equal(t, []delivery{{phoneA, text, at(32, 12, 0)}}, f.sender.deliveries)
+	f.generate(lastDay, lastDay, 10)
+
+	for _, hour := range []int{13, 15, 17} {
+		f.clock.now = at(32, hour, 5)
+		f.measuredAt(at(32, hour, 3))
+		f.assertHistoryTotal(t, domain.PeriodMonth, "2026-12", 310)
+	}
+}
+
+// assertHistoryTotal opens the History now. The total must not be marked as old.
+func (w *world) assertHistoryTotal(t *testing.T, period domain.Period, date string, want float64) {
+	t.Helper()
+	report, err := w.generation().Execute(t.Context(), period, date)
+	require.NoError(t, err)
+	assert.False(t, report.TotalFreshness.Stale)
+	if assert.NotNil(t, report.TotalKWh, "at %s", w.clock.now) {
+		assert.InDelta(t, want, *report.TotalKWh, 1e-9, "at %s", w.clock.now)
+	}
+}
+
 func TestOutageEndsAtHalfPastNine(t *testing.T) {
 	for name, beginning := range map[string]string{"nothing answers": "", "only the state answers": "day"} {
 		t.Run(name, func(t *testing.T) {

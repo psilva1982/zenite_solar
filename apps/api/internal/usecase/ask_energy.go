@@ -23,7 +23,7 @@ func (a EnergyAnswer) sent() []domain.EnergyPoint {
 }
 
 // AskDays asks for the days of the month that can still change, even if what is stored is
-// valid, and stores the answer. It never returns old data in place of a failure.
+// valid, and stores what came. It never returns old data in place of a failure.
 func (e *EnergyReader) AskDays(ctx context.Context, month domain.Date) (EnergyAnswer, error) {
 	connection, err := e.connector.Current(ctx)
 	if err != nil {
@@ -65,7 +65,7 @@ func (e *EnergyReader) ask(
 	}
 
 	var before energyWindow // what was stored before the fetch
-	var fetched []domain.EnergyPoint
+	var toStore []domain.EnergyPoint
 	reading, err := Load(ctx, e.refresher, LoadSpec[EnergyAnswer]{
 		Key: fmt.Sprintf("ask:%s:%s", g, first),
 		// Nothing is returned as stored, so it always fetches and a failure has no old data
@@ -82,11 +82,17 @@ func (e *EnergyReader) ask(
 			if err != nil {
 				return domain.Reading[EnergyAnswer]{}, err
 			}
-			fetched = answer.fetched
-			return domain.Reading[EnergyAnswer]{Value: EnergyAnswer{Points: answer.points, Omitted: omitted(answer)}}, nil
+			missing := omitted(answer)
+			// Stored now, a gap that may still be filled would count as read at this time, and the app
+			// would show what it had until the next measurement. At night, that is the next morning.
+			toStore = slices.DeleteFunc(slices.Clone(answer.fetched), func(p domain.EnergyPoint) bool {
+				end := nextPeriod(g, p.Start).Start(connection.Plant.Location())
+				return slices.Contains(missing, p.Start) && !gapGraceIsOver(state, end)
+			})
+			return domain.Reading[EnergyAnswer]{Value: EnergyAnswer{Points: answer.points, Omitted: missing}}, nil
 		},
 		Write: func(ctx context.Context, r domain.Reading[EnergyAnswer]) error {
-			return e.energies.Upsert(ctx, g, fetched, r.Freshness.FetchedAt)
+			return e.energies.Upsert(ctx, g, toStore, r.Freshness.FetchedAt)
 		},
 	})
 	if err != nil {

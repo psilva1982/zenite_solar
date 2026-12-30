@@ -134,6 +134,7 @@ func TestEnergyRoundTrip(t *testing.T) {
 	require.NoError(t, store.Upsert(t.Context(), domain.GranularityMonth, []domain.EnergyPoint{{Start: day(1), EnergyKWh: ptr(99.0)}}, instant))
 	later := instant.Add(time.Hour)
 	require.NoError(t, store.Upsert(t.Context(), domain.GranularityDay, []domain.EnergyPoint{{Start: day(3), EnergyKWh: ptr(7.0), Closed: true}}, later))
+	require.NoError(t, store.Upsert(t.Context(), domain.GranularityDay, nil, later), "an answer may have nothing to store")
 
 	got, err := store.List(t.Context(), domain.GranularityDay, day(1), day(3))
 

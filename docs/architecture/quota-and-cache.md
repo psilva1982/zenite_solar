@@ -33,7 +33,9 @@ Logins, new attempts, older periods and notices come on top of it.
 ## Notices
 
 A notice does not trust what is stored, which may be from the middle of the day. `AskDays` asks for the days of a month
-that are not closed, even if they have not expired, and stores the answer. `AskMonths` does the same for a past year.
+that are not closed, even if they have not expired, and stores what came. `AskMonths` does the same for a past year.
+A period left out is not stored until the plant reports 3 days after it: with the time of that reading, the History would
+show the old value as new until the next measurement, which at night comes only in the morning.
 A failure never returns old data. The [waits](#limits) after a failure still apply.
 
 | Situation | Calls | Test |
