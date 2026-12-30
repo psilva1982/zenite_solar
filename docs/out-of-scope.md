@@ -15,6 +15,11 @@ Remove an item when it is delivered.
 - A picture of the real house. The one of the design is in its place, and this repository is public.
 - Previous months of alerts, and alert names in Portuguese, need Solarman to enable the alert list.
 
+## Showcase
+
+- A moving picture of the [motion](apps/motion.md) in the README.
+- A license, and the description of the repository on GitHub.
+
 ## Parts of the design left out
 
 - The dark sky of the Início screen at night. At night only the texts and the state change.
