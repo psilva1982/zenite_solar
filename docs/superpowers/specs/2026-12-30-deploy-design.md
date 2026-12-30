@@ -78,11 +78,13 @@ push na main ─> confere a origem ─> lint, tipos, testes ─> monta e envia a
 
 Tudo fica em `/opt/zenite`: `compose.yaml`, `deploy.sh`, `.env` e a versão atual. Os dois primeiros são cópias de `deploy/`, no repositório.
 
-- **Serviços:** `db`, `migrate`, `api` e `web`. Só `api` e `web` entram na `traefik_public`. O banco fica em uma rede interna. Nenhum serviço publica portas.
+- **Serviços:** `zenite-db`, `zenite-migrate`, `zenite-api` e `zenite-web`. O prefixo é necessário: na rede do Traefik, o nome do serviço vira endereço, e um `api` ou `db` se misturaria com o de outro site. Só `zenite-api` e `zenite-web` entram na `traefik_public`. O banco fica em uma rede interna. Nenhum serviço publica portas.
 - **`.env`:** os segredos da API, a senha do banco e o segredo da borda. É criado à mão, com permissão 600, e nunca sai do servidor. `deploy/.env.example` lista as variáveis.
 - **Saúde:** `api` e `web` têm healthcheck. A imagem da API não tem shell, então a API ganha o comando `healthcheck`, que consulta o próprio `/healthz`.
-- **`deploy.sh`:** baixa as imagens, roda as migrações, sobe e espera ficar saudável. Se algo falhar, volta à versão anterior sem rodar migrações. No primeiro deploy não há anterior: ele para e falha. Guarda as 3 últimas versões e apaga só imagens do Zênite. O mesmo comando serve para voltar atrás à mão.
-- **A chave SSH só publica:** um usuário `deploy`, com comando forçado e `restrict`, aceita apenas `deploy <sha> <impressão digital>`. A chave não abre terminal, não encaminha portas e não envia arquivos.
+- **`deploy.sh`:** baixa as imagens, roda as migrações, sobe e espera ficar saudável. Se algo falhar, volta à versão anterior sem rodar migrações. No primeiro deploy não há anterior: ele para e falha. Guarda as 3 últimas versões e apaga só imagens do Zênite.
+- **Voltar atrás à mão:** `deploy.sh rollback [sha]`, sem migrações. Uma imagem antiga recusa rodar `migrate` em um banco mais novo.
+- **O log do Actions é público:** o script escreve a saída do Docker em um arquivo do servidor e mostra só as próprias frases.
+- **A chave SSH só publica:** um usuário `deploy`, com comando forçado e `restrict`, aceita apenas `deploy <sha> <impressão digital>`. A chave não volta versões, não abre terminal, não encaminha portas e não envia arquivos.
 - **Arquivos do servidor desatualizados:** a impressão digital é a soma de `compose.yaml` e `deploy.sh`. Se a do servidor for diferente, o deploy recusa antes de mexer em algo e diz para copiar os arquivos. É um passo manual de propósito: quem roubasse a chave não conseguiria trocar o que roda.
 - **Migrações** precisam funcionar com a versão anterior do código, porque voltar atrás não as desfaz. A regra entra em `docs/api/database.md`.
 
@@ -113,6 +115,18 @@ A proposta aprovada falava em aceitar só os IPs do Cloudflare. A documentação
 - A conta fica na memória, tem tamanho limitado e zera quando a API reinicia.
 - Não há trava geral, somando todos os endereços: com ela, um ataque deixaria quem é dono de fora. O custo é que um ataque vindo de muitos endereços só encontra o limite de cada um.
 - O log registra o bloqueio, sem o e-mail nem a senha.
+- **Logins deixam de contar no limite diário** (`SOLARMAN_DAILY_CALL_LIMIT`). Hoje contam, e quem soubesse o e-mail poderia errar senhas até as leituras do painel pararem. As chamadas continuam existindo na Solarman, que conta por ano.
+- Não se sabe se a Solarman trava a conta depois de muitas senhas erradas. O login dela já é público, então o Zênite não cria esse risco.
+
+## Cloudflare
+
+O domínio usa o modo de TLS "Full": em 2026-12-30, o Traefik respondeu por HTTPS com o certificado provisório dele, o que os modos "Flexible" e "Full (strict)" não permitiriam. Nada muda nesse modo, porque ele vale para os outros sites do domínio. O modo antibot (Bot Fight Mode) precisa ficar desligado: ele pode barrar o app do celular e a conferência do deploy. Se a conferência encontrar um desafio do Cloudflare, ela diz isso.
+
+## Suposições a confirmar
+
+- O SSH do VPS aceita conexão de qualquer endereço. Os runners do GitHub não têm IP fixo.
+- O VPS é `x86_64`.
+- O Bot Fight Mode está desligado.
 
 ## Documentação
 
