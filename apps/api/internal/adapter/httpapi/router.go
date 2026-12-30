@@ -66,6 +66,7 @@ type Deps struct {
 	AllowedOrigins []string // origins of the web app, even when it shares the host with the API
 	CookieSecure   bool
 	InverterName   *string
+	ClientIPHeader string // header with the address of the visitor, when a proxy always fills it
 	Logger         *slog.Logger
 }
 
@@ -92,7 +93,7 @@ func NewRouter(d Deps) (http.Handler, error) {
 		r.Use(
 			middleware.SetHeader("Cache-Control", "no-store"),
 			middleware.RequestSize(maxRequestBody),
-			limitLogins(),
+			s.limitLogins(),
 			s.authenticate,
 			validate,
 		)

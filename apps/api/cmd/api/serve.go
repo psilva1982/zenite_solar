@@ -98,6 +98,7 @@ func newHandler(cfg config.Config, pool *pgxpool.Pool, clock usecase.Clock, logg
 		AllowedOrigins: cfg.CORSAllowedOrigins,
 		CookieSecure:   cfg.CookieSecure,
 		InverterName:   cfg.InverterName,
+		ClientIPHeader: cfg.ClientIPHeader,
 		Logger:         logger,
 	})
 }

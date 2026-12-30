@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -72,14 +71,10 @@ func requestToken(r *http.Request) string {
 	return ""
 }
 
-// limitLogins slows down password guessing. It uses the address of the connection, because
-// clients can forge the headers that carry another one.
-func limitLogins() func(http.Handler) http.Handler {
+// limitLogins slows down password guessing.
+func (s *server) limitLogins() func(http.Handler) http.Handler {
 	limiter := httprate.LimitBy(loginsPerMinute, time.Minute,
-		func(r *http.Request) (string, error) {
-			host, _, err := net.SplitHostPort(r.RemoteAddr)
-			return httprate.CanonicalizeIP(host), err
-		},
+		func(r *http.Request) (string, error) { return s.clientAddress(r), nil },
 		httprate.WithLimitHandler(func(w http.ResponseWriter, _ *http.Request) {
 			writeProblem(w, http.StatusTooManyRequests, codeTooManyAttempts)
 		}),

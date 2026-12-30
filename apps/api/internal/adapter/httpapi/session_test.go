@@ -203,6 +203,28 @@ func TestLoginRateLimit(t *testing.T) {
 	})
 }
 
+func TestLoginRateLimitPerVisitorBehindProxy(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		a := newApp()
+		a.clientIPHeader = visitorHeader
+		router := a.router(t)
+		login := func(visitor string) *httptest.ResponseRecorder {
+			r := newRequest("POST", "/v1/sessions", loginBody("mobile"))
+			r.RemoteAddr = "172.18.0.2:1000" // the proxy, the same for everybody
+			r.Header.Set(visitorHeader, visitor)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, r)
+			return response
+		}
+		for range 5 {
+			require.Equal(t, http.StatusCreated, login("203.0.113.7").Code)
+		}
+
+		requireProblem(t, login("203.0.113.7"), http.StatusTooManyRequests, "too_many_attempts")
+		assert.Equal(t, http.StatusCreated, login("203.0.113.8").Code)
+	})
+}
+
 func TestExpiredSolarmanTokenRevokesSessions(t *testing.T) {
 	a := newApp()
 	a.overview.err = domain.ErrSessionExpired
