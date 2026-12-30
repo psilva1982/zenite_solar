@@ -1,7 +1,8 @@
 # Quota and cache
 
 Solarman limits the number of calls, so the API stores everything it fetches and only fetches again
-when an app asks for data that expired. Simultaneous requests for the same data share one call.
+when an app asks for data that expired, or for a [notice](#notices). Simultaneous requests for the same data share
+one call.
 
 | Data | Valid for, from 05:00 to 19:00 |
 |---|---|
@@ -15,17 +16,38 @@ when an app asks for data that expired. Simultaneous requests for the same data 
 - A day is closed when it was fetched after a measurement taken past its end. Closed days, months and
   years are never fetched again.
 - Solarman may answer with success and no data by mistake. An answer without a period never erases what is
-  stored. The gap closes only 3 days after the period, and after a second fetch 6 hours later confirms it.
+  stored. What was left out closes only when a second fetch confirms it, with these two conditions: it is at least 6
+  hours after another one also made after the period ended, and the plant already reported 3 days after the period.
+  Until then, the History can still get the value.
 
 ## Limits
 
 With an app open all day, the API makes at most 494, 326 or 270 calls for intervals of 5, 10 and 15
 minutes. `estimatedDailyCalls` returns this number, and `TestDailyBudget` simulates the whole day.
-Logins, new attempts and older periods come on top of it.
+Logins, new attempts, older periods and notices come on top of it.
 
 - **Daily limit:** the API stops at `SOLARMAN_DAILY_CALL_LIMIT` calls per day (UTC). Logins do not count, so
   that wrong passwords cannot stop the readings.
 - **Wait after a failure:** 1, 2, 5 and then 15 minutes for each kind of data.
+
+## Notices
+
+A notice does not trust what is stored, which may be from the middle of the day. `AskDays` asks for the days of a month
+that are not closed, even if they have not expired, and stores the answer. `AskMonths` does the same for a past year.
+A failure never returns old data. The [waits](#limits) after a failure still apply.
+
+| Situation | Calls | Test |
+|---|---|---|
+| Notice of the day | About 2: the plant state and the days. One more while the month before is still open | |
+| Summary of the month | The same, and one for each earlier year not stored yet | |
+| A whole day with an app open, at 5 minutes, and the notice | At most 500 | `TestNoticesFitTheBudget` |
+| Solarman down from 20:00 to 21:30 | At most 18, or 36 with the new attempt of each | `TestOutageEndsAtHalfPastNine` |
+| Answers without today, from 20:00 to 21:30 | 19 for the days. Up to 40 in all in a month of 31 days, which takes two requests each time | `TestIncompleteDailyNoticeIsTriedEachFiveMinutes`, for the 19 |
+| Answers with days missing, on the morning of day 1 | 21 for the days | `TestIncompleteMonthlyNoticeIsTriedAFewTimes` |
+
+The worst days found in simulations, with an app open all day, have no test: 532 calls on a day 1 whose days never
+arrive, and 536, without the notice, on a 31st with a gap in the day 1. The limit is 540. If it is reached, the notice
+waits for the quota, which comes back at 21:00 in São Paulo.
 
 ## When Solarman fails
 

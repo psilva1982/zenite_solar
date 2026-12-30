@@ -4,11 +4,13 @@
 web app ────┐
             ├── HTTPS ──> API (Go) ── HTTPS ──> Solarman
 mobile app ─┘               │
-                            └──> PostgreSQL
+     ^                      ├──> PostgreSQL
+     └── Firebase <── Expo <┘
 ```
 
 The apps never call Solarman. It does not accept calls from browsers, and the App Secret would leak
-in the app bundle. The API holds the credentials, keeps the history and controls the call quota.
+in the app bundle. The API holds the credentials, keeps the history, controls the call quota and sends the
+[notices](../api/notices.md) of the Android app.
 
 ## Monorepo
 
@@ -45,5 +47,6 @@ the texts that the screen shows.
 
 In production, Cloudflare and Traefik come before the router. See [Deployment](../deployment/README.md).
 
-Data is only fetched when an app asks for it. There is no background job, so nothing is spent while
-nobody is looking.
+Data is only fetched when an app asks for it, or for a notice. The only background job looks every minute for
+[notices to send](decisions/0010-pending-notices-in-postgresql.md), and calls Solarman only when one is due and some
+phone will get it.

@@ -3,7 +3,7 @@
 **Data:** 2026-12-30
 **Status:** aprovado em 2026-12-30
 
-**[usuário]** marca o que quem é dono do projeto decidiu. **[proposta]** marca o que foi completado aqui e pode ser corrigido.
+**[usuário]** marca o que quem é dono do projeto decidiu. **[proposta]** marca o que foi completado aqui e pode ser corrigido. **[durante o trabalho]** marca o que mudou na construção, depois da aprovação.
 
 ## Intenção
 
@@ -121,7 +121,7 @@ O limite do dia é 21h30, e não 21h, porque a cota esgotada volta às 21h e a t
 
 1. Fora do horário, não faz nada. Sem nenhum celular com sessão válida, não chama a Solarman nem envia números. O "Entre de novo" não depende disso e sai mesmo assim.
 2. Se o aviso daquele dia ou mês já está registrado, não faz nada.
-3. Lê os números: os dias do mês do aviso com a leitura própria, e o resto com os leitores que já existem. Se a Solarman falhou e o limite não chegou, termina sem registrar. Um valor guardado mais cedo nunca substitui a leitura que falhou. Um aviso incompleto é tentado de novo a cada 5 minutos, e as esperas do `Refresher` limitam as falhas a umas 9 tentativas até as 21h30. Um aviso pronto que o Expo não aceitou fica guardado na memória, sem nova leitura.
+3. Lê os números: os dias do mês do aviso com a leitura própria, e o resto com os leitores que já existem. Se a Solarman falhou e o limite não chegou, termina sem registrar. Um valor guardado mais cedo nunca substitui a leitura que falhou. Um aviso incompleto é tentado de novo a cada 5 minutos, o do dia, ou a cada 15, o do mês, e as esperas do `Refresher` limitam as falhas a umas 9 tentativas até as 21h30. O do mês espera 15 porque uma resposta sem algum dia não é uma falha para o `Refresher`, e 60 tentativas em uma manhã poderiam passar da cota. **[durante o trabalho]** Um aviso pronto que o Expo não aceitou fica guardado na memória, sem nova leitura.
 4. Envia ao Expo e só então registra.
 
 - **A API volta depois das 20h:** envia ao voltar. Se só voltar no outro dia, o aviso de ontem é descartado.
@@ -137,7 +137,7 @@ Com mais de um celular, o aviso é um só: conta como enviado quando o Expo acei
 
 - **Rota nova:** `PUT /v1/sessions/current/push-device`, com o token do Expo. Pode ser repetida. Responde 204.
 - O registro pertence à sessão do aparelho. Entrar de novo no mesmo aparelho atualiza o registro, sem duplicar.
-- **Sair do app** apaga o registro. Se o servidor não responder, o app também cancela o próprio token no aparelho, para os avisos pararem mesmo assim.
+- **Sair do app** apaga o registro. Se o servidor não responder, o app também cancela o próprio token no aparelho, para os avisos pararem mesmo assim. Cancelar o token também precisa de rede: sem ela, os avisos continuam até o app ser aberto uma vez com rede. Uma rede que volta com o login na tela só conta na abertura seguinte. **[durante o trabalho]**
 - **A sessão terminou sem a pessoa sair** (60 dias, ou senha trocada na Solarman): o registro continua, mas aquele celular não recebe mais números. Às 20h ele recebe "Entre de novo no Zênite", e então o registro é apagado. Por isso o aviso sai uma única vez, e um celular perdido para de receber dados depois da troca de senha. **[proposta]**
 - Se a Solarman recusar o token durante a rotina, ela encerra todas as sessões, como `httpapi` já faz em um pedido comum.
 - Entrar só pelo painel web não reativa os avisos do celular: a sessão dele continua vencida, e o app já pede o login ao abrir.
@@ -147,7 +147,7 @@ O token do celular fica só no banco. Não aparece em log, resposta ou documento
 
 ## No app Android
 
-- **Permissão:** pedida depois do login, ou na primeira abertura depois de atualizar, se já houver sessão. Recusada, o app funciona igual e não insiste.
+- **Permissão:** pedida depois do login, ou na primeira abertura depois de atualizar, se já houver sessão. Recusada, o app funciona igual e não insiste. No Android 13 e mais novos, um app que nunca perguntou recebe a mesma resposta de um que já foi recusado (`denied`). Por isso o app guarda que a pessoa já respondeu e pergunta uma única vez. Fechar a pergunta sem responder conta como resposta. Quem quiser os avisos depois liga nas configurações do celular, fecha o app e abre de novo. **[durante o trabalho]**
 - **Registro:** a cada abertura com sessão, porque o token pode mudar. Uma falha é silenciosa e se resolve na próxima abertura.
 - **Tipos no Android** (*channels*), criados antes de pedir a permissão: "Produção do dia", "Resumo do mês" e "Acesso ao Zênite". O terceiro existe para que desligar o aviso do dia não esconda o pedido de login. **[proposta]** Importância padrão: toca, mas não salta na tela.
 - **Com o app aberto,** o aviso aparece igual.
@@ -162,7 +162,7 @@ O token do celular fica só no banco. Não aparece em log, resposta ou documento
 - Os leitores passam a ser compartilhados entre as rotas e a rotina, para usarem o mesmo `Refresher`.
 - Nenhuma variável de ambiente nova, e `deploy/compose.yaml` não muda. A API já alcança a internet pela rede do Traefik.
 
-**Cota da Solarman:** em um dia normal, o aviso custa cerca de 2 chamadas. O primeiro resumo do mês busca também os anos ainda não guardados, uma chamada por ano. Com a Solarman fora do ar das 20h às 21h30, são no máximo 36: 9 tentativas, com o estado da usina e os dias, e cada pedido repetido uma vez pelo cliente. Mesmo somadas às 494 de um app aberto o dia todo, ficam abaixo do limite de 540.
+**Cota da Solarman:** em um dia normal, o aviso custa cerca de 2 chamadas. O primeiro resumo do mês busca também os anos ainda não guardados, uma chamada por ano. Com a Solarman fora do ar das 20h às 21h30, são no máximo 36: 9 tentativas, com o estado da usina e os dias, e cada pedido repetido uma vez pelo cliente. Uma noite de respostas sem o dia de hoje não tem as esperas de uma falha e pode chegar a 40: 19 tentativas, com dois pedidos cada uma em um mês de 31 dias, e o estado da usina duas vezes. **[durante o trabalho]** Mesmo somadas às 494 de um app aberto o dia todo, as duas ficam abaixo do limite de 540.
 
 ## Expo e Firebase
 

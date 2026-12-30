@@ -7,6 +7,7 @@ The contract is [`openapi.yaml`](../../packages/api-contract/openapi.yaml). It h
 | `POST /v1/sessions` | Log in |
 | `GET /v1/sessions/current` | Session in use |
 | `DELETE /v1/sessions/current` | Log out of this device |
+| `PUT /v1/sessions/current/push-device` | Register the phone of this session to get [notices](notices.md) |
 | `GET /v1/overview` | Home screen |
 | `GET /v1/generation?period=&date=` | Energy of a `day`, `month`, `year` or `total` |
 | `GET /v1/inverter` | Inverter measurements |
@@ -40,4 +41,5 @@ The cause of 5xx errors is only in the log, with the `request_id`.
 
 - [Authentication](authentication.md)
 - [Database](database.md)
+- [Notices](notices.md): when they go out, failures and how to see them
 - [Quota and cache](../architecture/quota-and-cache.md), which explains `freshness`
