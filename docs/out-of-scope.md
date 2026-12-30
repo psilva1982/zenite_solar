@@ -4,7 +4,8 @@ Remove an item when it is delivered.
 
 ## Next stage
 
-- The signing and delivery of the Android app.
+- Signing the Android app with a key of its own, and delivering it without the cable. For now it is
+  [installed by hand](apps/builds.md#install-on-the-phone).
 - Backup of the database. The readings come again from Solarman: only the tariff and the refresh interval would be
   lost.
 - Running `actionlint` and `shellcheck` in GitHub Actions.
