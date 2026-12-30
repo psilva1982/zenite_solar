@@ -16,6 +16,13 @@ interface OpenOptions {
 /** Enough for an answer of the fake network to reach the screen. */
 const ROUND_MS = 10;
 
+/**
+ * Without the cache of Jest, as in GitHub Actions, loading the routes compiles the whole app. It is done here, when
+ * the test file is imported, because inside a test or a hook it would count towards the time limit.
+ */
+const routes = getMockContext("./src/app");
+routes.keys().forEach((route) => routes(route));
+
 let api: FakeApi | undefined;
 
 afterEach(() => {
@@ -32,7 +39,7 @@ export async function openPanel({ url = "/", replies = {}, now = NOW, width = 14
   api = installFakeApi(replies);
   resizeTo(width);
   window.history.pushState(null, "", url);
-  render(<ExpoRoot context={getMockContext("./src/app")} location={new URL(window.location.href)} />);
+  render(<ExpoRoot context={routes} location={new URL(window.location.href)} />);
   // The session comes first, then the plant, and then what only shows up with the plant.
   for (let round = 0; round < 3; round++) await pass(ROUND_MS);
   return api;
