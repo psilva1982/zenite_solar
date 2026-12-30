@@ -1,7 +1,6 @@
 package usecase
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -171,7 +170,7 @@ type fakeGateway struct {
 	alerts   []domain.Alert
 	alertErr error
 
-	failing      map[string]error // by the first word of the call
+	failing      map[string]error // by the beginning of the call: "day", "day 2026-11"
 	refusedToken string           // ListPlants answers refusal to this token
 	refusal      error
 }
@@ -181,8 +180,12 @@ func (g *fakeGateway) record(format string, args ...any) error {
 	defer g.mu.Unlock()
 	call := fmt.Sprintf(format, args...)
 	g.calls = append(g.calls, call)
-	kind, _, _ := strings.Cut(call, " ")
-	return cmp.Or(g.failing[kind], g.err)
+	for beginning, err := range g.failing {
+		if strings.HasPrefix(call, beginning) {
+			return err
+		}
+	}
+	return g.err
 }
 
 func (g *fakeGateway) takeCalls() []string {
@@ -255,6 +258,7 @@ type world struct {
 	curveReader    *CurveReader
 	energyReader   *EnergyReader
 	inverterReader *InverterReader
+	noticeWriter   *NoticeWriter
 }
 
 func newWorld(t *testing.T, now time.Time) *world {
@@ -283,10 +287,25 @@ func newWorld(t *testing.T, now time.Time) *world {
 	w.curveReader = NewCurveReader(w.connector, w.gateway, w.curves, w.plantReader, w.refresher, w.clock.Now)
 	w.energyReader = NewEnergyReader(w.connector, w.gateway, w.energies, w.plantReader, w.refresher, w.clock.Now)
 	w.inverterReader = NewInverterReader(w.connector, w.gateway, w.plantReader, w.settings, w.snapshots, w.refresher, w.clock.Now)
+	w.noticeWriter = NewNoticeWriter(w.connector, w.plantReader, w.energyReader, w.clock.Now)
 	return w
 }
 
 func (w *world) measuredAt(t time.Time) { w.gateway.states[0].MeasuredAt = &t }
+
+// generate makes Solarman answer with the same energy for every day from the first to the last.
+func (w *world) generate(from, to domain.Date, kwh float64) {
+	for day := from; !to.Before(day); day = day.AddDays(1) {
+		w.gateway.energy[energyKey{domain.GranularityDay, day}] = kwh
+	}
+}
+
+// forget makes Solarman answer without the days.
+func (w *world) forget(days ...domain.Date) {
+	for _, day := range days {
+		delete(w.gateway.energy, energyKey{domain.GranularityDay, day})
+	}
+}
 
 // storeEnergy saves 1 kWh for each period.
 func (w *world) storeEnergy(t *testing.T, g domain.Granularity, closed bool, fetchedAt time.Time, starts ...domain.Date) {
