@@ -71,10 +71,10 @@ send notices to the phone. Do not copy it from the table `push_devices`.
 
 ## Seen on a phone
 
-On 2026-12-30, on Android 12, two test messages sent by hand through Expo arrived in about 2 seconds, one with the app in
-the background and one with it open. The type, the color and the accents were right, and a tap opened the period of each.
+On 2026-12-30, on Android 12, two test messages arrived in about 2 seconds, looked right, and a tap opened the period of
+each. The notice of 20:00 came on time, and its figures matched the stored days.
 
 On an emulator with Android 16 and the release build, the question appeared once, right after the login, and an app
 refused once was not asked again. The tap was simulated with the data that Firebase gives. After Android recreated the
 app that a notice had opened, the icon and the recent apps opened Início, and a new notice opened its own day. Without
-`with-notice-opened-once`, they opened the old day. Not seen yet: the notice of 20:00 and the one of day 1.
+`with-notice-opened-once`, they opened the old day. Not seen yet: the notice of day 1.
