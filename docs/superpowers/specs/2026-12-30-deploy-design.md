@@ -122,7 +122,9 @@ A proposta aprovada falava em aceitar só os IPs do Cloudflare. A documentação
 
 O domínio usa o modo de TLS "Full": em 2026-12-30, o Traefik respondeu por HTTPS com o certificado provisório dele, o que os modos "Flexible" e "Full (strict)" não permitiriam. Nada muda nesse modo, porque ele vale para os outros sites do domínio. O modo antibot (Bot Fight Mode) precisa ficar desligado: ele pode barrar o app do celular e a conferência do deploy. Se a conferência encontrar um desafio do Cloudflare, ela diz isso.
 
-## Suposições a confirmar
+## Suposições
+
+Confirmadas por quem é dono em 2026-12-30. A primeira só fica provada no primeiro deploy.
 
 - O SSH do VPS aceita conexão de qualquer endereço. Os runners do GitHub não têm IP fixo.
 - O VPS é `x86_64`.
