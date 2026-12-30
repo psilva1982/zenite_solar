@@ -20,7 +20,10 @@ let api: FakeApi;
 beforeEach(() => {
   api = installFakeApi();
 });
-afterEach(() => api.restore());
+afterEach(() => {
+  jest.useRealTimers();
+  api.restore();
+});
 
 const buildStore = (saved: string | null = null) => {
   let token = saved;
@@ -137,7 +140,6 @@ describe("mobile", () => {
     });
 
     expect(result.current.status).toBe("signed_out");
-    jest.useRealTimers();
   });
 
   test("enters even when the device cannot keep the token", async () => {
@@ -218,7 +220,6 @@ describe("mobile", () => {
 
     await act(() => jest.advanceTimersByTimeAsync(1));
     expect(result.current.status).toBe("signed_out");
-    jest.useRealTimers();
   });
 });
 
