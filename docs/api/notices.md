@@ -13,8 +13,8 @@ prepare for that is in [Preparing the notices](../apps/notices-setup.md).
 - The times are in the time zone of the plant. From when it has its port, the API looks every minute for what should have
   gone out and did not. Each search has 2 minutes to finish.
 - The numbers are the ones of the History. A day or month without data, or with 0, stays out of the averages.
-- They are [read again from Solarman](../architecture/quota-and-cache.md#notices): what was stored earlier may not be
-  the whole day. Without a phone with a valid session, nothing is read.
+- They are [read again from Solarman](../architecture/quota-and-cache.md#notices), if a phone has a valid session: what
+  was stored may not be the whole day. A day left out of the answer is not stored, so the app still asks for it.
 - A notice counts as sent when Expo accepts the request, unless it says that no phone has the app any more. It is not
   sent again, and a phone registered later gets the next one.
 
@@ -28,7 +28,7 @@ prepare for that is in [Preparing the notices](../apps/notices-setup.md).
 | The collector stopped during the day or the month | The number up to that time, "Hoje, até 12:10: 4,1 kWh", without a comparison |
 | The collector was already silent before | "Sem a produção de hoje" or "Sem o resumo de …", with "O coletor não envia dados desde", the date and the time |
 | Days of the month without production | The total and how many days, without a comparison |
-| Expo does not answer | The same text, tried every minute until midnight, without reading Solarman again. After that, it is lost |
+| Expo does not answer, or refuses the request | The same text, tried again after 1, 2, 5 and then every 15 minutes, without reading Solarman again. After midnight, it is lost |
 | The API is stopped at 20:00 | The notice when it comes back. After midnight, the one of the day before is lost |
 | The API stops between sending and recording | The notice twice. The second replaces the first on the screen, because of the same `tag`, but only if the app is not open |
 
@@ -62,8 +62,8 @@ notice is not there, only in the [log](../deployment/operations.md#read-the-logs
 | Message | Meaning |
 |---|---|
 | `notice sent` | `kind`, how many `phones`, and how many messages Expo `accepted` |
-| `the push service refused a message` | The code is in `problem`: see [the solutions](../apps/notices-setup.md#problems). A receipt has `sent_at`, not `kind` |
-| `Looking for notices failed` | Expo or the database, with the error. The next minute tries again |
+| `the push service refused a message` | The code is in `problem`: see [the solutions](../apps/notices-setup.md#problems). A receipt has `sent_at`, not `kind`. With `malformed_ticket`, the answer of Expo made no sense, and the notice is not sent again |
+| `Looking for notices failed` | Expo or the database, with the error. The database is tried again in the next minute, and Expo [after a wait](#when-something-fails) |
 | `the access to Solarman ended, and so does every session` | Log in again in the app |
 
 An incomplete answer of Solarman leaves nothing in the log. The push token never goes to the log: whoever has it can
@@ -74,5 +74,7 @@ send notices to the phone. Do not copy it from the table `push_devices`.
 On 2026-12-30, on Android 12, two test messages sent by hand through Expo arrived in about 2 seconds, one with the app in
 the background and one with it open. The type, the color and the accents were right, and a tap opened the period of each.
 
-Not seen yet: the notice of 20:00, the one of day 1, the question of Android 13 and newer, and an old notice staying
-closed when Android recreates the app.
+On an emulator with Android 16 and the release build, the question appeared once, right after the login, and an app
+refused once was not asked again. The tap was simulated with the data that Firebase gives. After Android recreated the
+app that a notice had opened, the icon and the recent apps opened Início, and a new notice opened its own day. Without
+`with-notice-opened-once`, they opened the old day. Not seen yet: the notice of 20:00 and the one of day 1.

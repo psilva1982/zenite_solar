@@ -51,8 +51,10 @@ A try asks only from the first day that is still open, so it is almost always on
 day 1 is still open, because Solarman accepts 30 days at a time, and in the first days of a month while one of the last
 days of the month before is missing.
 
-The worst days found in simulations, with an app open all day, have no test: 532 calls on a day 1 whose days never
-arrive, and 536, without the notice, on a 31st with a gap in the day 1. The limit is 540. If it is reached, the notice
+The worst days found in simulations, with an app open day and night, have no test: 532 calls on a day 1 whose days never
+arrive, and 536, without the notice, on a 31st with a gap in the day 1. The gap only lasts until the 31st if the plant
+reports before 06:00, because each reading starts its 6 hours again and the app makes one at midnight. With the first
+measurement of the morning after 06:00, it closes by itself on day 5. The limit is 540. If it is reached, the notice
 waits for the quota, which comes back at 21:00 in São Paulo.
 
 ## When Solarman fails
