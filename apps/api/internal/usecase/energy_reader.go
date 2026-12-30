@@ -182,8 +182,8 @@ func emptyBeforeInstallation(
 // energyWindow has one point per period, without gaps.
 type energyWindow struct {
 	points []domain.EnergyPoint
-	open   int                                // index of the first point that can still change
-	stored map[domain.Date]domain.EnergyPoint // the points that were already fetched
+	open   int                          // index of the first point that can still change
+	stored map[domain.Date]StoredEnergy // the points that were already fetched
 }
 
 func (w energyWindow) closed() bool { return w.open == len(w.points) }
@@ -259,6 +259,7 @@ func (e *EnergyReader) fetchOpen(
 	if len(known) > 0 {
 		from = nextPeriod(g, known[len(known)-1].Start)
 	}
+	now := e.clock()
 	answer, err := e.gateway.Energy(ctx, connection.Token, connection.Plant, g, from, last)
 	if err != nil {
 		return openAnswer{}, err
@@ -267,24 +268,23 @@ func (e *EnergyReader) fetchOpen(
 	fetched := completePoints(g, from, last, answered)
 	for i := range fetched {
 		end := nextPeriod(g, fetched[i].Start).Start(connection.Plant.Location())
-		settle(&fetched[i], before.stored, state, end)
+		settle(&fetched[i], before.stored[fetched[i].Start], state, end, now)
 	}
 	return openAnswer{points: append(slices.Clone(known), fetched...), fetched: fetched, answered: answered}, nil
 }
 
 // settle decides whether a point that was just fetched can still change. When Solarman
-// answers without the period, the stored value stays.
+// answers without the period, the stored value stays. stored is empty when the period was
+// never fetched.
 func settle(
-	point *domain.EnergyPoint, previous map[domain.Date]domain.EnergyPoint,
-	state domain.Reading[domain.PlantState], end time.Time,
+	point *domain.EnergyPoint, stored StoredEnergy, state domain.Reading[domain.PlantState], end, now time.Time,
 ) {
 	if point.EnergyKWh != nil {
 		point.Closed = measuredSince(state, end)
 		return
 	}
-	stored, fetchedBefore := previous[point.Start]
-	point.EnergyKWh = stored.EnergyKWh
-	point.Closed = stored.Closed || gapIsFinal(state, end, fetchedBefore)
+	point.EnergyKWh = stored.Point.EnergyKWh
+	point.Closed = stored.Point.Closed || gapIsFinal(state, end, stored.FetchedAt, now)
 }
 
 // storedWindow returns nil when nothing of the window was fetched yet. Its freshness is
@@ -297,9 +297,11 @@ func (e *EnergyReader) storedWindow(
 		return nil, err
 	}
 	points := make([]domain.EnergyPoint, len(rows))
+	stored := make(map[domain.Date]StoredEnergy, len(rows))
 	var newest, oldestOpen time.Time
 	for i, row := range rows {
 		points[i] = row.Point
+		stored[row.Point.Start] = row
 		if row.FetchedAt.After(newest) {
 			newest = row.FetchedAt
 		}
@@ -311,8 +313,7 @@ func (e *EnergyReader) storedWindow(
 	if !oldestOpen.IsZero() {
 		fetchedAt = oldestOpen
 	}
-	stored := byStart(points)
-	window := newEnergyWindow(completePoints(g, first, last, stored))
+	window := newEnergyWindow(completePoints(g, first, last, byStart(points)))
 	window.stored = stored
 	return &domain.Reading[energyWindow]{Value: window, Freshness: domain.Freshness{FetchedAt: fetchedAt}}, nil
 }

@@ -56,10 +56,12 @@ func ttlOfPeriod(end, fetchedAt time.Time) time.Duration {
 }
 
 // gapIsFinal tells whether to stop asking for data that is missing from the answers.
-// Solarman may answer with success and an empty list by mistake, so a gap needs a previous
-// fetch that also had it and some days for the data to arrive.
-func gapIsFinal(state domain.Reading[domain.PlantState], end time.Time, fetchedBefore bool) bool {
-	return fetchedBefore && measuredSince(state, end.AddDate(0, 0, gapGraceDays))
+// Solarman may answer with success and an empty list by mistake, so a gap needs some days for
+// the data to arrive and a previous fetch, hours earlier, to confirm it. One from before the
+// end of the period confirms nothing. previousFetch is zero when there was none.
+func gapIsFinal(state domain.Reading[domain.PlantState], end, previousFetch, now time.Time) bool {
+	return !previousFetch.Before(end) && now.Sub(previousFetch) >= gapTTL &&
+		measuredSince(state, end.AddDate(0, 0, gapGraceDays))
 }
 
 // beforeInstallation tells whether the plant did not exist yet on the day.

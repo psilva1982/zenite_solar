@@ -411,6 +411,86 @@ func TestGapsOfThePastAreConfirmedOnce(t *testing.T) {
 	assert.Empty(t, read())
 }
 
+// askedDays reads the days in the two ways that settle them.
+var askedDays = map[string]func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint{
+	"Days": func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint {
+		got, err := w.energyReader.Days(t.Context(), month)
+		require.NoError(t, err)
+		return got.Value
+	},
+	"AskDays": func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint {
+		got, err := w.energyReader.AskDays(t.Context(), month)
+		require.NoError(t, err)
+		for _, point := range got.Points {
+			missing := !point.Closed && w.gateway.energy[energyKey{domain.GranularityDay, point.Start}] == 0
+			assert.Equal(t, missing, slices.Contains(got.Omitted, point.Start), point.Start)
+		}
+		return got.Points
+	},
+}
+
+// What was read during the day may be a part of it, however long ago that was.
+func TestPartOfADayStaysOpenWhenLeftOut(t *testing.T) {
+	december, day := date(2026, time.December, 1), date(2026, time.December, 28)
+	for name, ask := range askedDays {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, at(32, 7, 0))
+			w.generate(december, date(2026, time.December, 31), 12)
+			w.forget(day)
+			w.storeEnergy(t, domain.GranularityDay, false, at(28, 9, 0), day)
+
+			got := ask(t, w, december)[27]
+
+			assert.Equal(t, domain.EnergyPoint{Start: day, EnergyKWh: ptr(1.0)}, got)
+		})
+	}
+	t.Run("curve", func(t *testing.T) {
+		w := newWorld(t, at(32, 7, 0))
+		samples := []domain.PowerSample{{At: at(28, 8, 55), PowerKW: 2}}
+		w.curves.rows[day] = domain.Reading[domain.DayCurve]{
+			Value: domain.DayCurve{Day: day, Samples: samples}, Freshness: domain.Freshness{FetchedAt: at(28, 9, 0)},
+		}
+
+		got, err := w.curveReader.Day(t.Context(), day)
+
+		require.NoError(t, err)
+		assert.Contains(t, w.gateway.takeCalls(), "curve 2026-12-28")
+		assert.Equal(t, domain.DayCurve{Day: day, Samples: samples}, got.Value)
+	})
+}
+
+func TestGapIsFinalOnlyWhenConfirmedHoursLater(t *testing.T) {
+	december, gap := date(2026, time.December, 1), date(2026, time.December, 10)
+	for name, ask := range askedDays {
+		for _, c := range []struct {
+			wait   time.Duration
+			closed bool
+		}{{15 * time.Minute, false}, {24 * time.Hour, true}} {
+			t.Run(name+" after "+c.wait.String(), func(t *testing.T) {
+				w := newWorld(t, at(20, 12, 0))
+				w.generate(december, date(2026, time.December, 21), 12)
+				w.forget(gap)
+				require.False(t, ask(t, w, december)[9].Closed)
+				w.gateway.takeCalls()
+
+				w.clock.advance(c.wait)
+				w.measuredAt(w.clock.now.Add(-time.Minute))
+				got := ask(t, w, december)[9]
+
+				assert.Contains(t, w.gateway.takeCalls(), "day 2026-12-10 to "+domain.DateOf(w.clock.now, saoPaulo).String())
+				assert.Equal(t, domain.EnergyPoint{Start: gap, Closed: c.closed}, got)
+			})
+		}
+	}
+	t.Run("AskDays again after 5 minutes", func(t *testing.T) {
+		w := newWorld(t, at(20, 12, 0))
+		for range 3 {
+			assert.False(t, askedDays["AskDays"](t, w, december)[9].Closed)
+			w.clock.advance(5 * time.Minute)
+		}
+	})
+}
+
 func TestAskDaysIgnoresTheValidity(t *testing.T) {
 	w := newWorld(t, at(29, 12, 0))
 	today := date(2026, time.December, 29)
