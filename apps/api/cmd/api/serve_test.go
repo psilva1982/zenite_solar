@@ -118,13 +118,14 @@ type testAPI struct {
 	t        *testing.T
 	handler  http.Handler
 	solarman *fakeSolarman
-	now      time.Time
+	now      atomic.Pointer[time.Time] // refreshes in the background also read it
 	token    string
 	log      bytes.Buffer
 }
 
 func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
-	api := &testAPI{t: t, solarman: newFakeSolarman(t), now: plantNow}
+	api := &testAPI{t: t, solarman: newFakeSolarman(t)}
+	api.setNow(plantNow)
 	values := map[string]string{
 		"DATABASE_URL": newDatabase(t), "SOLARMAN_BASE_URL": api.solarman.URL,
 		"SOLARMAN_APP_ID": "the-app-id", "SOLARMAN_APP_SECRET": "the-app-secret", "ALLOWED_EMAIL": "me@example.com",
@@ -137,10 +138,12 @@ func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
 	pool, err := pgxpool.New(t.Context(), cfg.DatabaseURL)
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
-	api.handler, err = newHandler(cfg, pool, func() time.Time { return api.now }, slog.New(slog.NewJSONHandler(&api.log, nil)))
+	api.handler, err = newHandler(cfg, pool, func() time.Time { return *api.now.Load() }, slog.New(slog.NewJSONHandler(&api.log, nil)))
 	require.NoError(t, err)
 	return api
 }
+
+func (a *testAPI) setNow(now time.Time) { a.now.Store(&now) }
 
 func (a *testAPI) do(method, target, body string) (int, string) {
 	r := httptest.NewRequest(method, target, strings.NewReader(body))
@@ -184,13 +187,13 @@ func TestEveryRouteSurvivesASolarmanOutage(t *testing.T) {
 	assert.Contains(t, overview, `"measuredAt":"2026-12-29T10:58:00-03:00"`)
 
 	api.solarman.down.Store(true)
-	api.now = plantNow.Add(time.Hour)
+	api.setNow(plantNow.Add(time.Hour))
 	for _, route := range routes {
 		code, body := api.do("GET", route, "")
 		require.Equal(t, http.StatusOK, code, "%s: %s", route, body)
 		assert.Contains(t, body, `"stale":true,"staleReason":"solarman_unavailable"`, route)
 	}
-	api.now = plantNow.Add(19 * time.Hour) // 06:00 of the next day, which has nothing stored
+	api.setNow(plantNow.Add(19 * time.Hour)) // 06:00 of the next day, which has nothing stored
 	code, body := api.do("GET", "/v1/overview", "")
 	assert.Equal(t, http.StatusOK, code, body)
 	assert.Contains(t, body, `"curve":{"freshness":{"fetchedAt":null,"measuredAt":null,"stale":true`)
@@ -217,7 +220,7 @@ func TestDailyLimitNeverBlocksTheLogin(t *testing.T) {
 	api.login()
 	assert.EqualValues(t, 4, api.solarman.calls.Load())
 
-	api.now = plantNow.Add(24 * time.Hour)
+	api.setNow(plantNow.Add(24 * time.Hour))
 	code, _ = api.do("GET", "/v1/overview", "")
 	assert.NotEqual(t, http.StatusUnauthorized, code)
 	assert.Greater(t, api.solarman.calls.Load(), int32(4), "the count restarts each day")
