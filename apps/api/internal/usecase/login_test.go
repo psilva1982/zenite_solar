@@ -14,7 +14,6 @@ import (
 // loginFixture is an installation where nobody has logged in yet.
 type loginFixture struct {
 	*world
-	sessions  *memorySessions
 	stationID *int64
 }
 
@@ -24,7 +23,7 @@ func newLoginFixture(t *testing.T) *loginFixture {
 	w.gateway.devices = w.plants.devices
 	*w.accounts = memoryAccounts{}
 	*w.plants = memoryPlants{}
-	return &loginFixture{world: w, sessions: &memorySessions{rows: map[string]time.Time{}}}
+	return &loginFixture{world: w}
 }
 
 func (f *loginFixture) login() *Login {
