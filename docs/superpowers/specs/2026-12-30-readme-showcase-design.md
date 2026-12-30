@@ -1,8 +1,8 @@
 # README como vitrine
 
-Data: 2026-12-30 · Situação: aguardando aprovação
+Data: 2026-12-30 · Situação: aprovado pelo usuário em 2026-12-30
 
-Legenda: **[usuário]** decisão do usuário · **[proposta]** decisão minha, a confirmar na aprovação · **[verificar]** suposição a provar na implementação.
+Legenda: **[usuário]** decisão do usuário · **[proposta]** decisão minha, aceita na aprovação · **[verificar]** suposição a provar na implementação.
 
 ## Intenção
 
