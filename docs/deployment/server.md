@@ -70,4 +70,7 @@ On your computer. The answer must be `This key can only deploy.`:
 ssh -i ~/.ssh/zenite-deploy -o IdentitiesOnly=yes deploy@<server> hello
 ```
 
+If it is `hello: command not found`, the line of `authorized_keys` does not start with `command=`, and the key opens a
+terminal. Correct it before you go on.
+
 Next: [Cloudflare](cloudflare.md).
