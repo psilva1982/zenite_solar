@@ -24,6 +24,11 @@ func NewPushDeviceStore(pool *pgxpool.Pool) *PushDeviceStore {
 func (s *PushDeviceStore) Register(ctx context.Context, sessionHash []byte, pushToken string, at time.Time) error {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
+		// Registrations wait for each other: the delete does not see a row that another one has not committed yet,
+		// and the insert would then give the session a second phone. Reads are not blocked.
+		if err := queries.LockPushDevices(ctx); err != nil {
+			return err
+		}
 		if err := queries.DeletePushDeviceOfSession(ctx, sessionHash); err != nil {
 			return err
 		}

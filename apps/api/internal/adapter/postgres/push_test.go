@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -81,6 +82,39 @@ func TestRegisterAgainKeepsOnePhone(t *testing.T) {
 			requirePushDevices(t, instant)
 		})
 	}
+}
+
+func TestRegisterAtTheSameTime(t *testing.T) {
+	resetDatabase(t)
+	store := NewPushDeviceStore(pool)
+	sessions := [][]byte{sessionA, sessionB}
+	const calls, rounds = 8, 20
+
+	for range rounds {
+		start := make(chan struct{})
+		errs := make(chan error, 2*calls)
+		for i := range calls {
+			// New tokens for one session, and one phone that moves between the two sessions.
+			go func() {
+				<-start
+				errs <- store.Register(t.Context(), sessionA, fmt.Sprintf("token-%d", i), instant)
+			}()
+			go func() {
+				<-start
+				errs <- store.Register(t.Context(), sessions[i%2], "token-moving", instant)
+			}()
+		}
+		close(start)
+		for range 2 * calls {
+			require.NoError(t, <-errs)
+		}
+	}
+
+	// The last registrations of each session are the ones that stay.
+	require.NoError(t, store.Register(t.Context(), sessionA, "token-a", instant))
+	require.NoError(t, store.Register(t.Context(), sessionB, "token-moving", instant))
+	requirePushDevices(t, instant,
+		usecase.PushDevice{PushToken: "token-a"}, usecase.PushDevice{PushToken: "token-moving"})
 }
 
 func TestPushDevicesAreListedByRegistration(t *testing.T) {

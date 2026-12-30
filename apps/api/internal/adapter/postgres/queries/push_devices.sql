@@ -1,3 +1,6 @@
+-- name: LockPushDevices :exec
+LOCK TABLE push_devices IN SHARE ROW EXCLUSIVE MODE;
+
 -- name: SavePushDevice :exec
 INSERT INTO push_devices (push_token, session_hash, registered_at)
 VALUES (@push_token, @session_hash, @registered_at)

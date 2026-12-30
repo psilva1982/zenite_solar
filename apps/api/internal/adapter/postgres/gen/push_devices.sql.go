@@ -61,6 +61,15 @@ func (q *Queries) ListPushDevices(ctx context.Context, now time.Time) ([]ListPus
 	return items, nil
 }
 
+const lockPushDevices = `-- name: LockPushDevices :exec
+LOCK TABLE push_devices IN SHARE ROW EXCLUSIVE MODE
+`
+
+func (q *Queries) LockPushDevices(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockPushDevices)
+	return err
+}
+
 const savePushDevice = `-- name: SavePushDevice :exec
 INSERT INTO push_devices (push_token, session_hash, registered_at)
 VALUES ($1, $2, $3)
