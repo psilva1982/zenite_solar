@@ -26,6 +26,9 @@ interface FakePhone {
   expoToken: string;
   /** Saved in the phone. With it, the package links the phone to Expo again by itself at the next start. */
   isAutoRegistered: boolean;
+  /** The last tap on a notice, until the app clears it. */
+  lastTap: Notifications.NotificationResponse | null;
+  tapListeners: Set<(tap: Notifications.NotificationResponse) => void>;
 }
 
 /** It starts with the notices blocked, so that the tests of the other screens do not see them. */
@@ -40,6 +43,8 @@ const createPhone = (): FakePhone => ({
   linkedToken: null,
   expoToken: "ExponentPushToken[test]",
   isAutoRegistered: false,
+  lastTap: null,
+  tapListeners: new Set(),
 });
 
 /** The state of the mock of expo-notifications. */
@@ -71,4 +76,22 @@ export function readDeviceToken(): string {
   const token = (phone.deviceToken ??= `device-token-${(tokensGiven += 1)}`);
   setTimeout(() => tellListeners(token));
   return token;
+}
+
+/**
+ * The person taps a notice. The package keeps the tap and only then tells the listeners, if the app is already open. The
+ * identifier is the same when the API sends a notice again.
+ */
+export function tapNotice(data: Record<string, unknown>, identifier = "notice"): Notifications.NotificationResponse {
+  const empty = { title: null, subtitle: null, body: null, categoryIdentifier: null, sound: null, image: null, threadIdentifier: null };
+  const request = { identifier, content: { ...empty, data }, trigger: { type: "push" as const } };
+  const tap = { actionIdentifier: "expo.modules.notifications.actions.DEFAULT", notification: { date: Date.now(), request } };
+  phone.lastTap = tap;
+  tellTap(tap);
+  return tap;
+}
+
+/** With the app closed, the package may tell it only after the app has read the kept one. */
+export function tellTap(tap: Notifications.NotificationResponse): void {
+  phone.tapListeners.forEach((listener) => listener(tap));
 }

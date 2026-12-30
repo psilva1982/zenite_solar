@@ -56,3 +56,17 @@ export const unregisterForNotificationsAsync = jest.fn(async () => {
   if (!phone.isOnline) throw new Error("SERVICE_NOT_AVAILABLE");
   phone.deviceToken = null;
 });
+
+export const getLastNotificationResponse = jest.fn(() => phone.lastTap);
+
+export const clearLastNotificationResponse = jest.fn(() => {
+  phone.lastTap = null;
+});
+
+export const addNotificationResponseReceivedListener = jest.fn(
+  (listener: (tap: Notifications.NotificationResponse) => void) => {
+    const { tapListeners } = phone;
+    tapListeners.add(listener);
+    return { remove: () => tapListeners.delete(listener) };
+  },
+);
