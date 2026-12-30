@@ -1,0 +1,39 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          deny:
+            - pkg: github.com/psilva1982/zenite_solar/apps/api/internal/usecase
+              desc: domain must not depend on use cases
+            - pkg: github.com/psilva1982/zenite_solar/apps/api/internal/adapter
+              desc: domain must not depend on adapters
+        usecase:
+          files: ["**/internal/usecase/**"]
+          deny:
+            - pkg: github.com/psilva1982/zenite_solar/apps/api/internal/adapter
+              desc: use cases must not depend on adapters
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+        - name: unused-parameter
+        - name: var-naming
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx]

@@ -1,0 +1,7 @@
+{
+  "code": null, "msg": null, "success": true, "requestId": "b9bba24b99e045d981f5040411b08246", "total": 2,
+  "deviceListItems": [
+    {"deviceSn": "dev1800078101", "deviceId": 200203179, "deviceType": "INVERTER", "connectStatus": 1, "collectionTime": 1580621692},
+    {"deviceSn": "col1800078101", "deviceId": 200203180, "deviceType": "COLLECTOR", "connectStatus": 0, "collectionTime": 1580621692}
+  ]
+}

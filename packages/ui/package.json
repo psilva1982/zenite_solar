@@ -1,0 +1,57 @@
+{
+  "name": "@zenite/ui",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./tailwind-preset": "./tailwind-preset.js",
+    "./testing": "./src/testing/motion.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "test": "jest",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@expo-google-fonts/outfit": "catalog:",
+    "@gluestack-ui/core": "catalog:",
+    "@gluestack-ui/utils": "catalog:",
+    "expo-font": "catalog:",
+    "nativewind": "catalog:",
+    "react-native-css-interop": "catalog:",
+    "react-native-svg": "catalog:"
+  },
+  "devDependencies": {
+    "@babel/plugin-transform-react-jsx": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/react-native": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/jest": "catalog:",
+    "@types/react": "catalog:",
+    "@zenite/config": "workspace:*",
+    "babel-preset-expo": "catalog:",
+    "eslint": "catalog:",
+    "expo": "catalog:",
+    "jest": "catalog:",
+    "jest-expo": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-native": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-web": "catalog:",
+    "react-native-worklets": "catalog:",
+    "tailwindcss": "catalog:",
+    "test-renderer": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-web": "catalog:",
+    "react-native-worklets": "catalog:"
+  }
+}

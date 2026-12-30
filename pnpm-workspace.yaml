@@ -1,0 +1,57 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  "@parcel/watcher": false
+  esbuild: false
+
+# pnpm installs missing peers by itself, in their latest version. Two copies of React break the hooks.
+overrides:
+  react: "catalog:"
+  react-dom: "catalog:"
+  react-native: "catalog:"
+  "@types/react": "catalog:"
+
+# Versions shared by the workspaces. The Expo SDK decides the ones of React, React Native and expo-*.
+catalog:
+  "@babel/plugin-transform-react-jsx": ^7.29.17
+  "@expo-google-fonts/outfit": 0.4.3
+  "@expo/metro-runtime": ~58.0.19
+  "@gluestack-ui/core": 5.0.18
+  "@gluestack-ui/utils": 5.0.6
+  "@tanstack/react-query": 5.109.0
+  "@testing-library/dom": 10.4.2
+  "@testing-library/react": 16.3.3
+  "@testing-library/react-native": 14.2.0
+  "@testing-library/user-event": 14.6.15
+  "@types/jest": ^30.0.0
+  "@types/react": ~19.3.0
+  axios: 1.23.0
+  babel-preset-expo: ~58.0.32
+  eslint: ^9.39.5
+  eslint-config-expo: ~58.0.4
+  expo: ~58.1.5
+  expo-constants: ~58.0.16
+  expo-font: ~58.0.12
+  expo-linking: ~58.0.18
+  expo-router: ~58.1.2
+  expo-status-bar: ~58.0.6
+  jest: ^30.5.2
+  jest-expo: ~58.0.18
+  nativewind: 4.2.7
+  orval: 8.57.0
+  react: 19.3.0
+  react-dom: 19.3.0
+  react-native: 0.88.2
+  react-native-css-interop: 0.2.7
+  react-native-reanimated: 4.7.1
+  react-native-safe-area-context: ~5.11.1
+  react-native-screens: ~4.31.0
+  react-native-svg: 15.16.0
+  react-native-web: ~0.21.4
+  react-native-worklets: 0.13.3
+  tailwindcss: 3.4.17
+  test-renderer: ^1.0.0
+  typescript: ~6.0.3
+  zod: 4.6.7

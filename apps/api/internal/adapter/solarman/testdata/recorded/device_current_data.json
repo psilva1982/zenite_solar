@@ -1,0 +1,445 @@
+{
+  "code": null,
+  "collectionTime": 1798553847,
+  "dataList": [
+    {
+      "key": "SN1",
+      "name": "SN",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "I_T",
+      "name": "Inverter Type",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "PM1",
+      "name": "Product Type",
+      "unit": null,
+      "value": "2"
+    },
+    {
+      "key": "GESET",
+      "name": "General settings",
+      "unit": null,
+      "value": "3"
+    },
+    {
+      "key": "SS_CY1",
+      "name": "Production Compliance Country",
+      "unit": null,
+      "value": "0"
+    },
+    {
+      "key": "Pr1",
+      "name": "Rated Power",
+      "unit": "W",
+      "value": "4000.00"
+    },
+    {
+      "key": "MPPTn1",
+      "name": "MPPT No",
+      "unit": null,
+      "value": "2"
+    },
+    {
+      "key": "PTCv1",
+      "name": "Protocol Version",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "MAIN",
+      "name": "MAIN",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "HMI",
+      "name": "HMI",
+      "unit": null,
+      "value": "0234"
+    },
+    {
+      "key": "SWctrl_v1",
+      "name": "Control Software Version 1",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "SWctrl_v2",
+      "name": "Control Software Version 2",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "COMM_CPU_SWv1",
+      "name": "Communication CPU Software Version",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "A_B_F_V",
+      "name": "Arc Board Firmware Version",
+      "unit": null,
+      "value": "0000"
+    },
+    {
+      "key": "DV1",
+      "name": "DC Voltage PV1",
+      "unit": "V",
+      "value": "102.30"
+    },
+    {
+      "key": "DV2",
+      "name": "DC Voltage PV2",
+      "unit": "V",
+      "value": "108.70"
+    },
+    {
+      "key": "DV3",
+      "name": "DC Voltage PV3",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "DV4",
+      "name": "DC Voltage PV4",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "DV5",
+      "name": "DC Voltage PV5",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "DV6",
+      "name": "DC Voltage PV6",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "DV7",
+      "name": "DC Voltage PV7",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "DV8",
+      "name": "DC Voltage PV8",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "PV_D_P_G",
+      "name": "PV daily power generation (active)",
+      "unit": "kWh",
+      "value": "3.20"
+    },
+    {
+      "key": "PV_C_P_G_A",
+      "name": "PV cumulative power generation (active)",
+      "unit": "kWh",
+      "value": "12310.60"
+    },
+    {
+      "key": "DC1",
+      "name": "DC Current PV1",
+      "unit": "A",
+      "value": "9.90"
+    },
+    {
+      "key": "DC2",
+      "name": "DC Current PV2",
+      "unit": "A",
+      "value": "10.00"
+    },
+    {
+      "key": "DC3",
+      "name": "DC Current PV3",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DC4",
+      "name": "DC Current PV4",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DC5",
+      "name": "DC Current PV5",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DC6",
+      "name": "DC Current PV6",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DC7",
+      "name": "DC Current PV7",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DC8",
+      "name": "DC Current PV8",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "DP1",
+      "name": "DC Power PV1",
+      "unit": "W",
+      "value": "1012.77"
+    },
+    {
+      "key": "DP2",
+      "name": "DC Power PV2",
+      "unit": "W",
+      "value": "1087.00"
+    },
+    {
+      "key": "DP3",
+      "name": "DC Power PV3",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "DP4",
+      "name": "DC Power PV4",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "DP5",
+      "name": "DC Power PV5",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "DP6",
+      "name": "DC Power PV6",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "DP7",
+      "name": "DC Power PV7",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "DP8",
+      "name": "DC Power PV8",
+      "unit": "W",
+      "value": "0.00"
+    },
+    {
+      "key": "AV1",
+      "name": "AC Voltage R/U/A",
+      "unit": "V",
+      "value": "233.80"
+    },
+    {
+      "key": "AV2",
+      "name": "AC Voltage S/V/B",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "AV3",
+      "name": "AC Voltage T/W/C",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "AC1",
+      "name": "AC Current R/U/A",
+      "unit": "A",
+      "value": "8.20"
+    },
+    {
+      "key": "AC2",
+      "name": "AC Current S/V/B",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "AC3",
+      "name": "AC Current T/W/C",
+      "unit": "A",
+      "value": "0.00"
+    },
+    {
+      "key": "A_Fo1",
+      "name": "AC Output Frequency R",
+      "unit": "Hz",
+      "value": "60.01"
+    },
+    {
+      "key": "APo_t1",
+      "name": "Total AC Output Power (Active)",
+      "unit": "W",
+      "value": "1952"
+    },
+    {
+      "key": "L_V_AB",
+      "name": "AB line Voltage",
+      "unit": "V",
+      "value": "233.80"
+    },
+    {
+      "key": "L_V_BC",
+      "name": "BC line Voltage",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "L_V_AC",
+      "name": "ACline Votage",
+      "unit": "V",
+      "value": "0.00"
+    },
+    {
+      "key": "Et_ge0",
+      "name": "Cumulative Production (Active)",
+      "unit": "kWh",
+      "value": "12310.60"
+    },
+    {
+      "key": "Etdy_ge1",
+      "name": "Daily Production (Active)",
+      "unit": "kWh",
+      "value": "3.20"
+    },
+    {
+      "key": "INV_O_P_L1",
+      "name": "Inverter Output Power L1",
+      "unit": "W",
+      "value": "0"
+    },
+    {
+      "key": "INV_O_P_L2",
+      "name": "Inverter Output Power L2",
+      "unit": "W",
+      "value": "0"
+    },
+    {
+      "key": "INV_O_P_L3",
+      "name": "Inverter Output Power L3",
+      "unit": "W",
+      "value": "0"
+    },
+    {
+      "key": "ST_PG1",
+      "name": "Grid Status",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "PG_Pt1",
+      "name": "Total Grid Power",
+      "unit": "W",
+      "value": "0"
+    },
+    {
+      "key": "t_gc1",
+      "name": "Cumulative Grid Feed-in",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "Et_pu1",
+      "name": "Cumulative Energy Purchased",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "t_gc_tdy1",
+      "name": "Daily Grid Feed-in",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "Etdy_pu1",
+      "name": "Daily Energy Purchased",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "E_Puse_t1",
+      "name": "Total Consumption Power",
+      "unit": "W",
+      "value": "1952"
+    },
+    {
+      "key": "Et_use1",
+      "name": "Cumulative Consumption",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "Etdy_use1",
+      "name": "Daily Consumption",
+      "unit": "kWh",
+      "value": "0.00"
+    },
+    {
+      "key": "ENV_T0",
+      "name": "Environment Temperature",
+      "unit": "℃",
+      "value": "-100.00"
+    },
+    {
+      "key": "IGBT_T1",
+      "name": "Heat-sink Temperature",
+      "unit": "℃",
+      "value": "-100.00"
+    },
+    {
+      "key": "T_AC_RDT1",
+      "name": "DC-AC Temperature",
+      "unit": "℃",
+      "value": "65.30"
+    },
+    {
+      "key": "T_IDT1",
+      "name": "Inductor Temperature 1",
+      "unit": "℃",
+      "value": "-100.00"
+    },
+    {
+      "key": "T_IDT2",
+      "name": "Inductor Temperature 2",
+      "unit": "℃",
+      "value": "0.00"
+    },
+    {
+      "key": "TIMt_gc",
+      "name": "Total Grid-tied Time",
+      "unit": null,
+      "value": "REDACTED"
+    },
+    {
+      "key": "INV_ST1",
+      "name": "Inverter status",
+      "unit": null,
+      "value": "REDACTED"
+    }
+  ],
+  "deviceId": 1,
+  "deviceSn": "REDACTED",
+  "deviceState": 1,
+  "deviceType": "INVERTER",
+  "msg": null,
+  "requestId": "REDACTED",
+  "success": true
+}

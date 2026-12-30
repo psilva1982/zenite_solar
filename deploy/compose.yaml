@@ -1,0 +1,104 @@
+# Services of production. deploy.sh runs them on the server, with the version in ZENITE_VERSION.
+#
+# Traefik shares its network with other sites, and there the name of a service is an address. Without the
+# prefix, an "api" or a "db" of this project would be mixed with the ones of the others.
+name: zenite-production
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+x-api: &api
+  <<: *service
+  image: ${ZENITE_IMAGES:-ghcr.io/psilva1982}/zenite-api:${ZENITE_VERSION:-unset}
+  mem_limit: 256m
+  environment:
+    DATABASE_URL: postgres://zenite:${POSTGRES_PASSWORD:?set it in .env}@zenite-db:5432/zenite?sslmode=disable
+    HTTP_ADDR: ":8080"
+    CORS_ALLOWED_ORIGINS: https://solar.rstec.dev.br
+    # Safe to trust because the rule of Traefik only accepts what came through our Cloudflare.
+    CLIENT_IP_HEADER: CF-Connecting-IP
+    SOLARMAN_APP_ID: ${SOLARMAN_APP_ID:?set it in .env}
+    SOLARMAN_APP_SECRET: ${SOLARMAN_APP_SECRET:?set it in .env}
+    ALLOWED_EMAIL: ${ALLOWED_EMAIL:?set it in .env}
+    SOLARMAN_BASE_URL: ${SOLARMAN_BASE_URL:-}
+    SOLARMAN_STATION_ID: ${SOLARMAN_STATION_ID:-}
+    SOLARMAN_DAILY_CALL_LIMIT: ${SOLARMAN_DAILY_CALL_LIMIT:-}
+    INVERTER_NAME: ${INVERTER_NAME:-}
+    LOG_LEVEL: ${LOG_LEVEL:-}
+
+services:
+  zenite-db:
+    <<: *service
+    image: postgres:18-alpine
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: zenite
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: zenite
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U zenite -d zenite]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Only runs when deploy.sh calls it, before the new version starts.
+  zenite-migrate:
+    <<: *api
+    profiles: [migrate]
+    command: [migrate]
+    restart: "no"
+    networks: [internal]
+    depends_on:
+      zenite-db:
+        condition: service_healthy
+
+  zenite-api:
+    <<: *api
+    networks: [internal, traefik_public]
+    healthcheck:
+      test: [CMD, /api, healthcheck]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      zenite-db:
+        condition: service_healthy
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik_public
+      traefik.http.routers.zenite-api.rule: Host(`solar-api.rstec.dev.br`) && Header(`X-Zenite-Edge`, `${EDGE_SECRET:?set it in .env}`)
+      traefik.http.routers.zenite-api.entrypoints: websecure
+      traefik.http.routers.zenite-api.tls.certresolver: letsencrypt
+      traefik.http.services.zenite-api.loadbalancer.server.port: "8080"
+
+  zenite-web:
+    <<: *service
+    image: ${ZENITE_IMAGES:-ghcr.io/psilva1982}/zenite-web:${ZENITE_VERSION:-unset}
+    mem_limit: 64m
+    networks: [traefik_public]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik_public
+      traefik.http.routers.zenite-web.rule: Host(`solar.rstec.dev.br`) && Header(`X-Zenite-Edge`, `${EDGE_SECRET:?set it in .env}`)
+      traefik.http.routers.zenite-web.entrypoints: websecure
+      traefik.http.routers.zenite-web.tls.certresolver: letsencrypt
+      traefik.http.services.zenite-web.loadbalancer.server.port: "8080"
+
+networks:
+  # The database has no way out, and nothing outside reaches it.
+  internal:
+    internal: true
+  # Created by traefik-router.
+  traefik_public:
+    external: true
+
+volumes:
+  db-data:

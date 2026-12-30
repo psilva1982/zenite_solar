@@ -1,0 +1,29 @@
+{
+  "name": "@zenite/config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./eslint": "./eslint.js",
+    "./jest": "./jest.js",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "test": "jest"
+  },
+  "dependencies": {
+    "eslint-config-expo": "catalog:",
+    "expo": "catalog:",
+    "jest-expo": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-worklets": "catalog:"
+  },
+  "devDependencies": {
+    "eslint": "catalog:",
+    "jest": "catalog:"
+  },
+  "peerDependencies": {
+    "eslint": "catalog:",
+    "jest": "catalog:"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "code": null, "msg": null, "success": true, "requestId": "1d6f6eca9bee4b6483d4af064b659eec", "total": 2,
+  "stationDataItems": [
+    {"dateTime": null, "year": 2026, "month": 12, "day": 1, "generationPower": null, "generationValue": 14.3, "usePower": null},
+    {"dateTime": null, "year": 2026, "month": 12, "day": 2, "generationPower": null, "generationValue": null, "usePower": null}
+  ]
+}
