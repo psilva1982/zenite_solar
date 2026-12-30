@@ -30,12 +30,12 @@ The screens are real, the numbers are [example data](docs/images/README.md). The
 
 The inverter already reports to Solarman, and Solarman already has an app. It also has more buttons than a cockpit,
 and most days there is a single question: "how much did the roof make today?". Zênite reads the same data and answers
-that first.
+that on the first screen.
 
 ## 🧠 The fun parts
 
-- **The free plan is a strict landlord.** Solarman allows about 548 calls a day. With an app open all day, reading
-  every 5 minutes, Zênite plans for [494 at most](docs/architecture/quota-and-cache.md). Nobody looking? No calls.
+- **Solarman counts every call. So does Zênite.** With an app open all day, reading every 5 minutes, it plans for
+  [494 calls at most](docs/architecture/quota-and-cache.md). Nobody looking? No calls.
 - **The secrets stay with the grown-ups.** Only the API holds the Solarman credentials. The apps
   [never call Solarman](docs/architecture/decisions/0001-server-holds-solarman-credentials.md), so there is nothing to dig out of them.
 - **Go and TypeScript read from the same script.** One OpenAPI file [comes before the code](docs/architecture/decisions/0002-contract-first-api.md).
@@ -65,8 +65,8 @@ There is a [longer tour](docs/architecture/overview.md), and a record of [why it
 
 ## 🚀 Run it
 
-You need a Solarman account with API credentials (an App ID and an App Secret). Solar panels help too.
-Got them? The [setup guide](docs/development/setup.md) takes it from there.
+You need a Solarman account with a plant in it, and API credentials (an App ID and an App Secret). In other words:
+yes, the solar panels are mandatory. Got everything? The [setup guide](docs/development/setup.md) takes it from there.
 
 ## 🚧 Not yet
 
