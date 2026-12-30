@@ -22,22 +22,23 @@ prepare for that is in [Preparing the notices](../apps/notices-setup.md).
 
 | What happens | What the phone gets |
 |---|---|
-| Solarman is down, the quota is over, or today is not in the answer | Nothing until 21:30. Then "Sem a produção de hoje", with the reason |
-| The same for the month, or days that may still come are missing | Nothing until 12:00. Then the total with how many days are missing, or "Sem o resumo de …" |
+| Solarman is down, the quota is over, or today is not in the answer | Nothing until 21:30. Then "Sem a produção de hoje", with "Não consegui ler os dados da Solarman", the same text for the three |
+| The same for the month, or days that may still come are missing | Nothing until 12:00. Then the total with how many days are missing, or "Sem o resumo de …" with that same text |
 | Only the comparison could not be read | Nothing until the same limits. Then only the number, never an average with a part of the days or years |
 | The collector stopped during the day or the month | The number up to that time, "Hoje, até 12:10: 4,1 kWh", without a comparison |
-| The collector was already silent before | "Sem a produção de hoje" or "Sem o resumo de …", and since when |
+| The collector was already silent before | "Sem a produção de hoje" or "Sem o resumo de …", with "O coletor não envia dados desde", the date and the time |
 | Days of the month without production | The total and how many days, without a comparison |
-| Expo does not answer | The same text, tried every minute until midnight, without reading Solarman again |
+| Expo does not answer | The same text, tried every minute until midnight, without reading Solarman again. After that, it is lost |
 | The API is stopped at 20:00 | The notice when it comes back. After midnight, the one of the day before is lost |
-| The API stops between sending and recording | The notice twice. The second replaces the first on the screen, because both have the same `tag` |
+| The API stops between sending and recording | The notice twice. The second replaces the first on the screen, because of the same `tag`, but only if the app is not open |
 
 A failure in one notice does not stop the others, nor the API. When the API stops, it waits for the notice being sent,
 within the same 10 seconds as the requests.
 
 ## Phones and sessions
 
-- The app calls `PUT /v1/sessions/current/push-device` each time it opens with a session. Each session has one phone.
+- The app calls `PUT /v1/sessions/current/push-device` each time it opens with a session, if the notices are
+  allowed on the phone. Each session has one phone.
 - Logging out removes the phone. See the [limit without network](../apps/state-and-session.md#notices).
 - When a session [ends by itself](authentication.md#sessions), its phone gets no more numbers. At 20:00 it gets the
   access notice, only once, and is removed. The next login registers it again.
@@ -68,6 +69,10 @@ notice is not there, only in the [log](../deployment/operations.md#read-the-logs
 An incomplete answer of Solarman leaves nothing in the log. The push token never goes to the log: whoever has it can
 send notices to the phone. Do not copy it from the table `push_devices`.
 
-## Unconfirmed
+## Seen on a phone
 
-No notice has reached a real phone yet. The one of the month can only be confirmed on a day 1.
+On 2026-12-30, on Android 12, two test messages sent by hand through Expo arrived in about 2 seconds, one with the app in
+the background and one with it open. The type, the color and the accents were right, and a tap opened the period of each.
+
+Not seen yet: the notice of 20:00, the one of day 1, the question of Android 13 and newer, and an old notice staying
+closed when Android recreates the app.

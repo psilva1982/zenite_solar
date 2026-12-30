@@ -42,8 +42,12 @@ A failure never returns old data. The [waits](#limits) after a failure still app
 | Summary of the month | The same, and one for each earlier year not stored yet | |
 | A whole day with an app open, at 5 minutes, and the notice | At most 500 | `TestNoticesFitTheBudget` |
 | Solarman down from 20:00 to 21:30 | At most 18, or 36 with the new attempt of each | `TestOutageEndsAtHalfPastNine` |
-| Answers without today, from 20:00 to 21:30 | 19 for the days. Up to 40 in all in a month of 31 days, which takes two requests each time | `TestIncompleteDailyNoticeIsTriedEachFiveMinutes`, for the 19 |
+| Answers without today, from 20:00 to 21:30 | 21: 19 for the days and 2 for the state. Up to 40 if each try takes two requests | `TestIncompleteDailyNoticeIsTriedEachFiveMinutes`, for the 19 |
 | Answers with days missing, on the morning of day 1 | 21 for the days | `TestIncompleteMonthlyNoticeIsTriedAFewTimes` |
+
+A try asks only from the first day that is still open, so it is almost always one request. It takes two on a 31st whose
+day 1 is still open, because Solarman accepts 30 days at a time, and in the first days of a month while one of the last
+days of the month before is missing.
 
 The worst days found in simulations, with an app open all day, have no test: 532 calls on a day 1 whose days never
 arrive, and 536, without the notice, on a 31st with a gap in the day 1. The limit is 540. If it is reached, the notice

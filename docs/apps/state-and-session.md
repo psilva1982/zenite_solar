@@ -54,9 +54,10 @@ A 401 in any call returns to the login, with the reason. The password is never s
 `apps/mobile/src/notices` registers the phone for the [notices](../api/notices.md), each time the app opens with a
 session. A failure shows nothing, and the next opening tries again.
 
-- **Permission:** asked once, after the login. On Android 13 and newer, an app that never asked and one that was refused
-  get the same answer, `denied`, so the app remembers that the person answered. Closing the question counts as an answer.
-  To get the notices later, turn them on in the settings of the phone, and then close and open the app.
+- **Permission:** Android 13 and newer ask, once, after the login. An app that never asked and one that was refused get the
+  same answer, `denied`, so the app remembers that the person answered. Closing the question counts as an answer. To get
+  the notices later, turn them on in the settings of the phone, and then close and open the app. Before Android 13 there
+  is no question, and the notices start turned on.
 - **Types:** "Produção do dia", "Resumo do mês" and "Acesso ao Zênite" can be turned off one by one in Android.
 - **Leaving** removes the phone from the server and erases its address in Firebase, in case the server does not answer.
   Both need the network. Without it, the notices go on until the app is opened once with network. If the network

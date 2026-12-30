@@ -43,7 +43,7 @@ the SDK. Run in `apps/mobile`:
 
 `plugins/with-notice-opened-once.js` changes the `MainActivity` that Expo generates. When Android recreates the activity, it
 delivers again the notice that opened the app, and `expo-notifications` would take it for a new tap and lose the next
-one. The plugin erases it first. If an update of Expo changes that file, the prebuild stops and says so.
+one. The plugin erases it first. The prebuild stops, and says so, if that file no longer has `super.onCreate(null)`.
 
 ### Install on the phone
 
@@ -64,7 +64,8 @@ update the phone.
 ## iOS
 
 The same code should run on iOS, but it has never been built: it needs a Mac, and a paid Apple account for a real
-iPhone. There are no notices on iOS: the code for them is only in `*.android.ts` files.
+iPhone. There are no notices on iOS: what talks to Android is in `*.android.ts` files, and the same functions do nothing
+on the other platforms.
 
 ## Updating Expo
 

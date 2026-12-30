@@ -23,9 +23,12 @@ midnight does the same. Memory only has what can be lost, such as a text that wa
 
 ## Consequences
 
-- A restart, or a failure of Solarman or Expo, delays the notice and does not lose it.
+- A restart, or a failure of Solarman or Expo, only delays the notice if it ends in time. With the API stopped or Expo
+  failing until midnight, the notice is lost. With Solarman failing until 21:30, or until 12:00 for the month, the text
+  of the failure goes out, and the numbers are never sent.
 - What is pending is a rule of ours, with tests that run whole evenings on a fake clock.
-- If the API stops between sending and recording, the notice goes out twice. The second replaces the first on the phone.
+- If the API stops between sending and recording, the notice goes out twice. The second replaces the first on the
+  phone only if the app is not open.
 - Only one API may use each database. Two would send the same notice at the same time.
 - The API now spends calls of the [quota](../quota-and-cache.md#notices) with no app open.
 - There is no panel: the table and the log [tell what went out](../../api/notices.md#see-what-went-out).

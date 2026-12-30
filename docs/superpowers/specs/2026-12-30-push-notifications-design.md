@@ -76,7 +76,7 @@ Também decidido **[usuário]**: envio pelo Expo Push Notifications e `expo-noti
 - A porcentagem é arredondada para inteiro, com `domain.ChangeRatio`.
 - As quantidades seguem a regra de `formatEnergy`, para o aviso e a tela mostrarem o mesmo: uma casa decimal abaixo de 100 kWh, nenhuma acima. **[proposta]**
 - **Zero não é um dia normal.** Não se sabe se a Solarman responde vazio ou 0 para um dia com o coletor desligado, e nem o pior dia de chuva de dezembro deu 0 (foram 0,5 kWh). Por isso, dias e meses sem dados ou com 0 ficam fora das médias. O 0 de hoje, com o coletor enviando dados, é verdadeiro e aparece: é sinal de defeito. **[proposta]**
-- **Leitura própria:** a rotina pede à Solarman os dias do mês do aviso, em uma chamada, sem se contentar com o que está guardado, e guarda a resposta. No aviso do dia, uma resposta sem o dia de hoje vale como falha e entra nas novas tentativas. No resumo do mês, vale o mesmo para qualquer dia que ainda pode chegar. Os outros dias que faltam só ficam fora da média do aviso do dia: esperar por eles atrasaria os avisos de três dias depois de cada queda do Wi-Fi. As telas do app continuam como hoje. **[proposta]**
+- **Leitura própria:** a rotina pede à Solarman os dias do mês do aviso, em uma chamada, sem se contentar com o que está guardado, e guarda a resposta. No aviso do dia, uma resposta sem o dia de hoje vale como falha e entra nas novas tentativas. No resumo do mês, vale o mesmo para qualquer dia que ainda pode chegar. Os outros dias que faltam só ficam fora da média do aviso do dia: esperar por eles atrasaria os avisos de três dias depois de cada queda do Wi-Fi. As telas do app continuam como hoje. **[proposta]** Só mudou para elas, no Histórico, a regra que dá por encerrado um período que a Solarman deixou de fora: além dos 3 dias de antes, a busca que confirma precisa vir pelo menos 6 horas depois de outra, também feita depois do fim do período. **[durante o trabalho]**
 - **A comparação também espera.** Se o número está pronto mas a média não pôde ser lida por inteiro, a rotina tenta até o limite do aviso. Depois, ele sai só com o número. Nunca sai uma média com parte dos anos ou dos dias que existem. **[proposta]**
 - Sem nada para comparar, o aviso sai logo, só com o número.
 
@@ -126,7 +126,7 @@ O limite do dia é 21h30, e não 21h, porque a cota esgotada volta às 21h e a t
 
 - **A API volta depois das 20h:** envia ao voltar. Se só voltar no outro dia, o aviso de ontem é descartado.
 - **O Expo não responde:** nada é registrado, e a rotina tenta no minuto seguinte, até a meia-noite.
-- **A API cai entre enviar e registrar:** envia de novo. Cada aviso leva uma `tag` com o tipo e o período, para o segundo substituir o primeiro na tela do Android.
+- **A API cai entre enviar e registrar:** envia de novo. Cada aviso leva uma `tag` com o tipo e o período, para o segundo substituir o primeiro na tela do Android. Com o app aberto isso não acontece, porque o Expo não entrega a `tag` ao app, e os dois ficam na tela. **[durante o trabalho]**
 - **Prioridade alta:** o padrão do Android é a normal, que pode atrasar com o celular parado.
 - **Conferência da entrega:** uns 15 minutos depois, a rotina pede ao Expo o resultado (*receipt*), que ele guarda por 24 horas. `DeviceNotRegistered`, no envio ou aqui, apaga aquele celular. Qualquer outro erro vai para o log, sem o token.
 - **Uma falha ou um `panic` na rotina** nunca derruba a API. Ao parar, a API espera o envio em andamento, dentro do limite que já existe.
@@ -162,7 +162,7 @@ O token do celular fica só no banco. Não aparece em log, resposta ou documento
 - Os leitores passam a ser compartilhados entre as rotas e a rotina, para usarem o mesmo `Refresher`.
 - Nenhuma variável de ambiente nova, e `deploy/compose.yaml` não muda. A API já alcança a internet pela rede do Traefik.
 
-**Cota da Solarman:** em um dia normal, o aviso custa cerca de 2 chamadas. O primeiro resumo do mês busca também os anos ainda não guardados, uma chamada por ano. Com a Solarman fora do ar das 20h às 21h30, são no máximo 36: 9 tentativas, com o estado da usina e os dias, e cada pedido repetido uma vez pelo cliente. Uma noite de respostas sem o dia de hoje não tem as esperas de uma falha e pode chegar a 40: 19 tentativas, com dois pedidos cada uma em um mês de 31 dias, e o estado da usina duas vezes. **[durante o trabalho]** Mesmo somadas às 494 de um app aberto o dia todo, as duas ficam abaixo do limite de 540.
+**Cota da Solarman:** em um dia normal, o aviso custa cerca de 2 chamadas. O primeiro resumo do mês busca também os anos ainda não guardados, uma chamada por ano. Com a Solarman fora do ar das 20h às 21h30, são no máximo 36: 9 tentativas, com o estado da usina e os dias, e cada pedido repetido uma vez pelo cliente. Uma noite de respostas sem o dia de hoje não tem as esperas de uma falha e custa 21: 19 tentativas com um pedido cada uma, a partir do primeiro dia ainda aberto, e o estado da usina duas vezes. Chega a 40 quando cada tentativa precisa de dois pedidos: no dia 31, se o dia 1 ainda está aberto, porque a Solarman aceita 30 dias por pedido, e nos primeiros dias do mês, se falta um dos últimos dias do mês anterior. **[durante o trabalho]** Mesmo somadas às 494 de um app aberto o dia todo, as duas ficam abaixo do limite de 540.
 
 ## Expo e Firebase
 

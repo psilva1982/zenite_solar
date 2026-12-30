@@ -22,8 +22,8 @@ to open them in the History.
 
 ## Consequences
 
-- The format of the numbers exists in Go and in TypeScript. `TestNoticeEnergyMatchesTheApp` keeps the two equal, so
-  a change in `formatEnergy` must be made in `notice_text.go` too.
+- The format of the numbers exists in Go and in TypeScript, and no test compares the two: `TestNoticeEnergyMatchesTheApp`
+  has a copy of what the app shows. When `formatEnergy` changes, change `notice_text.go` and that test too.
 - Changing a text needs a release of the API, and not a new installation of the app.
 - The production of the house passes through the servers of Expo and Google.
 - Whoever has the push token of a phone can send notices to it. It stays only in the database. Expo repeats it in the

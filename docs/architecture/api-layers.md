@@ -22,7 +22,8 @@ Dependencies point inward: `adapter` → `usecase` → `domain`. The `depguard` 
 - `Notifier` decides which [notice](../api/notices.md) to send and to which phones. `NoticeWriter` reads its numbers and
   writes its text.
 - `Refresher` decides whether to use the stored data or fetch it. See [quota and cache](quota-and-cache.md).
-  The routes and the notices share it, so a failure seen by one makes the other wait too.
+  The routes and the notices share it, but each kind of data has its own wait after a failure, and the notices ask for
+  the energy in their own way. Only a failure to read the state of the plant makes both wait.
 
 ## Calculations
 

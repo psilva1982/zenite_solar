@@ -62,7 +62,7 @@ EXPO_PUBLIC_API_URL=http://192.168.0.10:8080
 | App | Command | Then |
 |---|---|---|
 | Web | `pnpm dev` in `apps/web` | Open `http://192.168.0.10:8081` |
-| Android | `pnpm android:dev` in `apps/mobile` | "Zênite Dev" opens on the connected phone |
+| Android | `pnpm android:dev` in `apps/mobile`, with [`google-services.json`](../apps/notices-setup.md#2-the-project-in-firebase) there | "Zênite Dev" opens on the connected phone |
 
 Open the web app by the address of the computer, not by `localhost`: the browser only sends the cookie of the
 session when the page and the API have the same host. After the first time, `pnpm dev` is enough for the phone.
