@@ -56,6 +56,12 @@ The name given to `Entrance` is what the group remembers, so it must not change 
 - With "reduce motion" on, nothing changes place, grows or pulses, and only colors fade. `useIsStill` tells it, and
   every piece obeys. Reanimated reads the setting when the app opens.
 
+## Measured
+
+Late frames in a production build, on the Android emulator, with `dumpsys gfxinfo` (limit of the design: 5 %):
+1.5 % in 20 changes of tab, 1.2 % in 20 changes of month. It was not measured on a phone.
+On the web, a page at rest with the dot pulsing takes 0.7 ms of script in 10 s.
+
 ## To add a movement
 
 1. Use a piece that exists. Most changes are a number or a text that one of them already takes.
