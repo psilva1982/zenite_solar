@@ -43,6 +43,40 @@ func (q *Queries) InsertDevices(ctx context.Context, arg []InsertDevicesParams) 
 	return q.db.CopyFrom(ctx, []string{"devices"}, []string{"solarman_id", "serial_number", "type"}, &iteratorForInsertDevices{rows: arg})
 }
 
+// iteratorForInsertPushTickets implements pgx.CopyFromSource.
+type iteratorForInsertPushTickets struct {
+	rows                 []InsertPushTicketsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForInsertPushTickets) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForInsertPushTickets) Values() ([]any, error) {
+	return []any{
+		r.rows[0].ID,
+		r.rows[0].PushToken,
+		r.rows[0].SentAt,
+	}, nil
+}
+
+func (r iteratorForInsertPushTickets) Err() error {
+	return nil
+}
+
+func (q *Queries) InsertPushTickets(ctx context.Context, arg []InsertPushTicketsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"push_tickets"}, []string{"id", "push_token", "sent_at"}, &iteratorForInsertPushTickets{rows: arg})
+}
+
 // iteratorForInsertSamples implements pgx.CopyFromSource.
 type iteratorForInsertSamples struct {
 	rows                 []InsertSamplesParams

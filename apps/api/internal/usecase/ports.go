@@ -23,6 +23,38 @@ type SessionStore interface {
 	DeleteExpired(ctx context.Context, now time.Time) error
 }
 
+// PushDevice is a phone that gets notices.
+type PushDevice struct {
+	PushToken    string
+	SessionValid bool
+}
+
+// PushDeviceStore keeps the phones. They outlive their session, to be told that it ended.
+type PushDeviceStore interface {
+	// Register leaves one phone per session and one session per phone.
+	Register(ctx context.Context, sessionHash []byte, pushToken string, at time.Time) error
+	List(ctx context.Context, now time.Time) ([]PushDevice, error)
+	Remove(ctx context.Context, pushToken string) error
+	RemoveOfSession(ctx context.Context, sessionHash []byte) error
+}
+
+// PushTicket is a message that the push service accepted and may still fail to deliver.
+type PushTicket struct {
+	ID, PushToken string
+	SentAt        time.Time
+}
+
+// NoticeStore keeps the notices that went out and the tickets whose receipts are still to be read.
+type NoticeStore interface {
+	WasSent(ctx context.Context, kind domain.NoticeKind, period domain.Date) (bool, error)
+	// SaveSent keeps the first notice of each kind and period.
+	SaveSent(ctx context.Context, n domain.Notice, at time.Time) error
+	SaveTickets(ctx context.Context, tickets []PushTicket) error
+	// Tickets returns the ones sent until the time, included.
+	Tickets(ctx context.Context, sentUntil time.Time) ([]PushTicket, error)
+	ForgetTickets(ctx context.Context, ids []string) error
+}
+
 type SettingsStore interface {
 	Get(ctx context.Context) (domain.Settings, error)
 	Save(ctx context.Context, s domain.Settings) error
