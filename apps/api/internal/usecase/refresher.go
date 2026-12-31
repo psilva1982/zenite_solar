@@ -16,9 +16,14 @@ import (
 
 const fetchTimeout = 25 * time.Second
 
-// retryWaits is how long each consecutive failure keeps Solarman from being called again.
-// The last one repeats.
+// retryWaits is how long each consecutive failure keeps Solarman, or the push service, from
+// being called again. The last one repeats.
 var retryWaits = []time.Duration{time.Minute, 2 * time.Minute, 5 * time.Minute, 15 * time.Minute}
+
+// retryWait returns the wait after the given number of failures in a row.
+func retryWait(failures int) time.Duration {
+	return retryWaits[min(failures, len(retryWaits))-1]
+}
 
 type Clock func() time.Time
 
@@ -132,6 +137,14 @@ func staleReason(err error) (domain.StaleReason, bool) {
 	}
 }
 
+// staleError is the failure that made data stale.
+func staleError(reason domain.StaleReason) error {
+	if reason == domain.StaleQuotaExhausted {
+		return domain.ErrQuotaExhausted
+	}
+	return domain.ErrSolarmanUnavailable
+}
+
 // orStale replaces a failure to get data, when nothing is stored, with an empty reading that
 // tells the reason. It is for data without which the rest is still useful.
 func orStale[T any](reading domain.Reading[T], err error) (domain.Reading[T], error) {
@@ -158,9 +171,9 @@ func (r *Refresher) fail(ctx context.Context, key string, err error) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	count := r.failures[key].count
-	wait := retryWaits[min(count, len(retryWaits)-1)]
-	r.failures[key] = failure{count: count + 1, retryAt: r.clock().Add(wait), err: err}
+	count := r.failures[key].count + 1
+	wait := retryWait(count)
+	r.failures[key] = failure{count: count, retryAt: r.clock().Add(wait), err: err}
 	r.logger.WarnContext(ctx, "Solarman fetch failed", "key", key, "error", err, "retry_in", wait.String())
 }
 

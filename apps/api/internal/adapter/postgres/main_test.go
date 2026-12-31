@@ -22,6 +22,9 @@ var (
 	_ usecase.EnergyStore   = (*EnergyStore)(nil)
 	_ usecase.CurveStore    = (*CurveStore)(nil)
 	_ usecase.SnapshotStore = (*SnapshotStore)(nil)
+
+	_ usecase.PushDeviceStore = (*PushDeviceStore)(nil)
+	_ usecase.NoticeStore     = (*NoticeStore)(nil)
 )
 
 var (
@@ -58,7 +61,7 @@ func resetDatabase(t *testing.T) {
 	t.Helper()
 	_, err := pool.Exec(t.Context(), `
 		TRUNCATE solarman_account, sessions, settings, plant, devices, generation,
-			power_curves, power_samples, snapshots, solarman_calls;
+			power_curves, power_samples, snapshots, solarman_calls, push_devices, notices, push_tickets;
 		INSERT INTO settings DEFAULT VALUES;`)
 	require.NoError(t, err)
 }

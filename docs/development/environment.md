@@ -42,7 +42,9 @@ uses one more:
 
 ## Apps
 
-Each app has its own `.env.development.local`, which Git ignores. Start from its `.env.example`.
+Each app has its own `.env.development.local`, which Git ignores. Start from its `.env.example`. In production, the
+address of the mobile app is in `apps/mobile/.env.production`, which Git also ignores, and the one of the web app
+comes from the [command of the build](../apps/builds.md#web).
 
 | Variable | Required | Default | Meaning |
 |---|---|---|---|
@@ -51,6 +53,13 @@ Each app has its own `.env.development.local`, which Git ignores. Start from its
 
 Expo writes the variables inside the app when it starts or builds: restart it after changing them. Without a
 valid address, or without HTTPS in production, the app says so when it opens.
+
+The [notices](../apps/notices-setup.md) need no variable, but two more things in `apps/mobile`:
+
+| What | Where | Meaning |
+|---|---|---|
+| `google-services.json` | File that Git ignores | The two Android apps in Firebase. The builds of Android stop without it. Lint, types and tests do not need it |
+| `EXPO_PROJECT_ID` | Constant in `app.config.ts` | Project in Expo. It is public. Without it, the phone does not register |
 
 Every `EXPO_PUBLIC_` variable is public. The App ID, the App Secret and the database address must never go to
 the apps.

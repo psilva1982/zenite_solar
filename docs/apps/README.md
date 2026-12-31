@@ -8,6 +8,7 @@ data with the same texts, and each one has its own screens, as in the design.
 - [Blocks and theme](blocks-and-theme.md): what `ui` offers, gluestack, colors and letters
 - [Motion](motion.md): the spring, the pieces that move and when something enters
 - [Builds](builds.md): web bundle, Android versions and iOS
+- [Preparing the notices](notices-setup.md): Expo and Firebase, step by step
 
 ## Layers
 
@@ -32,6 +33,8 @@ apps, even when it is the same few lines, as in `retry-panel.tsx`.
 | To change | Go to |
 |---|---|
 | A text or a number format | `packages/core/src/services` or `packages/core/src/formats` |
+| The text of a notice | `apps/api/internal/usecase/notice_text.go`, because [the API writes it](../architecture/decisions/0011-expo-push-with-texts-from-the-api.md) |
+| What the phone does with a notice | `apps/mobile/src/notices` |
 | How a card or a chart looks | `packages/ui/src/blocks` or `packages/ui/src/charts` |
 | How something moves | `packages/ui/src/motion` |
 | What is on a screen, and in which order | `src/screens` of the app |

@@ -39,3 +39,18 @@ export const GetCurrentSessionResponse = zod.object({
  */
 export const DeleteCurrentSessionResponse = zod.void()
 
+/**
+ * @summary Register the phone of this session to get notices
+ */
+export const registerPushDeviceBodyPushTokenMax = 200;
+
+
+export const registerPushDeviceBodyPushTokenRegExp = new RegExp('^Expo(nent)?PushToken\\[[^\\[\\]]+\\]$');
+
+
+export const RegisterPushDeviceBody = zod.object({
+  "pushToken": zod.string().max(registerPushDeviceBodyPushTokenMax).regex(registerPushDeviceBodyPushTokenRegExp).describe('Address of the phone in the Expo push service.')
+})
+
+export const RegisterPushDeviceResponse = zod.void()
+

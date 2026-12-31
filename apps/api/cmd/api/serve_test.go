@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -22,10 +23,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/expo"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/adapter/postgres"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/config"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/domain"
 	"github.com/psilva1982/zenite_solar/apps/api/internal/testdb"
+	"github.com/psilva1982/zenite_solar/apps/api/internal/usecase"
 )
 
 var serverURL string
@@ -39,8 +42,24 @@ func TestMain(m *testing.M) {
 		}
 		defer stop()
 		serverURL = address
+		stayOnThisMachine()
 		return m.Run()
 	}())
+}
+
+// stayOnThisMachine ends the tests when the code calls another machine. runServe knows the addresses of the real
+// Solarman and of the real Expo, and nothing sent to them can be taken back.
+func stayOnThisMachine() {
+	transport := http.DefaultTransport.(*http.Transport)
+	dial := transport.DialContext
+	transport.Proxy = nil
+	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, _, _ := net.SplitHostPort(address)
+		if !net.ParseIP(host).IsLoopback() {
+			panic("a test tried to call " + address)
+		}
+		return dial(ctx, network, address)
+	}
 }
 
 // newDatabase returns the URL of a migrated database that only this test uses.
@@ -117,14 +136,16 @@ func newFakeSolarman(t *testing.T) *fakeSolarman {
 type testAPI struct {
 	t        *testing.T
 	handler  http.Handler
+	notifier *usecase.Notifier
 	solarman *fakeSolarman
+	expo     *fakeExpo
 	now      atomic.Pointer[time.Time] // refreshes in the background also read it
 	token    string
 	log      bytes.Buffer
 }
 
 func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
-	api := &testAPI{t: t, solarman: newFakeSolarman(t)}
+	api := &testAPI{t: t, solarman: newFakeSolarman(t), expo: newFakeExpo(t)}
 	api.setNow(plantNow)
 	values := map[string]string{
 		"DATABASE_URL": newDatabase(t), "SOLARMAN_BASE_URL": api.solarman.URL,
@@ -138,8 +159,11 @@ func newTestAPI(t *testing.T, extra map[string]string) *testAPI {
 	pool, err := pgxpool.New(t.Context(), cfg.DatabaseURL)
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
-	api.handler, err = newHandler(cfg, pool, func() time.Time { return *api.now.Load() }, slog.New(slog.NewJSONHandler(&api.log, nil)))
+	clock := func() time.Time { return *api.now.Load() }
+	app, err := newApplication(cfg, pool, clock, expo.NewClient(api.expo.URL, &http.Client{}, clock),
+		slog.New(slog.NewJSONHandler(&api.log, nil)))
 	require.NoError(t, err)
+	api.handler, api.notifier = app.handler, app.notifier
 	return api
 }
 

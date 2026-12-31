@@ -4,9 +4,13 @@
 node_modules/
 .turbo/
 dist/
-.env
-.env*.local
+# Only the examples, which have no values, go to Git.
+.env*
+!.env.example
 .expo/
 expo-env.d.ts
 apps/mobile/android/
 apps/mobile/ios/
+tmp/
+# The key of the service account of Firebase is secret.
+*-firebase-adminsdk-*.json

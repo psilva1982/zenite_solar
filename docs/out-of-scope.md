@@ -4,14 +4,18 @@ Remove an item when it is delivered.
 
 ## Next stage
 
-- The signing and delivery of the Android app.
+- Signing the Android app with a key of its own, and delivering it without the cable. For now it is
+  [installed by hand](apps/builds.md#install-on-the-phone).
 - Backup of the database. The readings come again from Solarman: only the tariff and the refresh interval would be
   lost.
 - Running `actionlint` and `shellcheck` in GitHub Actions.
+- Demanding the access token of Expo ("Enhanced security") to send notices. For now, whoever finds the push token of a
+  phone can send notices to it.
 
 ## Waiting for something else
 
 - Building and testing on iOS needs a Mac, and a paid Apple Developer account for a real iPhone.
+- Notices on iOS need the same. The app does nothing about them there.
 - A picture of the real house. The one of the design is in its place, and this repository is public.
 - Previous months of alerts, and alert names in Portuguese, need Solarman to enable the alert list.
 
@@ -26,7 +30,7 @@ Remove an item when it is delivered.
 
 ## Not planned
 
-- Push notifications.
+- Notices about alerts, goals, savings or the year, choosing their times, and a panel with the ones that went out.
 - More than one plant or account.
 - Changing anything at Solarman. The API only reads.
 - Vibration on touch, which needs another library, and gestures such as dragging to change the tab or the month.
@@ -46,6 +50,12 @@ Remove an item when it is delivered.
 - In the web panel at the width of a phone, some titles of the tables break in the middle of the word, and one
   caption of the history may be cut. On the phone, use the app.
 - Leaving with the server down gives no sign of progress, for up to 5 seconds on the phone.
+- After leaving without network, the notices go on until the app is
+  [opened once with network](apps/state-and-session.md#notices).
+- If Firebase erases the address of the phone but its answer is lost, the next login registers an address that no longer
+  works, and the notices may not arrive.
+- Whoever logs in again in the seconds in which "Entre de novo no Zênite" goes out gets no notices until the next opening
+  of the app.
 - After the login, the web panel opens the Overview, not the address that asked for the login.
 - The first login chooses the plant and its inverter. Changing `SOLARMAN_STATION_ID` or replacing the
   inverter requires a [manual step](api/database.md#changing-the-plant-or-the-inverter).

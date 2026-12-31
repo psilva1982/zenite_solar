@@ -12,12 +12,14 @@ The tests of the API need Docker, because some use a real PostgreSQL. None of th
 |---|---|
 | `internal/domain`, `internal/usecase` | Unit tests with a fake clock, gateway and stores |
 | `internal/adapter/solarman` | Fake HTTP server with the responses of the Solarman documentation |
+| `internal/adapter/expo` | Fake HTTP server. No test calls the real Expo |
 | `internal/adapter/postgres` | Real PostgreSQL in a container |
 | `internal/adapter/httpapi` | Fake use cases. Every response is checked against `openapi.yaml` |
-| `cmd/api` | The whole API with a real PostgreSQL and a fake Solarman, including an outage |
+| `cmd/api` | The whole API with a real PostgreSQL, a fake Solarman and a fake Expo, including an outage |
 
-`TestDailyBudget` keeps an app open for 24 simulated hours and counts the calls. If it fails, the
-[quota](../architecture/quota-and-cache.md) is at risk: do not raise its limits without checking them.
+`TestDailyBudget` keeps an app open for 24 simulated hours and counts the calls, and `TestNoticesFitTheBudget` adds a
+phone with notices. If one fails, the [quota](../architecture/quota-and-cache.md) is at risk: do not raise the limits
+without checking them.
 
 ## Apps
 
@@ -30,6 +32,9 @@ The tests of the API need Docker, because some use a real PostgreSQL. None of th
 
 `@zenite/core/testing` has the fake network (`installFakeApi`) and the fixtures. An operation without a reply
 answers with its fixture. Use it instead of mocking axios or a repository.
+
+For the notices, `apps/mobile/__mocks__/expo-notifications.ts` answers as Android does. A test changes the
+permission, the network and the taps in `src/testing/fake-phone.ts`. See the question, the icon and the delivery on a phone.
 
 `packages/core` runs in UTC and again in the time zone of Tokyo, because the dates are of the plant, not of the
 device. Classes are not compiled in the tests: check sizes and colors in the browser and on the emulator.

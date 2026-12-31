@@ -72,6 +72,22 @@ paths:
                 type: string
         default:
           $ref: "#/components/responses/Problem"
+  /sessions/current/push-device:
+    put:
+      operationId: registerPushDevice
+      summary: Register the phone of this session to get notices
+      tags: [sessions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterPushDeviceRequest"
+      responses:
+        "204":
+          description: Phone registered. It replaces the previous one of the session.
+        default:
+          $ref: "#/components/responses/Problem"
   /overview:
     get:
       operationId: getOverview
@@ -216,6 +232,15 @@ components:
         detail:
           type: string
           nullable: true
+    RegisterPushDeviceRequest:
+      type: object
+      required: [pushToken]
+      properties:
+        pushToken:
+          type: string
+          description: Address of the phone in the Expo push service.
+          pattern: ^Expo(nent)?PushToken\[[^\[\]]+\]$
+          maxLength: 200
     CreateSessionRequest:
       type: object
       required: [email, password, client]

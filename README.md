@@ -30,12 +30,12 @@ The screens are real, the numbers are [example data](docs/images/README.md). The
 
 The inverter already reports to Solarman, and Solarman already has an app. It also has more buttons than a cockpit,
 and most days there is a single question: "how much did the roof make today?". Zênite reads the same data and answers
-that on the first screen.
+that on the first screen. At 8 p.m., the Android app says it without being asked.
 
 ## 🧠 The fun parts
 
 - **Solarman counts every call. So does Zênite.** With an app open all day, reading every 5 minutes, it plans for
-  [494 calls at most](docs/architecture/quota-and-cache.md). Nobody looking? No calls.
+  [494 calls at most](docs/architecture/quota-and-cache.md). Nobody looking? Only the notices ask.
 - **The secrets stay with the grown-ups.** Only the API holds the Solarman credentials. The apps
   [never call Solarman](docs/architecture/decisions/0001-server-holds-solarman-credentials.md), so there is nothing to dig out of them.
 - **Go and TypeScript read from the same script.** One OpenAPI file [comes before the code](docs/architecture/decisions/0002-contract-first-api.md).
@@ -48,10 +48,9 @@ that on the first screen.
 ## 🏗️ How it fits together
 
 ```
-web panel ───┐
-             ├──> API ──> Solarman
-Android app ─┘     │
-                   └──> PostgreSQL
+web panel ───┐     ┌──> Solarman
+             ├──> API ──> PostgreSQL
+Android app ─┘     └──> Expo, for the notices of the Android app
 ```
 
 | Part | Made with |
@@ -78,3 +77,7 @@ yes, the solar panels are mandatory. Got everything? The [setup guide](docs/deve
 ## 👋 Made by
 
 [psilva1982](https://github.com/psilva1982), who also writes at [psilva1982.dev](https://psilva1982.dev). The curious can keep digging in the [documentation](docs/README.md).
+
+The design is based on two Dribbble shots: [HELION Smart Solar Energy Monitoring App](https://dribbble.com/shots/27908507-HELION-Smart-Solar-Energy-Monitoring-App),
+for the phone, and [HELION Solar Energy Monitoring Management Dashboard](https://dribbble.com/shots/27913019-HELION-Solar-Energy-Monitoring-Management-Dashboard),
+for the web panel. The credit for the good taste goes there.

@@ -28,6 +28,7 @@ import type {
   CreateSessionRequest,
   CreatedSession,
   ProblemResponse,
+  RegisterPushDeviceRequest,
   Session
 } from '../model';
 
@@ -274,4 +275,69 @@ export const useDeleteCurrentSession = <TError = ErrorType<ProblemResponse>,
         TContext
       > => {
       return useMutation(getDeleteCurrentSessionMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Register the phone of this session to get notices
+ */
+export const registerPushDevice = (
+    registerPushDeviceRequest: BodyType<RegisterPushDeviceRequest>,
+ options?: SecondParameter<typeof request>,signal?: AbortSignal
+) => {
+
+
+      return request<void>(
+      {url: `/sessions/current/push-device`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: registerPushDeviceRequest, signal
+    },
+      options);
+    }
+
+
+
+
+export const getRegisterPushDeviceMutationKey = () => ['registerPushDevice'] as const;
+
+export const getRegisterPushDeviceMutationOptions = <TError = ErrorType<ProblemResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext> => {
+
+const mutationKey = getRegisterPushDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerPushDevice>>, RegisterPushDeviceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerPushDevice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterPushDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof registerPushDevice>>>
+    export type RegisterPushDeviceMutationBody = BodyType<RegisterPushDeviceRequest>
+    export type RegisterPushDeviceMutationError = ErrorType<ProblemResponse>
+    export type RegisterPushDeviceMutationVariables = {data: BodyType<RegisterPushDeviceRequest>}
+
+    /** @summary Register the phone of this session to get notices */
+export const useRegisterPushDevice = <TError = ErrorType<ProblemResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerPushDevice>>, TError,RegisterPushDeviceMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerPushDevice>>,
+        TError,
+        RegisterPushDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterPushDeviceMutationOptions(options), queryClient);
     }

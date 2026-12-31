@@ -23,6 +23,8 @@ sudo docker logs --tail 50 zenite-production-zenite-api-1   # API, one JSON obje
 sudo docker ps --filter name=zenite-production              # what is running, and if it is healthy
 ```
 
+For the notices, see [what went out](../api/notices.md#see-what-went-out).
+
 ## Change a secret
 
 Edit `/opt/zenite/.env` with `sudo -u deploy nano`, and then start the same version again, to use the new values:

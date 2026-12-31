@@ -4,8 +4,18 @@
 
 package gen
 
+import (
+	"time"
+)
+
 type Device struct {
 	SolarmanID   int64
 	SerialNumber string
 	Type         string
+}
+
+type PushTicket struct {
+	ID        string
+	PushToken string
+	SentAt    time.Time
 }
