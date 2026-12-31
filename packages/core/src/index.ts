@@ -23,6 +23,7 @@ export * from "./hooks/use-settings-form";
 export * from "./hooks/use-sign-in-form";
 export * from "./hooks/use-sign-out";
 export * from "./hooks/use-update-settings";
+export * from "./repositories/push-device-repository";
 export * from "./services/alerts-view";
 export * from "./services/answer-age";
 export * from "./services/curve-view";

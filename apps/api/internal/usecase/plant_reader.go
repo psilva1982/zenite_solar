@@ -72,6 +72,15 @@ func (p *PlantReader) State(ctx context.Context) (domain.Reading[domain.PlantSta
 	})
 }
 
+// freshState is State without old data: it returns the failure that made the state stale.
+func (p *PlantReader) freshState(ctx context.Context) (domain.Reading[domain.PlantState], error) {
+	state, err := p.State(ctx)
+	if err == nil && state.Freshness.Stale {
+		err = staleError(state.Freshness.StaleReason)
+	}
+	return state, err
+}
+
 // readSnapshot returns nil when there is no snapshot.
 func readSnapshot[T any](ctx context.Context, snapshots SnapshotStore, kind, period string) (*domain.Reading[T], error) {
 	var value T

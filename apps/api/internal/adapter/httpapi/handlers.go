@@ -51,6 +51,15 @@ func (s *server) DeleteCurrentSession(
 	}, nil
 }
 
+func (s *server) RegisterPushDevice(
+	ctx context.Context, request gen.RegisterPushDeviceRequestObject,
+) (gen.RegisterPushDeviceResponseObject, error) {
+	if err := s.Sessions.RegisterPushDevice(ctx, sessionFrom(ctx).token, request.Body.PushToken); err != nil {
+		return nil, err
+	}
+	return gen.RegisterPushDevice204Response{}, nil
+}
+
 func (s *server) GetOverview(
 	ctx context.Context, _ gen.GetOverviewRequestObject,
 ) (gen.GetOverviewResponseObject, error) {

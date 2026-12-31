@@ -13,6 +13,11 @@ export interface SessionOptions {
   client: "web" | "mobile";
   /** Required on mobile. */
   tokenStore?: TokenStore;
+  /**
+   * What the mobile app does when the person leaves, and not when the session ends by itself. It has the same time limit
+   * as the server, and a failure does not stop the exit. The web app does not use it.
+   */
+  onSignOut?: () => Promise<void>;
 }
 
 export interface SessionState {
@@ -33,10 +38,10 @@ export interface SessionController {
   signOut(): Promise<void>;
 }
 
-/** How long leaving waits for a server that does not answer. */
+/** How long leaving waits for a server, or a phone, that does not answer. */
 const SIGN_OUT_WAIT_MS = 5000;
 
-export function createSessionController({ apiUrl, client, tokenStore }: SessionOptions): SessionController {
+export function createSessionController({ apiUrl, client, tokenStore, onSignOut }: SessionOptions): SessionController {
   const listeners = new Set<() => void>();
   let token: string | null = null;
   let state: SessionState = { status: "loading", error: null, endedMessage: null, queryClient: buildQueryClient() };
@@ -111,7 +116,9 @@ export function createSessionController({ apiUrl, client, tokenStore }: SessionO
     },
     async signOut() {
       if (client === "mobile") {
-        await waitAtMost(closeSession(), SIGN_OUT_WAIT_MS);
+        // In an async function, what the app throws becomes a rejection too.
+        const tellApp = async () => onSignOut?.();
+        await waitAtMost(Promise.allSettled([closeSession(), tellApp()]), SIGN_OUT_WAIT_MS);
       } else {
         await closeSession().catch(ignoreEndedSession);
       }

@@ -1,18 +1,17 @@
-import { useState } from "react";
 import { Text } from "react-native";
 
-import { currentSelection, useHistory, usePeriodNavigation, usePlantSituation, usePlantToday } from "@zenite/core";
+import { currentSelection, useHistory, usePlantSituation, usePlantToday } from "@zenite/core";
 import { Card, CardSkeleton, Entrance, Heading, HoldSize, PeriodNavigator, PeriodPicker, SummaryList } from "@zenite/ui";
 
 import { HistoryChart } from "@/components/history-chart";
 import { PlantScreen } from "@/components/plant-screen";
 import { RetryPanel } from "@/components/retry-panel";
+import { useHistorySelection } from "@/navigation/use-history-selection";
 
 export function HistoryScreen() {
   const plant = usePlantSituation();
   const today = usePlantToday();
-  const [selection, setSelection] = useState(() => currentSelection("month", today));
-  const navigation = usePeriodNavigation({ selection, onOpen: setSelection });
+  const navigation = useHistorySelection(today);
   const { heading, canGoBack, canGoForward, view, outline, turn, error, isLoading } = useHistory(navigation);
   const shown = view ?? outline;
 
@@ -26,7 +25,7 @@ export function HistoryScreen() {
     <PlantScreen plant={plant} header={header} isLoading={isLoading} hasBackground={false}>
       <Entrance name="picker" order={1}>
         <PeriodPicker
-          value={selection.period}
+          value={navigation.selection.period}
           onChange={(period) => navigation.select(currentSelection(period, today))}
         />
       </Entrance>

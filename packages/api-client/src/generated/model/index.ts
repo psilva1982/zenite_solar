@@ -35,6 +35,7 @@ export * from './powerSample';
 export * from './problem';
 export * from './problemResponse';
 export * from './refreshIntervalMinutes';
+export * from './registerPushDeviceRequest';
 export * from './session';
 export * from './settings';
 export * from './staleReason';

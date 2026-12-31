@@ -38,6 +38,7 @@ func (f *fakeLogin) Execute(_ context.Context, email, password string) (usecase.
 
 type fakeSessions struct {
 	loggedOut []string
+	phones    map[string]string // push token by session token
 	revoked   int
 	err       error
 }
@@ -54,6 +55,11 @@ func (f *fakeSessions) Authenticate(_ context.Context, token string) (domain.Ses
 
 func (f *fakeSessions) Logout(_ context.Context, token string) error {
 	f.loggedOut = append(f.loggedOut, token)
+	return nil
+}
+
+func (f *fakeSessions) RegisterPushDevice(_ context.Context, token, pushToken string) error {
+	f.phones = map[string]string{token: pushToken}
 	return nil
 }
 

@@ -13,6 +13,9 @@ PostgreSQL 18. Only the API accesses it.
 | `power_curves`, `power_samples` | Power curve of each day |
 | `snapshots` | Last response of each kind as JSON, in the format of the domain. Alerts are kept per month |
 | `solarman_calls` | Number of calls per day (UTC) |
+| `push_devices` | Phone of each session: push token, hash of the session and when it registered. It stays when the session ends by itself |
+| `notices` | [Notices that went out](notices.md#see-what-went-out): kind, day or month, title and time |
+| `push_tickets` | Messages that Expo accepted and whose [receipt](notices.md#receipts) was not read yet |
 
 The columns are in `apps/api/internal/adapter/postgres/migrations`.
 

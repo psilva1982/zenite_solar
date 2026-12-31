@@ -6,9 +6,15 @@ import type { RefreshControlProps } from "react-native";
 
 import { installFakeApi, NOW, type FakeApi } from "@zenite/core/testing";
 
+import { resetPhone } from "./fake-phone";
+
 type Replies = Parameters<typeof installFakeApi>[0];
 
-const TOKEN_KEY = "zenite.session";
+const KEYS = {
+  token: "zenite.session",
+  noticesAnswered: "zenite.notices-answered",
+  noticesToStop: "zenite.notices-to-stop",
+};
 const ROUTES = "./src/app";
 
 interface OpenOptions {
@@ -31,15 +37,17 @@ let api: FakeApi | undefined;
 afterEach(async () => {
   api?.restore();
   api = undefined;
-  await SecureStore.deleteItemAsync(TOKEN_KEY);
+  for (const key of Object.values(KEYS)) await SecureStore.deleteItemAsync(key);
+  resetPhone();
   jest.clearAllMocks();
 });
 
 /** Opens the real routes over a fake network. */
 export async function openApp({ url = "/", token = "saved", replies = {}, now = NOW }: OpenOptions = {}): Promise<FakeApi> {
   jest.useFakeTimers({ now });
+  api?.restore();
   api = installFakeApi(replies);
-  if (token) await SecureStore.setItemAsync(TOKEN_KEY, token);
+  if (token) await SecureStore.setItemAsync(KEYS.token, token);
   await renderRouter(ROUTES, { initialUrl: url });
   await pass(0);
   return api;

@@ -19,3 +19,10 @@ func TestChangeRatio(t *testing.T) {
 	assert.Nil(t, ChangeRatio(ptr(3.0), nil))
 	assert.Nil(t, ChangeRatio(nil, ptr(2.5)))
 }
+
+func TestAverageEnergy(t *testing.T) {
+	points := []EnergyPoint{{EnergyKWh: ptr(4.0)}, {}, {EnergyKWh: ptr(0.0)}, {EnergyKWh: ptr(8.0)}}
+	assert.InDelta(t, 6.0, *AverageEnergy(points), 1e-9)
+	assert.Nil(t, AverageEnergy([]EnergyPoint{{}, {EnergyKWh: ptr(0.0)}}))
+	assert.Nil(t, AverageEnergy(nil))
+}

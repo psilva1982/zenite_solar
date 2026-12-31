@@ -31,6 +31,24 @@ func SumEnergy(points []EnergyPoint) *float64 {
 	return sum
 }
 
+// AverageEnergy ignores what is missing and what is zero. It returns nil when nothing is left.
+func AverageEnergy(points []EnergyPoint) *float64 {
+	var sum float64
+	var count int
+	for _, point := range points {
+		if point.EnergyKWh == nil || *point.EnergyKWh == 0 {
+			continue
+		}
+		sum += *point.EnergyKWh
+		count++
+	}
+	if count == 0 {
+		return nil
+	}
+	average := sum / float64(count)
+	return &average
+}
+
 // ChangeRatio returns 0.08 when current is 8% above previous, or nil when they cannot be compared.
 func ChangeRatio(current, previous *float64) *float64 {
 	if current == nil || previous == nil || *previous == 0 {

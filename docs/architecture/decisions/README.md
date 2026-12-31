@@ -11,6 +11,8 @@
 | [0007](0007-own-motion-pieces-with-reanimated.md) | Own motion pieces with Reanimated |
 | [0008](0008-ready-images-over-ssh.md) | Ready images, started over SSH |
 | [0009](0009-trust-the-edge-for-the-visitor-address.md) | Trust the edge for the address of the visitor |
+| [0010](0010-pending-notices-in-postgresql.md) | Pending notices, looked for every minute, with a record in PostgreSQL |
+| [0011](0011-expo-push-with-texts-from-the-api.md) | Expo push, with the texts written by the API |
 
 New decisions get the next number and the same sections. Do not rewrite an accepted decision: add another
 one that replaces it.

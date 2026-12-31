@@ -66,9 +66,10 @@ func (c *CurveReader) Day(ctx context.Context, day domain.Date) (domain.Reading[
 			}
 			closed := measuredSince(state, end)
 			if len(samples) == 0 {
-				closed = gapIsFinal(state, end, previous != nil)
+				closed = false
 				if previous != nil {
 					samples = previous.Value.Samples
+					closed = gapIsFinal(state, end, previous.Freshness.FetchedAt, now)
 				}
 			}
 			reading := domain.Reading[domain.DayCurve]{

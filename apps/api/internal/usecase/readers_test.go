@@ -410,3 +410,253 @@ func TestGapsOfThePastAreConfirmedOnce(t *testing.T) {
 	w.clock.advance(24 * time.Hour)
 	assert.Empty(t, read())
 }
+
+// askedDays reads the days in the two ways that settle them.
+var askedDays = map[string]func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint{
+	"Days": func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint {
+		got, err := w.energyReader.Days(t.Context(), month)
+		require.NoError(t, err)
+		return got.Value
+	},
+	"AskDays": func(t *testing.T, w *world, month domain.Date) []domain.EnergyPoint {
+		got, err := w.energyReader.AskDays(t.Context(), month)
+		require.NoError(t, err)
+		for _, point := range got.Points {
+			missing := !point.Closed && w.gateway.energy[energyKey{domain.GranularityDay, point.Start}] == 0
+			assert.Equal(t, missing, slices.Contains(got.Omitted, point.Start), point.Start)
+		}
+		return got.Points
+	},
+}
+
+// What was read during the day may be a part of it, however long ago that was.
+func TestPartOfADayStaysOpenWhenLeftOut(t *testing.T) {
+	december, day := date(2026, time.December, 1), date(2026, time.December, 28)
+	for name, ask := range askedDays {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, at(32, 7, 0))
+			w.generate(december, date(2026, time.December, 31), 12)
+			w.forget(day)
+			w.storeEnergy(t, domain.GranularityDay, false, at(28, 9, 0), day)
+
+			got := ask(t, w, december)[27]
+
+			assert.Equal(t, domain.EnergyPoint{Start: day, EnergyKWh: ptr(1.0)}, got)
+		})
+	}
+	t.Run("curve", func(t *testing.T) {
+		w := newWorld(t, at(32, 7, 0))
+		samples := []domain.PowerSample{{At: at(28, 8, 55), PowerKW: 2}}
+		w.curves.rows[day] = domain.Reading[domain.DayCurve]{
+			Value: domain.DayCurve{Day: day, Samples: samples}, Freshness: domain.Freshness{FetchedAt: at(28, 9, 0)},
+		}
+
+		got, err := w.curveReader.Day(t.Context(), day)
+
+		require.NoError(t, err)
+		assert.Contains(t, w.gateway.takeCalls(), "curve 2026-12-28")
+		assert.Equal(t, domain.DayCurve{Day: day, Samples: samples}, got.Value)
+	})
+}
+
+func TestGapIsFinalOnlyWhenConfirmedHoursLater(t *testing.T) {
+	december, gap := date(2026, time.December, 1), date(2026, time.December, 10)
+	for name, ask := range askedDays {
+		for _, c := range []struct {
+			wait   time.Duration
+			closed bool
+		}{{15 * time.Minute, false}, {24 * time.Hour, true}} {
+			t.Run(name+" after "+c.wait.String(), func(t *testing.T) {
+				w := newWorld(t, at(20, 12, 0))
+				w.generate(december, date(2026, time.December, 21), 12)
+				w.forget(gap)
+				require.False(t, ask(t, w, december)[9].Closed)
+				w.gateway.takeCalls()
+
+				w.clock.advance(c.wait)
+				w.measuredAt(w.clock.now.Add(-time.Minute))
+				got := ask(t, w, december)[9]
+
+				assert.Contains(t, w.gateway.takeCalls(), "day 2026-12-10 to "+domain.DateOf(w.clock.now, saoPaulo).String())
+				assert.Equal(t, domain.EnergyPoint{Start: gap, Closed: c.closed}, got)
+			})
+		}
+	}
+	t.Run("AskDays again after 5 minutes", func(t *testing.T) {
+		w := newWorld(t, at(20, 12, 0))
+		for range 3 {
+			assert.False(t, askedDays["AskDays"](t, w, december)[9].Closed)
+			w.clock.advance(5 * time.Minute)
+		}
+	})
+}
+
+func TestAskDaysIgnoresTheValidity(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	today := date(2026, time.December, 29)
+	w.storeEnergy(t, domain.GranularityDay, false, at(29, 11, 59), daysOf(time.December, 1, 29)...)
+	w.gateway.energy[energyKey{domain.GranularityDay, today}] = 4.1
+
+	got, err := w.energyReader.AskDays(t.Context(), today)
+
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"state", "day 2026-12-01 to 2026-12-29"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 29)
+	assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+	stored, err := w.energies.List(t.Context(), domain.GranularityDay, today, today)
+	require.NoError(t, err)
+	require.Len(t, stored, 1)
+	assert.InDelta(t, 4.1, *stored[0].Point.EnergyKWh, 1e-9)
+	assert.Equal(t, at(29, 12, 0), stored[0].FetchedAt)
+}
+
+func TestAskDaysTellsWhatWasLeftOut(t *testing.T) {
+	today := date(2026, time.December, 29)
+	for name, empty := range map[string][]domain.Date{"not in the answer": nil, "without energy in the answer": {today}} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, at(29, 12, 0))
+			w.storeEnergy(t, domain.GranularityDay, true, at(29, 6, 0), daysOf(time.December, 1, 28)...)
+			w.storeDay(t, domain.EnergyPoint{Start: today, EnergyKWh: ptr(4.1)}, at(29, 11, 0))
+			w.gateway.empty = empty
+
+			got, err := w.energyReader.AskDays(t.Context(), today)
+
+			require.NoError(t, err)
+			assert.Equal(t, []string{"state", "day 2026-12-29 to 2026-12-29"}, w.gateway.takeCalls(), "from the first open day")
+			assert.Equal(t, []domain.Date{today}, got.Omitted)
+			require.Len(t, got.Points, 29)
+			assert.InDelta(t, 4.1, *got.Points[28].EnergyKWh, 1e-9)
+		})
+	}
+}
+
+func TestAskDaysDoesNotReportAFinalGap(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	w.storeEnergy(t, domain.GranularityDay, true, at(20, 6, 0), daysOf(time.December, 1, 19)...)
+	w.storeEnergy(t, domain.GranularityDay, false, at(28, 6, 0), daysOf(time.December, 20, 28)...)
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2026, time.December, 1))
+
+	require.NoError(t, err)
+	assert.Equal(t, daysOf(time.December, 26, 29), got.Omitted)
+	assert.True(t, got.Points[19].Closed)
+}
+
+// A gap that may still be filled is not stored, so two answers after its 3 days have to confirm it.
+func TestAskDaysStoresAGapOnlyAfterItsDaysToArrive(t *testing.T) {
+	december, gap := date(2026, time.December, 1), date(2026, time.December, 28)
+	w := newWorld(t, at(29, 20, 0))
+	w.generate(december, date(2026, time.December, 31), 12)
+	w.forget(gap)
+	rowAfterAsking := func(now time.Time) *StoredEnergy {
+		w.clock.now = now
+		w.measuredAt(now.Add(-time.Minute))
+		askedDays["AskDays"](t, w, december)
+		assert.Equal(t, now, w.energies.rows[energyKey{domain.GranularityDay, domain.DateOf(now, saoPaulo).AddDays(-1)}].FetchedAt)
+		if row, isStored := w.energies.rows[energyKey{domain.GranularityDay, gap}]; isStored {
+			return &row
+		}
+		return nil
+	}
+
+	for day := 30; day <= 31; day++ {
+		assert.Nil(t, rowAfterAsking(at(day, 20, 0)))
+	}
+	first, second := at(32, 7, 0), at(32, 13, 0)
+	assert.Equal(t, &StoredEnergy{Point: domain.EnergyPoint{Start: gap}, FetchedAt: first}, rowAfterAsking(first))
+	assert.Equal(t, &StoredEnergy{Point: domain.EnergyPoint{Start: gap, Closed: true}, FetchedAt: second}, rowAfterAsking(second))
+}
+
+func TestAskDaysSkipsClosedDays(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	w.storeEnergy(t, domain.GranularityDay, true, at(2, 9, 0), daysOf(time.November, 1, 30)...)
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2026, time.November, 1))
+
+	require.NoError(t, err)
+	assert.Len(t, got.Points, 30)
+	assert.Empty(t, got.Omitted)
+	assert.Empty(t, w.gateway.takeCalls())
+}
+
+func TestAskDaysFailsInsteadOfOldData(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+	today := date(2026, time.December, 29)
+	w.storeEnergy(t, domain.GranularityDay, false, at(29, 11, 59), daysOf(time.December, 1, 29)...)
+	w.gateway.failing = map[string]error{"day": domain.ErrSolarmanUnavailable}
+
+	_, err := w.energyReader.AskDays(t.Context(), today)
+	require.ErrorIs(t, err, domain.ErrSolarmanUnavailable)
+	w.gateway.takeCalls()
+
+	w.clock.advance(30 * time.Second)
+	_, err = w.energyReader.AskDays(t.Context(), today)
+
+	require.ErrorIs(t, err, domain.ErrSolarmanUnavailable)
+	assert.Empty(t, w.gateway.takeCalls())
+}
+
+func TestAskDaysNeedsAFreshState(t *testing.T) {
+	for _, failure := range []error{domain.ErrSolarmanUnavailable, domain.ErrQuotaExhausted} {
+		t.Run(failure.Error(), func(t *testing.T) {
+			w := newWorld(t, at(29, 12, 0))
+			_, err := w.plantReader.State(t.Context())
+			require.NoError(t, err)
+			w.gateway.takeCalls()
+			w.clock.advance(10 * time.Minute)
+			w.gateway.failing = map[string]error{"state": failure}
+
+			_, err = w.energyReader.AskDays(t.Context(), date(2026, time.December, 1))
+
+			require.ErrorIs(t, err, failure)
+			assert.Equal(t, []string{"state"}, w.gateway.takeCalls())
+		})
+	}
+}
+
+func TestAskMonths(t *testing.T) {
+	month := func(month time.Month) domain.Date { return date(2024, month, 1) }
+	w := newWorld(t, at(29, 12, 0)) // installed on 2024-03-10
+	w.storeEnergy(t, domain.GranularityMonth, true, at(1, 9, 0), month(time.March))
+	for m := time.April; m <= time.November; m++ {
+		w.gateway.energy[energyKey{domain.GranularityMonth, month(m)}] = 300
+	}
+
+	got, err := w.energyReader.AskMonths(t.Context(), 2024)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"state", "month 2024-04-01 to 2024-12-01"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 12)
+	assert.Equal(t, domain.EnergyPoint{Start: month(time.February), Closed: true}, got.Points[1])
+	assert.Equal(t, []domain.Date{month(time.December)}, got.Omitted)
+
+	w.gateway.energy[energyKey{domain.GranularityMonth, month(time.December)}] = 340
+	got, err = w.energyReader.AskMonths(t.Context(), 2024)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"month 2024-12-01 to 2024-12-01"}, w.gateway.takeCalls())
+	assert.Equal(t, domain.EnergyPoint{Start: month(time.December), EnergyKWh: ptr(340.0), Closed: true}, got.Points[11])
+
+	_, err = w.energyReader.AskMonths(t.Context(), 2024)
+	require.NoError(t, err)
+	assert.Empty(t, w.gateway.takeCalls(), "the year is closed")
+}
+
+func TestAskDaysIgnoresTheDaysBeforeTheInstallation(t *testing.T) {
+	w := newWorld(t, at(29, 12, 0))
+
+	got, err := w.energyReader.AskDays(t.Context(), date(2024, time.March, 1))
+
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"state", "day 2024-03-10 to 2024-03-31"}, w.gateway.takeCalls())
+	require.Len(t, got.Points, 31)
+	assert.Equal(t, domain.EnergyPoint{Start: date(2024, time.March, 9), Closed: true}, got.Points[8])
+	require.Len(t, got.Omitted, 22)
+	assert.Equal(t, date(2024, time.March, 10), got.Omitted[0])
+
+	got, err = w.energyReader.AskDays(t.Context(), date(2024, time.February, 1))
+
+	require.NoError(t, err)
+	assert.Len(t, got.Points, 29)
+	assert.Empty(t, got.Omitted)
+	assert.Empty(t, w.gateway.takeCalls())
+}

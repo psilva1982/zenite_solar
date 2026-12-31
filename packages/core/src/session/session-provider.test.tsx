@@ -20,7 +20,10 @@ let api: FakeApi;
 beforeEach(() => {
   api = installFakeApi();
 });
-afterEach(() => api.restore());
+afterEach(() => {
+  jest.useRealTimers();
+  api.restore();
+});
 
 const buildStore = (saved: string | null = null) => {
   let token = saved;
@@ -35,17 +38,17 @@ const buildStore = (saved: string | null = null) => {
   } satisfies TokenStore;
 };
 
-const open = (client: "web" | "mobile", tokenStore?: TokenStore) =>
+const open = (client: "web" | "mobile", tokenStore?: TokenStore, onSignOut?: () => Promise<void>) =>
   renderHook(() => useSession(), {
     wrapper: ({ children }: PropsWithChildren) => (
-      <SessionProvider apiUrl="http://api" client={client} tokenStore={tokenStore}>
+      <SessionProvider apiUrl="http://api" client={client} tokenStore={tokenStore} onSignOut={onSignOut}>
         {children}
       </SessionProvider>
     ),
   });
 
 /** The session, and three screens that read the API while it is open. */
-const openWithData = (client: "web" | "mobile", tokenStore?: TokenStore) =>
+const openWithData = (client: "web" | "mobile", tokenStore?: TokenStore, onSignOut?: () => Promise<void>) =>
   renderHook(
     () => {
       const session = useSession();
@@ -61,7 +64,7 @@ const openWithData = (client: "web" | "mobile", tokenStore?: TokenStore) =>
     },
     {
       wrapper: ({ children }: PropsWithChildren) => (
-        <SessionProvider apiUrl="http://api" client={client} tokenStore={tokenStore}>
+        <SessionProvider apiUrl="http://api" client={client} tokenStore={tokenStore} onSignOut={onSignOut}>
           {children}
         </SessionProvider>
       ),
@@ -137,7 +140,6 @@ describe("mobile", () => {
     });
 
     expect(result.current.status).toBe("signed_out");
-    jest.useRealTimers();
   });
 
   test("enters even when the device cannot keep the token", async () => {
@@ -157,6 +159,67 @@ describe("mobile", () => {
     await act(() => result.current.signOut());
 
     expect(api.calls).toMatchObject([{ operation: "deleteCurrentSession", authorization: "Bearer saved" }]);
+  });
+
+  test("tells the app that the person left, and only then", async () => {
+    const onSignOut = jest.fn(async () => {});
+    const { result } = open("mobile", buildStore("saved"), onSignOut);
+    await waitFor(() => expect(result.current.status).toBe("signed_in"));
+    expect(onSignOut).not.toHaveBeenCalled();
+
+    await act(() => result.current.signOut());
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  test("a session that ends by itself is not the person leaving", async () => {
+    const onSignOut = jest.fn(async () => {});
+    const { result } = openWithData("mobile", buildStore("saved"), onSignOut);
+    await waitFor(() => expect(result.current.overview.data).toBeDefined());
+    api.setAll(expired);
+
+    await act(async () => {
+      await result.current.overview.refetch();
+    });
+
+    await waitFor(() => expect(result.current.session.status).toBe("signed_out"));
+    expect(onSignOut).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["rejects", () => Promise.reject(new Error("firebase"))],
+    [
+      "throws",
+      () => {
+        throw new Error("firebase");
+      },
+    ],
+  ])("leaves, and ends the session in the API, when the app %s", async (_, onSignOut) => {
+    const { result } = open("mobile", buildStore("saved"), onSignOut);
+    await waitFor(() => expect(result.current.status).toBe("signed_in"));
+
+    await act(() => result.current.signOut());
+
+    expect(result.current.status).toBe("signed_out");
+    expect(api.count("deleteCurrentSession")).toBe(1);
+  });
+
+  test("the server and the app share the time limit when leaving", async () => {
+    const onSignOut = jest.fn(() => new Promise<void>(() => {}));
+    const { result } = open("mobile", buildStore("saved"), onSignOut);
+    await waitFor(() => expect(result.current.status).toBe("signed_in"));
+    api.set("deleteCurrentSession", "pending");
+    jest.useFakeTimers();
+
+    await act(async () => {
+      void result.current.signOut();
+      await jest.advanceTimersByTimeAsync(4999);
+    });
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("signed_in");
+
+    await act(() => jest.advanceTimersByTimeAsync(1));
+    expect(result.current.status).toBe("signed_out");
   });
 });
 

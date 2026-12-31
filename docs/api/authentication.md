@@ -14,14 +14,16 @@ neither stores nor logs it.
 - If a request has both, the header wins.
 - The session expires together with the Solarman token of that login, after about 60 days. There is no
   automatic renewal.
-- Logging out ends only that device.
+- Logging out ends only that device, and stops its [notices](notices.md#phones-and-sessions).
 
 ## When all sessions end
 
 Every session depends on the Solarman token, which a password change invalidates. All of them end when:
 
-- Solarman refuses the stored token;
+- Solarman refuses the stored token, in a request or while a notice is written;
 - someone logs in and the previous token no longer shows the plant, or Solarman does not answer the check.
+
+The phones then get no more numbers in the notices. At 20:00, each one gets a last notice, to log in again.
 
 ## When the login fails
 

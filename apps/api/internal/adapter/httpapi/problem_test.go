@@ -63,6 +63,7 @@ func TestProblems(t *testing.T) {
 }
 
 func TestRequestsOutsideTheContract(t *testing.T) {
+	const pushDevicePath = "/v1/sessions/current/push-device"
 	cases := map[string]struct {
 		request *http.Request
 		status  int
@@ -80,6 +81,12 @@ func TestRequestsOutsideTheContract(t *testing.T) {
 		"unknown client":    {newRequest("POST", "/v1/sessions", `{"email":"a@example.com","password":"hunter2","client":"tv"}`), 400, "invalid_request"},
 		"password type":     {newRequest("POST", "/v1/sessions", `{"email":"a@example.com","password":["hunter2"],"client":"web"}`), 400, "invalid_request"},
 		"oversized body":    {newRequest("POST", "/v1/sessions", `{"email":"a@example.com","password":"`+strings.Repeat("hunter2", 20_000)+`","client":"web"}`), 400, "invalid_request"},
+		"not a push token":  {authorized("PUT", pushDevicePath, `{"pushToken":"abc"}`), 400, "invalid_request"},
+		"broken push token": {authorized("PUT", pushDevicePath, `{"pushToken":"ExponentPushToken[hunter2[]"}`), 400, "invalid_request"},
+		"long push token":   {authorized("PUT", pushDevicePath, `{"pushToken":"ExponentPushToken[`+strings.Repeat("hunter2", 30)+`]"}`), 400, "invalid_request"},
+		"push token type":   {authorized("PUT", pushDevicePath, `{"pushToken":["hunter2"]}`), 400, "invalid_request"},
+		"no push token":     {authorized("PUT", pushDevicePath, `{}`), 400, "invalid_request"},
+		"empty phone body":  {authorized("PUT", pushDevicePath, ""), 400, "invalid_request"},
 		"unknown route":     {authorized("GET", "/v1/unknown", ""), 404, "not_found"},
 		"outside /v1":       {newRequest("GET", "/", ""), 404, "not_found"},
 		"method":            {authorized("POST", "/v1/overview", `{}`), 404, "not_found"},
@@ -95,6 +102,7 @@ func TestRequestsOutsideTheContract(t *testing.T) {
 			assert.NotContains(t, a.log.String(), "hunter2")
 			requireProblem(t, response, tc.status, tc.code)
 			assert.Empty(t, a.login.email)
+			assert.Empty(t, a.sessions.phones)
 		})
 	}
 }
